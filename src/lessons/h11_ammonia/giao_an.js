@@ -151,12 +151,13 @@ export const MIX = {
   parts: [
     { name: 'Đặt vấn đề', sub: 'dây chuyền nhà máy', kind: 'rieng', sum: 'Khí đi một vòng: bình khí, máy nén, tháp tổng hợp, làm lạnh, bồn NH₃ lỏng.',
       scenes: [{ n: 'Xem sa bàn', steps: [0], kq: 'đã xem' }] },
-    { name: 'Tiến hành thí nghiệm', sub: 'chọn thử 4 việc', kind: 'rieng', sum: 'Nóng thì phản ứng nhanh, nhưng lượng NH₃ tối đa lúc cân bằng lại thấp đi. Nén thì lượng tối đa đó tăng, nhưng tốn năng lượng để nén. Xúc tác Fe không đổi lượng tối đa, chỉ giúp tới cân bằng nhanh hơn.',
+    // CHUỖI theo logic bài giảng (define 3b.0): mỗi màn đứng trên kết luận của màn trước ("Nhiệt độ đã chọn xong. Còn áp suất…"; STEMLabs: chọn điều kiện tối ưu từng bước).
+    { name: 'Tiến hành thí nghiệm', sub: 'chọn điều kiện từng bước', kind: 'quytrinh', sum: 'Nhà máy chọn từng điều kiện: khoảng 450 °C để phản ứng đủ nhanh dù lượng NH₃ tối đa thấp đi; khoảng 200 bar để được thêm NH₃ mà chưa quá tốn năng lượng nén; xúc tác Fe để tới cân bằng nhanh, không đổi lượng tối đa; tách NH₃ lỏng và cho khí dư quay lại để dùng gần hết nguyên liệu.',
       scenes: [
         { n: 'Nhiệt độ', steps: [1, 2], luot: ['200 °C', '450 °C'], vals: [200, 450], bien: 'T', unit: '°C', cot: ['T', 'eq', 'out'], kq: '450 °C nhanh hơn' }, // bien: biến khảo sát, học sinh thử được giá trị bất kỳ trong RANGE; vals: giá trị của các lượt bài yêu cầu
-        { n: 'Áp suất', steps: [3], bien: 'p', unit: 'bar', vals: [100, 200], cot: ['p', 'eq', 'out', 'cost'], kq: 'thêm NH₃, tốn hơn' },
-        { n: 'Xúc tác Fe', steps: [4], cot: ['cat', 'eq', 'out'], kq: 'chỉ làm nhanh' },
-        { n: 'Tách và tuần hoàn', steps: [5], cot: ['rec', 'out', 'use', 'tpd'], kq: 'khí dư quay lại' }] }, // cot: các cột của bảng số liệu riêng cho màn này (biến khảo sát trước, kết quả sau) // là một thí nghiệm có bằng chứng riêng nên thuộc phần Tiến hành (define 3b.5), không thuộc phần Giải thích
+        { n: 'Áp suất', steps: [3], can: 'ket_luan', bien: 'p', unit: 'bar', vals: [100, 200], cot: ['p', 'eq', 'out', 'cost'], kq: 'thêm NH₃, tốn hơn' },
+        { n: 'Xúc tác Fe', steps: [4], can: 'ket_luan', cot: ['cat', 'eq', 'out'], kq: 'chỉ làm nhanh' },
+        { n: 'Tách và tuần hoàn', steps: [5], can: 'ket_luan', cot: ['rec', 'out', 'use', 'tpd'], kq: 'khí dư quay lại' }] }, // cot: các cột của bảng số liệu riêng cho màn này (biến khảo sát trước, kết quả sau) // là một thí nghiệm có bằng chứng riêng nên thuộc phần Tiến hành (define 3b.5), không thuộc phần Giải thích
     // Phần Giải thích: KHÔNG có thí nghiệm mới. Mỗi màn (giai) dùng bằng chứng đã có ở phần Tiến hành để trả lời "vì sao". hinh: thứ hiện trên sân khấu; buoc: bước của bài dùng làm cảnh nền.
     { name: 'Giải thích', sub: 'vì sao lại như vậy', kind: 'rieng', sum: 'Lạnh thì mức NH₃ tối đa cao nhưng N₂ hầu như không tách kịp trên bề mặt sắt nên phản ứng quá chậm. Nóng thì nhanh nhưng mức tối đa thấp đi. Nhà máy chọn 400–450 °C là chỗ dung hoà hai điều đó, và dùng Fe để tới cân bằng nhanh hơn.',
       scenes: [

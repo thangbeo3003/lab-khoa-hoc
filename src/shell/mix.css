@@ -202,3 +202,6 @@
 .ux-mix .mx-pane .sb-box .sb-note { margin:2px 0 0; }
 .ux-mix .sb-bai, .ux-mix .sb-lan { font-style:normal; margin-left:6px; padding:0 6px; border-radius:999px; font-size:12px; line-height:16px; font-weight:600; white-space:nowrap; }
 .ux-mix .sb-bai { background:var(--accent-soft); color:var(--accent-hover); border:1px solid var(--accent-border); } .ux-mix .sb-lan { background:var(--canvas); color:var(--muted); border:1px solid var(--border); }
+/* Bước bị khoá trong chuỗi (define 3b.1) */
+.ux-mix .mx-scene.is-lock { opacity:.55; cursor:not-allowed; } .ux-mix .mx-scene.is-lock .mx-tag svg { width:12px; height:12px; }
+.ux-mix .mx-lockmsg { margin:0; padding:8px 10px; border-radius:12px; background:var(--canvas); border:1px solid var(--border); font-size:13px; line-height:18px; color:var(--text); }

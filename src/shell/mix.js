@@ -20,6 +20,8 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   // ---------- Trạng thái của màn và phần (tính từ các bước của bài) ----------
   const real = (p) => p.scenes.filter((sc) => sc.steps || sc.giai);            // màn tính tiến độ: màn có bước thật và màn giải thích (màn dẫn sang nhiệm vụ Thực tế không tính)
   const sceneDone = (sc) => (sc.giai ? !!D.mix.giai[sc.id] : !!sc.steps && sc.steps.every((i) => lesson.isDone(i)));
+  const KHOA = ['san_pham', 'an_toan', 'ket_luan']; // define 3b.1: bước sau cần thứ này từ bước trước thì khoá tới khi bước trước xong; Trình chiếu bỏ khoá
+  const locked = (P, mi) => !U.present && P.kind === 'quytrinh' && mi > 0 && KHOA.includes(P.scenes[mi].can) && !sceneDone(P.scenes[mi - 1]);
   const idxOf = (sc) => { for (let pi = 0; pi < parts.length; pi++) { const mi = parts[pi].scenes.indexOf(sc); if (mi >= 0) return { pi, mi }; } return null; };
   const partDone = (p) => real(p).every(sceneDone);
   const single = (p) => p.scenes.length === 1;                                 // mẫu C: phần một màn, mở thẳng
@@ -35,9 +37,11 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   // Vào một lượt của bài: sang đúng bước của lượt đó VÀ đặt biến khảo sát về giá trị của lượt (define 6c luật 1).
   function enterLuot(M, lu) { if (lu.step !== shell.state.step) shell.go(lu.step); if (M.bien && lu.val != null && hook.knob) hook.knob.set(M.bien, lu.val); plan(); }
   function openScene(sc) {
+    { const ix = idxOf(sc); /* kiểm khoá trước khi thu lộ trình: khung hẹp vẫn thấy lời báo */ if (ix && locked(parts[ix.pi], ix.mi)) { U.lockMsg = { pi: ix.pi, text: ((k) => `Làm xong B${k + 1} · ${parts[ix.pi].scenes[k].n} trước: ${k === ix.mi - 1 ? 'bước này dùng kết luận của bước đó' : 'các bước sau dùng kết luận của nó'}.`)(parts[ix.pi].scenes.findIndex((s, k) => k < ix.mi && !sceneDone(s))) }; draw(); return; } }
     if (innerWidth < 1000) U.left = false; // khung hẹp: lộ trình mở ra thì nổi trên sân khấu, chọn xong màn là thu lại
     if (sc.mode) { const u = new URL(location.href); u.searchParams.set('mode', sc.mode); u.searchParams.delete('buoc'); location.href = u.toString(); return; } // nhiệm vụ Thực tế: mở mode của nó
     hideSum();
+    U.lockMsg = null;
     if (sc.giai) { U.sc = idxOf(sc); const G = sc.giai; if (G.buoc != null && shell.state.step !== G.buoc) shell.go(G.buoc); if (G.hinh === 'lens' && hook.lens) setTimeout(() => hook.lens(), 400); draw(); return; } // màn giải thích không gắn với bước nào của bài
     U.sc = null; const ls = luotOf(sc);
     if (ls.length) enterLuot(sc, ls.find((l) => !l.ok) || ls[0]); else { const i = sc.steps.find((k) => !lesson.isDone(k)), go = i == null ? sc.steps[0] : i; if (go !== shell.state.step) shell.go(go); }
@@ -50,6 +54,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
     if (/^Giải thích/.test(P.name) && !sc.giai) LOI.push(`Phần ${pi + 1} "${P.name}": màn "${sc.n}" là thí nghiệm, phải chuyển sang Thiết lập, Tiến hành hoặc Vận dụng.`);
     if (/^(Thiết lập|Tiến hành)/.test(P.name) && sc.giai) LOI.push(`Phần ${pi + 1} "${P.name}": màn "${sc.n}" là màn giải thích, phải chuyển sang phần Giải thích.`);
     if (sc.giai && !sc.id) LOI.push(`Màn giải thích "${sc.n}" thiếu id.`);
+    if (P.kind === 'quytrinh' && P.scenes.indexOf(sc) > 0 && !sc.can) LOI.push(`Phần ${pi + 1} "${P.name}": bước "${sc.n}" của chuỗi chưa khai can (bước này cần gì từ bước trước, define 3b.1).`);
     if (!sc.giai && !sc.steps && !sc.mode) LOI.push(`Màn "${sc.n}" không khai bước, không khai lời giải thích.`);
   }));
   if (LOI.length) console.error('[Lộ trình sai luật · DEFINE_UX_BAI_HOC.md mục 3b.5]\n' + LOI.join('\n'));
@@ -131,12 +136,13 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
       const ok = sceneDone(sc), on = mi === cur.mi;
       if (chain && mi) list.append(h('div', { class: 'mx-arrow' + (sceneDone(P.scenes[mi - 1]) ? ' is-done' : ''), html: ARROW }));
       const sub = ok ? sc.kq : sc.sub || (sc.luot ? sc.luot.join(' · ') : '');
-      list.append(h('button', { class: 'mx-scene' + (on ? ' is-on' : '') + (ok ? ' is-done' : ''), type: 'button', 'aria-current': on ? 'true' : null, onclick: () => openScene(sc) },
-        chain && h('span', { class: 'mx-tag' }, ok ? icon('check') : 'B' + (mi + 1)),
+      const lk = locked(P, mi);
+      list.append(h('button', { class: 'mx-scene' + (on ? ' is-on' : '') + (ok ? ' is-done' : '') + (lk ? ' is-lock' : ''), type: 'button', 'aria-current': on ? 'true' : null, 'aria-disabled': lk ? 'true' : null, title: lk ? 'Làm xong bước trước' : null, onclick: () => openScene(sc) },
+        chain && h('span', { class: 'mx-tag' }, ok ? icon('check') : lk ? lockIcon() : 'B' + (mi + 1)),
         h('span', { class: 'mx-scene-t' }, h('b', { text: sc.n }), sub && h('small', { text: sub })),
         !chain && ok && h('span', { class: 'mx-chk' }, icon('check')), sc.mode && h('span', { class: 'mx-ext' }, icon('arrow-right'))));
     });
-    box.append(h('div', { class: 'mx-scenes' }, list, real(P).length > 1 && (full
+    box.append(h('div', { class: 'mx-scenes' }, list, U.lockMsg && U.lockMsg.pi === pi && h('p', { class: 'mx-lockmsg', role: 'status', text: U.lockMsg.text }), real(P).length > 1 && (full
       ? h('button', { class: 'mx-chot is-on', type: 'button', onclick: () => { D.mix.chot[pi] = true; shell.save(); showSum(`Chốt phần ${pi + 1} · ${P.name}`, P.sum); } }, h('b', { text: 'Chốt phần: ' }), P.sum)
       : h('div', { class: 'mx-chot' }, lockIcon(), h('span', {}, h('b', { text: 'Chốt phần: ' }), `mở khi xong ${real(P).length}/${real(P).length} màn`)))));
     return box;
