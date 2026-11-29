@@ -1,4 +1,4 @@
-// KHUNG MIX (29/11/2026, DEFINE_UX_BAI_HOC.md): năm vùng quanh sân khấu, bật bằng &ux=mix cho bài có khai MIX trong giáo án.
+// KHUNG MIX (29/11/2026, DEFINE_UX_BAI_HOC.md): năm vùng quanh sân khấu, mặc định cho bài có khai MIX trong giáo án (&ux=cu để xem khung cũ).
 //   1 thanh trên · 2 lộ trình trái (phần → màn → chốt phần → tổng kết) · 3 sân khấu · 4 thanh chạy (nút chính kiêm "đi tiếp") · 5 bảng phải 4 tab.
 // Lớp này KHÔNG đổi bộ dựng 2D, 3D và không đổi logic bước của bài: nó xếp lại các khối sẵn có của vỏ (shell.els.stage, card, panel) và thêm các khối mới.
 // Một màn của lộ trình dùng một hay nhiều bước của bài (MIX.parts[].scenes[].steps); màn dùng nhiều bước thì mỗi bước là một lượt của bài.

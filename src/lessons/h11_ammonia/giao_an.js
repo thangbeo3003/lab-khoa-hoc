@@ -135,7 +135,7 @@ export const lab = {
   ],
 };
 
-// LỘ TRÌNH CHO KHUNG MIX (29/11, DEFINE_UX_BAI_HOC.md; mở bằng &ux=mix). Bước của bài giữ nguyên; ở đây chỉ khai phần, màn và mỗi màn dùng những bước nào.
+// LỘ TRÌNH CHO KHUNG MIX (29/11, DEFINE_UX_BAI_HOC.md; mặc định; &ux=cu để xem khung cũ). Bước của bài giữ nguyên; ở đây chỉ khai phần, màn và mỗi màn dùng những bước nào.
 // Một màn dùng nhiều bước thì mỗi bước là một LƯỢT của bài (màn "Nhiệt độ": lượt 200 °C là bước 2, lượt 450 °C là bước 3). kq: kết quả ngắn hiện trên lộ trình khi màn xong.
 // kind: 'rieng' = mẫu A (lưới ô), 'quytrinh' = mẫu B (chuỗi mũi tên); phần một màn tự thành mẫu C. sum: câu chốt phần. Việc còn lại theo define: tách "Tách và tuần hoàn" thành 2 bước, lượt đối chứng riêng cho Áp suất và Xúc tác Fe.
 export const MIX = {

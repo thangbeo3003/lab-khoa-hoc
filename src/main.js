@@ -16,8 +16,8 @@ try {
   const { meta, steps, createLesson, MIX } = await import(THUC_TE ? THUC_TE : BAI ? BAI : V3 ? './lessons/h10_toc_do_phan_ung_03/lesson.js' : V2 ? './lessons/h10_toc_do_phan_ung_02/lesson.js' : './lessons/h10_toc_do_phan_ung_01/lesson.js');
   if (meta.book) document.title = `${meta.title} · Lab Khoa Học`; // tab trình duyệt mang tên bài đang mở (bài có meta.book: bản 3 và các bài mở bằng ?bai=)
   const shell = createShell(root, { meta, steps });
-  // &ux=mix (29/11): khung 5 vùng theo DEFINE_UX_BAI_HOC.md, chỉ cho bài có khai MIX trong giáo án. Không có &ux=mix thì mọi thứ như cũ.
-  const UX_MIX = !!MIX && new URLSearchParams(location.search).get('ux') === 'mix';
+  // Khung 5 vùng theo DEFINE_UX_BAI_HOC.md: MẶC ĐỊNH cho bài có khai MIX trong giáo án (chủ 29/11: "đẩy vào link này luôn"). Thêm &ux=cu để xem khung cũ. Bài chưa khai MIX: như cũ.
+  const UX_MIX = !!MIX && new URLSearchParams(location.search).get('ux') !== 'cu';
   shell.uxMix = UX_MIX;
   const lesson = createLesson(shell);
   shell.attach(lesson);
