@@ -13,11 +13,15 @@ const THUC_TE = new URLSearchParams(location.search).get('mode') === 'thuc-te' ?
 // Kiểu chữ IBM Plex (chủ chốt 21/11) cho bản 3 và các bài mở bằng ?bai=; bản 1 đóng băng, bản 2 giữ nguyên.
 if (V3 || BAI) { const fs = document.createElement('script'); fs.src = './src/free/ds_font.js'; document.head.appendChild(fs); }
 try {
-  const { meta, steps, createLesson } = await import(THUC_TE ? THUC_TE : BAI ? BAI : V3 ? './lessons/h10_toc_do_phan_ung_03/lesson.js' : V2 ? './lessons/h10_toc_do_phan_ung_02/lesson.js' : './lessons/h10_toc_do_phan_ung_01/lesson.js');
+  const { meta, steps, createLesson, MIX } = await import(THUC_TE ? THUC_TE : BAI ? BAI : V3 ? './lessons/h10_toc_do_phan_ung_03/lesson.js' : V2 ? './lessons/h10_toc_do_phan_ung_02/lesson.js' : './lessons/h10_toc_do_phan_ung_01/lesson.js');
   if (meta.book) document.title = `${meta.title} · Lab Khoa Học`; // tab trình duyệt mang tên bài đang mở (bài có meta.book: bản 3 và các bài mở bằng ?bai=)
   const shell = createShell(root, { meta, steps });
+  // &ux=mix (29/11): khung 5 vùng theo DEFINE_UX_BAI_HOC.md, chỉ cho bài có khai MIX trong giáo án. Không có &ux=mix thì mọi thứ như cũ.
+  const UX_MIX = !!MIX && new URLSearchParams(location.search).get('ux') === 'mix';
+  shell.uxMix = UX_MIX;
   const lesson = createLesson(shell);
   shell.attach(lesson);
+  if (UX_MIX) (await import('./shell/mix.js')).applyMix(root, shell, lesson, { meta, steps, MIX });
   window.__lab = { shell, lesson };
 } catch (err) {
   console.error(err);

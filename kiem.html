@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tự kiểm bài</title>
+<style>
+  body { margin:0; padding:20px 16px 60px; background:#f7f7fb; color:#090a2b; font:15px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1000px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:600; }
+  p { color:#666878; margin:0 0 14px; max-width:80ch; }
+  .scroll { overflow-x:auto; background:#fff; border:1px solid #e3e2ec; border-radius:12px; }
+  table { border-collapse:collapse; width:100%; min-width:640px; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 12px; border-top:1px solid #e3e2ec; }
+  th { font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:#666878; border-top:0; white-space:nowrap; }
+  .ok { color:#14624f; font-weight:600; } .bad { color:#9a3412; font-weight:600; }
+  .sum { font:600 16px/1.4 "IBM Plex Mono", ui-monospace, monospace; margin:12px 0; }
+  code { background:#eeecff; padding:1px 5px; border-radius:4px; font-size:.9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tự kiểm một bài (chạy trong trang, không cần Chrome)</h1>
+  <p>Địa chỉ: <code>kiem.html?bai=CHEM10-05&amp;mode=2d|3d|thuc-te&amp;w=1440&amp;h=900&amp;buoc=3,5</code> (bỏ <code>buoc</code> để chạy cả bài). Bộ kiểm mở bài trong khung ẩn, làm từng việc như học sinh, cho thời gian trôi nhanh, rồi trả lại tiến độ đang lưu trên máy.</p>
+  <div class="sum" id="sum">Đang chạy…</div>
+  <div class="scroll"><table id="tb"><tr><th>Bước</th><th>Kết quả</th><th>Cuộn thẻ / bảng</th><th>Tràn ngang</th><th>Lỗi</th><th>Ghi chú, lời báo</th></tr></table></div>
+</main>
+<script type="module">
+import { kiemBai } from './src/kiem/tu_kiem.js';
+// Bài nào có kế hoạch tự kiểm thì khai ở đây: mã bài → tệp kế hoạch
+const BAI = { 'CHEM10-05': './src/lessons/h10_nhom_halogen/kiem.js' };
+const q = new URLSearchParams(location.search), bai = q.get('bai') || 'CHEM10-05', mode = q.get('mode') || '2d', w = +(q.get('w') || 1440), h = +(q.get('h') || 900);
+const steps = q.get('buoc') ? q.get('buoc').split(',').map(Number) : null, tb = document.getElementById('tb'), sum = document.getElementById('sum');
+const td = (t, cls) => { const e = document.createElement('td'); e.textContent = t; if (cls) e.className = cls; return e; };
+window.__kiem = { done: false, bai, mode, w, h };
+try {
+  if (!BAI[bai]) throw new Error('Bài ' + bai + ' chưa có kế hoạch tự kiểm');
+  const K = await import(BAI[bai]), plan = mode === 'thuc-te' ? K.PLAN_THUC_TE : K.PLAN;
+  const r = await kiemBai({ url: (s) => `./index.html?bai=${bai}&mode=${mode}&buoc=${s}`, plan, w, h, steps, onStep(step, rec) {
+    const tr = document.createElement('tr'), bad = rec.notes.filter((x) => /KHÔNG|QUÁ LÂU|LỖI/.test(x));
+    tr.append(td(String(step)), td(rec.done ? 'Đã làm' : (rec.status || 'CHƯA'), rec.done ? 'ok' : 'bad'), td(`${rec.card ?? '–'} / ${rec.panel ?? '–'}`, (rec.card || 0) > 1 || (rec.panel || 0) > 1 ? 'bad' : ''), td(String(rec.ngang ?? '–'), (rec.ngang || 0) > 1 ? 'bad' : ''), td(String((rec.errors || []).length), (rec.errors || []).length ? 'bad' : ''), td([...bad, ...(rec.errors || []), ...rec.toasts.slice(-1)].join(' · ')));
+    tb.append(tr); sum.textContent = `Đang chạy… xong bước ${step}`;
+  } });
+  const T = r.tong; sum.textContent = `${bai} · ${mode} · ${w}×${h}: ${T.daLam}/${T.buoc} bước Đã làm · ${T.loi} lỗi · ${T.khongBam} việc không làm được · ${T.cuon} bước phải cuộn · ${T.tranNgang} bước tràn ngang`;
+  sum.className = 'sum ' + (T.daLam === T.buoc && !T.loi && !T.khongBam ? 'ok' : 'bad');
+  Object.assign(window.__kiem, { done: true, report: r });
+} catch (e) { sum.textContent = 'Không chạy được: ' + e.message; sum.className = 'sum bad'; Object.assign(window.__kiem, { done: true, error: e.message }); }
+</script>
+</body>
+</html>

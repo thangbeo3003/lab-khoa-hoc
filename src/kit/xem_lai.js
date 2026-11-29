@@ -1,6 +1,6 @@
 // XEM LẠI MỘT LẦN THỬ (chặng 4 · 27/11): từ một dòng lịch sử, dựng lại ống nghiệm đúng lần đó và tính màu sau TỪNG GIỌT
 // bằng chính kho hoá học (free/tubechem.js), không lưu ảnh, không viết cứng màu. Tệp này chỉ tính, không đụng trang: chạy được bằng Node.
-import { newTube, add, look, DROP_ML } from '../../free/tubechem.js';
+import { newTube, add, look, DROP_ML } from '../free/tubechem.js';
 
 const DROP = { mL: DROP_ML, drop: true };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

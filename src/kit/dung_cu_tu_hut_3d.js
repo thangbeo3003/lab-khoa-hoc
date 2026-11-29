@@ -2,10 +2,13 @@
 // Thay các tấm ảnh phẳng của kit/labware_l1.js ở bàn mới của bài Halogen. Mỗi món giữ đúng userData mà kit/labset.js gọi
 // (port, top, update, setFizz, setOn, setLevel, setColor) nên giáo án và bộ máy không phải đổi.
 import * as T from 'three';
-import { glassShell, contactShadow } from '../../kit/materials.js';
-import { makeBeaker } from '../../kit/labware2.js';
+import { glassShell, contactShadow } from './materials.js';
+import { makeBeaker } from './labware2.js';
 
 const GLASS = 0xc3d9df, RIM = '#4f7480';
+import { vatLieu } from './chat_lieu.js';
+// CHẤT LIỆU khối đặc lấy từ chuẩn chung (kit/chat_lieu.js, DEFINE_CHAT_LIEU.md, 28/11); thuỷ tinh, chất lỏng, nhãn giấy giữ bộ riêng theo mục 3 của chuẩn.
+const V = vatLieu();
 const solid = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .5, ...o });
 const tubeGlass = () => new T.MeshStandardMaterial({ color: '#cfe3e8', roughness: .18, transparent: true, opacity: .55, depthWrite: false });
 const liquidOf = (color, opacity) => new T.MeshStandardMaterial({ color, roughness: .12, transparent: true, opacity, depthWrite: false });
@@ -43,7 +46,7 @@ function bubbles(parent, { x = 0, z = 0, r = .1, y0 = .08, y1 = .5, n = 18, size
 
 // Giá sắt: đế, cọc, khớp, tay kẹp ôm cổ bình cầu. grip = [dx, dz]: chỗ cổ bình so với cọc.
 export function makeHoodStand({ h = 2.9, clampY = .95, grip = [.5, .4] } = {}) {
-  const g = new T.Group(), iron = solid('#33434b', { metalness: .55, roughness: .42 }), steel = solid('#aab7bd', { metalness: .75, roughness: .28 });
+  const g = new T.Group(), iron = V.toi, steel = V.thep;
   add(g, new T.BoxGeometry(.86, .055, .46), iron, .1, .0275, -.06);
   add(g, new T.CylinderGeometry(.034, .034, h, 16), steel, 0, h / 2, 0);
   add(g, new T.SphereGeometry(.04, 12, 8), steel, 0, h, 0);
@@ -75,7 +78,7 @@ export function makeHoodFlask({ h = 1.45 } = {}) {
   const armY = h * .62, glass = tubeGlass();
   rod(g, [neck - .01, armY + .05, 0], [.5, armY, 0], .03, glass); // nhánh hơi chúc xuống, đầu nhánh = port
   const tip = add(g, new T.TorusGeometry(.03, .006, 6, 20), new T.MeshBasicMaterial({ color: RIM }), .5, armY, 0, 5); tip.rotation.y = Math.PI / 2;
-  add(g, new T.CylinderGeometry(.1, .082, .11, 24), solid('#7a3b1d', { roughness: .8 }), 0, h + .01, 0); // nút cao su
+  add(g, new T.CylinderGeometry(.1, .082, .11, 24), V.do, 0, h + .01, 0); // nút cao su
   g.add(contactShadow(.5, .32));
   g.userData = { port: new T.Vector3(.5, armY, 0), top: h, update: fizz.update,
     setFizz(k) { fizz.set(k); liquid.material.opacity = Math.min(.5, k * .65); top.material.opacity = Math.min(.6, k * .8); } };
@@ -92,7 +95,7 @@ export function makeHoodFunnel({ h = 1.35 } = {}) {
   shell(g, body, .012, .44); rim(g, .082, h - .04); rim(g, .19, acid[acid.length - 1][1], .005); rim(g, .197, h - .36, .005); rim(g, .078, h - .16, .005);
   add(g, new T.CylinderGeometry(.07, .055, .1, 20), solid('#d8e4e7', { roughness: .2, transparent: true, opacity: .8 }), 0, h + .005, 0, 4); // nút nhám
   const barrel = add(g, new T.CylinderGeometry(.04, .034, .2, 16), solid('#dfe9ec', { roughness: .25 }), 0, tapY, .02); barrel.rotation.x = Math.PI / 2;
-  const tap = add(g, new T.BoxGeometry(.32, .06, .05), solid('#e2590f', { roughness: .45 }), 0, tapY, .15);
+  const tap = add(g, new T.BoxGeometry(.32, .06, .05), V.do, 0, tapY, .15);
   const drop = add(g, new T.SphereGeometry(.026, 10, 8), liquidOf('#f2f3d4', .9), 0, 0, 0, 6); drop.visible = false;
   let open = false, t = 0;
   g.userData = { top: h, on: false,
@@ -109,7 +112,7 @@ export function makeHoodWash({ h = 1.15 } = {}) {
   const fizz = bubbles(g, { r: .06, y0: .12, y1: level, n: 18 });
   shell(g, [[0, 0], [r - .03, 0], [r, .03], [r, sh], [r - .03, sh + .09], [.12, sh + .17], [.11, h - .2], [.125, h - .18]]);
   rim(g, .125, h - .18); rim(g, r, sh, .005);
-  add(g, new T.CylinderGeometry(.118, .1, .12, 24), solid('#7a3b1d', { roughness: .8 }), 0, h - .14, 0);
+  add(g, new T.CylinderGeometry(.118, .1, .12, 24), V.do, 0, h - .14, 0);
   rod(g, [0, .1, 0], [0, h - .03, 0], .026, glass);        // ống dài: khí vào, đầu dưới ngập trong chất lỏng
   rod(g, [.07, sh + .02, 0], [.07, h - .06, 0], .026, glass); // ống ngắn: khí ra
   g.add(contactShadow(.4, .32));

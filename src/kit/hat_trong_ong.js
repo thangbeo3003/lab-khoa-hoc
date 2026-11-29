@@ -1,10 +1,10 @@
 // Ô "BÊN TRONG ỐNG" ở bảng trái (define mục 18, đợt A · 27/11): sơ đồ hạt 3D của ống vừa nhỏ, ba nhịp ① Trước khi nhỏ ② Gặp nhau ③ Sau phản ứng.
 // Không tự nghĩ ra hạt: mô hình lấy từ kho hoá học qua free/ionmodel.js (phương trình ion thu gọn, ion đứng ngoài), hình do free/process3d.js của Lab 2 dựng.
 // Tệp này chỉ quyết định: đang soi ống nào, đang ở cảnh nào (ống trống · chờ nhỏ · đang nhỏ · đã phản ứng · không phản ứng) và lời chú thích từng nhịp.
-import { h } from '../../shell/shell.js';
-import { newTube, add, DROP_ML } from '../../free/tubechem.js';
-import { buildModel, population, entering } from '../../free/ionmodel.js';
-import { mountProcess3D } from '../../free/process3d.js';
+import { h } from '../shell/shell.js';
+import { newTube, add, DROP_ML } from '../free/tubechem.js';
+import { buildModel, population, entering } from '../free/ionmodel.js';
+import { mountProcess3D } from '../free/process3d.js';
 
 const PHASE = ['Trước khi nhỏ', 'Gặp nhau', 'Sau phản ứng'], SHORT = ['Trước', 'Gặp nhau', 'Sau']; // nút ghi tên ngắn cho vừa bảng hẹp, tên đầy đủ ở chú thích khi rê chuột
 const NUM = ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu'], Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

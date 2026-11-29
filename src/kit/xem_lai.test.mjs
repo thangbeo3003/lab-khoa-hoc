@@ -1,6 +1,6 @@
 // Kiểm phần tính của "Xem lại một lần thử": dựng lại từ dòng lịch sử phải ra đúng màu và thể tích đã ghi.
 import assert from 'node:assert/strict';
-import { newTube, add, look, DROP_ML } from '../../free/tubechem.js';
+import { newTube, add, look, DROP_ML } from '../free/tubechem.js';
 import { framesOf, partnerOf, colourGap, GAP } from './xem_lai.js';
 
 const DROP = { mL: DROP_ML, drop: true };

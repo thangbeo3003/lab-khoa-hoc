@@ -233,7 +233,7 @@ export const lab = {
         { id: 'c1', role: 'prepare', label: 'Nối ống: bình cầu → bình rửa khí', verb: 'none', items: ['flask', 'washer'], apply(B) { B.pipe?.('flask', 'washer', true); B.data.links = 1; } },
         { id: 'c2', role: 'prepare', label: 'Nối ống: bình rửa khí → bình thu', verb: 'none', items: ['washer', 'jar'], apply(B) { B.pipe?.('washer', 'jar', true); B.data.links = 2; } },
         { id: 'c3', role: 'prepare', label: 'Nối ống: bình thu → cốc NaOH', verb: 'none', items: ['jar', 'trap'], apply(B) { B.pipe?.('jar', 'trap', true); B.data.links = 3; } },
-        { id: 'fan', role: 'prepare', label: 'Bật / tắt quạt tủ hút', verb: 'press', item: 'hood', optional: true, repeat: true, free: true,
+        { id: 'fan', role: 'prepare', label: 'Bật / tắt quạt tủ hút', verb: 'press', item: 'hood', optional: true, repeat: true, free: true, due: (B) => !B.opts.practice && !B.data.fan && B.data.links >= 3, // quạt phải bật trước khi mở khoá phễu (T9)
           apply(B) { B.data.fan = !B.data.fan; B.switch('hood', B.data.fan); fixCheck(B); } },
         { id: 'trap', role: 'prepare', label: 'Nhấc cốc NaOH ra / đặt lại', verb: 'move', item: 'trap', optional: true, repeat: true, free: true, off: true,
           offSay: 'Bước này để cốc NaOH đúng chỗ: nó hấp thụ khí Cl₂ thừa.',

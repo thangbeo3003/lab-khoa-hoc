@@ -1,6 +1,9 @@
 import * as T from 'three';
-import { canvasTexture } from '../../kit/materials.js';
+import { canvasTexture } from './materials.js';
 
+import { vatLieu } from './chat_lieu.js';
+// CHẤT LIỆU khối đặc lấy từ chuẩn chung (kit/chat_lieu.js, DEFINE_CHAT_LIEU.md, 28/11); thuỷ tinh, chất lỏng, nhãn giấy giữ bộ riêng theo mục 3 của chuẩn.
+const V = vatLieu();
 const finish = (color, metalness = .1) => new T.MeshStandardMaterial({ color, metalness, roughness:.56 });
 
 function fascia() {
@@ -31,7 +34,7 @@ function liner() {
 }
 
 export function makeTeachingHood({w,d,h,open=.67}) { // open: cửa kính kéo lên tới phần nào của chiều cao tủ
-  const g=new T.Group(), frame=finish('#546e77'), dark=finish('#193440'), trim=finish('#a3b7bd',.48);
+  const g=new T.Group(), frame=V.son2, dark=V.toi, trim=V.thep; // vỏ tủ, khung, viền: chuẩn chất liệu chung
   const front=d/2, rear=-d/2, opening=h*open;
   function panel(width,height,depth,x,y,z,material) {
     const m=new T.Mesh(new T.BoxGeometry(width,height,depth),material);

@@ -346,7 +346,9 @@ export function createLab(host, decl) {
     for (const p of B.d.steps) { if (p === s) break; if (!p.optional && !B.off.has(p.id) && !B.st[p.id]) return false; }
     return !B.st[s.id] || !!s.repeat;
   }
-  const nextStep = (B) => (B.run ? null : B.d.steps.find((s) => !s.optional && !B.off.has(s.id) && !B.st[s.id]) || null);
+  // Việc kế tiếp: việc bắt buộc đầu tiên chưa làm. Việc khai due(B) (28/11, luật chung) thì là việc kế tiếp khi due(B) đúng, kể cả việc không bắt buộc hay làm đi làm lại
+  // (ví dụ bật quạt tủ hút TRƯỚC khi sinh khí, LUAT_THAO_TAC T9). Bài không khai due thì như cũ.
+  const nextStep = (B) => (B.run ? null : B.d.steps.find((s) => !B.off.has(s.id) && (s.due ? !!s.due(B) : !s.optional && !B.st[s.id])) || null);
   function act(B, s, opt, instant) {
     if (!can(B, s)) return false;
     const o = opt || optsOf(s)[0];

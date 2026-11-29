@@ -1,6 +1,6 @@
 // Hai ảnh cận cảnh lấy trực tiếp từ các ống trên bàn, cùng camera, cùng tỉ lệ và nguồn sáng.
 import * as T from 'three';
-import { h } from '../../shell/shell.js';
+import { h } from '../shell/shell.js';
 
 const frameHeight = 1.74, centreY = .76;
 const formatMl = value => value.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' mL';

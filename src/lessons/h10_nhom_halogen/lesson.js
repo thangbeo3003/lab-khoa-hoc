@@ -4,8 +4,8 @@
 // Ghi (chức năng 5): mỗi kết quả mới của bàn (B.data.last) thành một dòng trong bảng kết quả của bước. Nạp lại trang: các việc đã làm của bước được lưu (D.log) và dựng lại bằng lab.preset.
 import { h } from '../../shell/shell.js';
 import { look } from '../../free/tubechem.js';
-import { framesOf, partnerOf } from './xem_lai.js';
-import { createParticleBox } from './hat_trong_ong.js';
+import { framesOf, partnerOf } from '../../kit/xem_lai.js';
+import { createParticleBox } from '../../kit/hat_trong_ong.js';
 import { procList, bindSafeArea, vcard, benchCard, tuckHandles, zoomBox } from '../../shell/labui.js';
 import { createLab } from '../../kit/labset.js';
 // Mode 2D (26/11): ?mode=2d dựng cùng giáo án bằng bộ máy 2D (flat/labset2d.js: cùng tên hàm, cùng sự kiện, lab.stage là sân khấu giả). Không có thì như cũ (3D).
@@ -16,7 +16,7 @@ import { meta, steps, lab as DECL, SUMMARY, SAFETY, SALT_ION, SALT_NAME, REAGENT
 const bench3D = !MODE2D && new URLSearchParams(location.search).get('ban') !== 'phong'
   ? await import('./ban_3d.js') : null;
 
-const compareView = bench3D ? await import('./so_mau.js') : null;
+const compareView = bench3D ? await import('../../kit/so_mau.js') : null;
 
 export { meta, steps };
 

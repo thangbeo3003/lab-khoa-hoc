@@ -1,0 +1,204 @@
+/* KHUNG MIX (&ux=mix, 29/11/2026) · kiểu dáng của src/shell/mix.js. Luật: DEFINE_UX_BAI_HOC.md (5 vùng mục 2, lộ trình mục 3, cỡ chữ và nút mục 8b).
+   Mọi luật mở đầu bằng .ds.ux-mix.ux-mix để thắng các luật bố cục của vỏ cũ (shell_ds.css) mà không sửa vỏ cũ. Màu lấy từ biến của ds.css. */
+.ds.ux-mix.ux-mix { display:block; --mx-l:268px; --mx-r:308px; }
+.ds.ux-mix.ux-mix .app-sidebar, .ds.ux-mix.ux-mix .menu-backdrop, .ds.ux-mix.ux-mix .app-header, .ds.ux-mix.ux-mix .lk-top, .ds.ux-mix.ux-mix .lk-foot, .ds.ux-mix.ux-mix .lk-tuck { display:none !important; }
+.ds.ux-mix.ux-mix .app-main { height:100%; display:flex; flex-direction:column; min-height:0; }
+.ds.ux-mix.ux-mix.mx-left-off { --mx-l:56px; }
+.ux-mix .mx-space { flex:1 1 0; min-width:0; }
+.ux-mix .mx-mono, .ux-mix .mx-cnt.is-num, .ux-mix .mx-code { font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace; font-variant-numeric:tabular-nums; }
+
+/* ---------- Vùng 1 · thanh trên (54 px) ---------- */
+.ux-mix .mx-top { flex:none; height:54px; display:flex; align-items:center; gap:8px; padding:0 16px; border-bottom:1px solid var(--border); background:var(--surface); min-width:0; }
+.ux-mix .mx-title { margin:0; font-size:15px; line-height:22px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:0 1 auto; }
+.ux-mix .mx-code { flex:none; padding:3px 10px; border-radius:999px; background:var(--accent-soft); color:var(--accent-hover); font-size:13px; line-height:18px; font-weight:500; }
+/* nút phụ: pill, cao 40 px, chữ 14 đậm (define 8b.2) */
+.ux-mix .mx-btn, .ux-mix .mx-top .lk-btn { flex:none; display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 16px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--text); font:600 14px/20px var(--font, inherit); text-decoration:none; white-space:nowrap; cursor:pointer; }
+.ux-mix .mx-btn:hover, .ux-mix .mx-top .lk-btn:hover { border-color:var(--accent-border); background:var(--canvas); }
+.ux-mix .mx-btn[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent-border); color:var(--accent-hover); }
+.ux-mix .mx-btn svg { width:16px; height:16px; flex:none; }
+.ux-mix .mx-btn kbd { font:500 12px/16px "IBM Plex Mono", ui-monospace, monospace; padding:1px 6px; border-radius:6px; background:var(--canvas); border:1px solid var(--border); color:var(--muted); }
+.ux-mix .mx-top .lk-actions { display:flex; gap:8px; }
+
+/* ---------- Bố cục vùng làm việc ---------- */
+.ds.ux-mix.ux-mix .lk-main { flex:1 1 0; min-height:0; display:grid !important; grid-template-columns:var(--mx-l) minmax(0, 1fr) var(--mx-r) !important; grid-template-rows:auto minmax(0, 1fr) auto 56px !important; gap:8px 12px !important; padding:12px 16px 14px !important; overflow:hidden !important; position:relative; background:var(--canvas); }
+.ds.ux-mix.ux-mix .lk-stage { grid-column:2 !important; grid-row:1 / span 2 !important; margin:0 !important; min-height:0; border-radius:20px; overflow:hidden; border:1px solid var(--border); }
+.ds.ux-mix.ux-mix .lk-eqcard.is-strip { grid-column:2 !important; grid-row:3 !important; margin:0 !important; }
+.ux-mix .mx-out { grid-column:1; grid-row:1 / -1; }
+.ux-mix .mx-run { grid-column:2; grid-row:4; }
+.ux-mix .mx-tabs { grid-column:3; grid-row:1; }
+.ds.ux-mix.ux-mix .lk-card, .ds.ux-mix.ux-mix .lk-panel, .ux-mix .mx-pane { grid-column:3 !important; grid-row:2 / -1 !important; margin:0 !important; max-height:none !important; align-self:stretch !important; min-height:0; overflow-y:auto; display:none !important; padding:14px !important; border:1px solid var(--border); border-radius:0 0 22px 22px; border-top:0; background:var(--surface); box-shadow:var(--shadow-work); z-index:auto; }
+.ds.ux-mix.ux-mix[data-mxtab="guide"] .lk-card, .ds.ux-mix.ux-mix[data-mxtab="param"] .lk-panel, .ds.ux-mix.ux-mix[data-mxtab="data"] .mx-pane-data, .ds.ux-mix.ux-mix[data-mxtab="chart"] .mx-pane-chart { display:block !important; }
+
+/* ---------- Vùng 2 · lộ trình ---------- */
+.ux-mix .mx-out { display:flex; flex-direction:column; min-height:0; min-width:0; border:1px solid var(--border); border-radius:22px; background:var(--surface); box-shadow:var(--shadow-work); overflow:hidden; }
+.ux-mix .mx-out-head { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px 10px 16px; border-bottom:1px solid var(--border); font-size:12px; line-height:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.ux-mix .mx-mini { min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:999px; background:var(--canvas); color:var(--accent-hover); font:600 13px/18px var(--font, inherit); letter-spacing:0; text-transform:none; cursor:pointer; position:relative; }
+.ux-mix .mx-mini::after { content:""; position:absolute; inset:-6px; }
+.ux-mix .mx-out-body { flex:1 1 0; min-height:0; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; }
+.ux-mix .mx-part { border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+.ux-mix .mx-part.is-on { border-color:var(--accent-border); background:var(--accent-soft); }
+.ux-mix .mx-part-btn { width:100%; min-height:52px; display:flex; align-items:center; gap:10px; padding:8px 10px; border:0; background:transparent; text-align:left; cursor:pointer; color:var(--text); border-radius:16px; font:inherit; }
+.ux-mix .mx-num { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--canvas); border:1px solid var(--border); color:var(--muted); font:600 13px/1 var(--font, inherit); }
+.ux-mix .mx-num svg { width:14px; height:14px; }
+.ux-mix .mx-part.is-on .mx-num { background:var(--accent); border-color:var(--accent); color:#fff; }
+.ux-mix .mx-part.is-full .mx-num { background:var(--positive-soft); border-color:#b7e1cd; color:var(--positive); }
+.ux-mix .mx-meta { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }
+.ux-mix .mx-name { font-size:14px; line-height:20px; font-weight:600; }
+.ux-mix .mx-part.is-on .mx-name { color:var(--accent-hover); }
+.ux-mix .mx-sub { font-size:13px; line-height:18px; color:var(--muted); }
+.ux-mix .mx-part.is-full .mx-sub { color:var(--positive); }
+.ux-mix .mx-cnt { flex:none; padding:2px 9px; border-radius:999px; background:var(--canvas); border:1px solid var(--border); color:var(--muted); font-size:13px; line-height:18px; font-weight:500; }
+.ux-mix .mx-part.is-full .mx-cnt { background:var(--positive-soft); border-color:#b7e1cd; color:var(--positive); }
+.ux-mix .mx-scenes { padding:4px; margin:0 6px 6px; border-radius:12px; background:var(--surface); border:1px solid var(--border); display:flex; flex-direction:column; gap:6px; }
+.ux-mix .mx-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+.ux-mix .mx-chain { display:flex; flex-direction:column; }
+.ux-mix .mx-arrow { height:16px; display:grid; place-items:center; color:#b9b7cb; }
+.ux-mix .mx-arrow svg { width:12px; height:12px; }
+.ux-mix .mx-arrow.is-done { color:var(--positive); }
+/* mục để chọn: chữ nhật bo 12 px, cao tối thiểu 44 px (define 8b.3) */
+.ux-mix .mx-scene { position:relative; min-height:44px; display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); text-align:left; cursor:pointer; color:var(--text); font:inherit; }
+.ux-mix .mx-scene:hover { border-color:var(--accent-border); }
+.ux-mix .mx-scene.is-on { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 1px var(--accent); }
+.ux-mix .mx-scene-t { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }
+.ux-mix .mx-scene-t b { font-size:14px; line-height:20px; font-weight:600; overflow-wrap:anywhere; }
+.ux-mix .mx-scene-t small { font-size:13px; line-height:18px; color:var(--muted); overflow-wrap:anywhere; }
+.ux-mix .mx-scene.is-done .mx-scene-t small { color:var(--positive); font-weight:500; }
+.ux-mix .mx-chk, .ux-mix .mx-ext { flex:none; align-self:flex-start; color:var(--positive); } .ux-mix .mx-ext { color:var(--muted); }
+.ux-mix .mx-chk svg, .ux-mix .mx-ext svg { width:14px; height:14px; }
+.ux-mix .mx-tag { flex:none; min-width:28px; height:22px; padding:0 5px; border-radius:6px; display:grid; place-items:center; background:var(--canvas); border:1px solid var(--border); color:var(--muted); font:500 12px/1 "IBM Plex Mono", ui-monospace, monospace; }
+.ux-mix .mx-scene.is-done .mx-tag { background:var(--positive-soft); border-color:#b7e1cd; color:var(--positive); } .ux-mix .mx-tag svg { width:13px; height:13px; }
+.ux-mix .mx-chot, .ux-mix .mx-tk { display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border:1px dashed var(--border); border-radius:12px; background:transparent; color:var(--muted); font:400 13px/18px var(--font, inherit); text-align:left; }
+.ux-mix .mx-chot svg, .ux-mix .mx-tk svg { flex:none; width:14px; height:14px; margin-top:2px; }
+.ux-mix .mx-chot.is-on, .ux-mix .mx-tk.is-on { display:block; width:100%; border:1px solid #b7e1cd; background:var(--positive-soft); color:var(--positive); cursor:pointer; font-weight:500; }
+.ux-mix .mx-tk { border-radius:16px; padding:10px 12px; } .ux-mix .mx-tk b { display:block; font-size:14px; line-height:20px; font-weight:600; } .ux-mix .mx-tk small { font-size:13px; line-height:18px; }
+/* dải thu gọn 56 px */
+.ux-mix .mx-rail { display:none; flex-direction:column; align-items:center; gap:8px; padding:10px 0; }
+.ux-mix.mx-left-off .mx-out-head, .ux-mix.mx-left-off .mx-out-body { display:none; }
+.ux-mix.mx-left-off .mx-rail { display:flex; }
+.ux-mix .mx-rail-open, .ux-mix .mx-rail-btn { position:relative; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; border:1px solid var(--border); background:var(--surface); color:var(--muted); font:600 14px/1 var(--font, inherit); cursor:pointer; }
+.ux-mix .mx-rail-open::after, .ux-mix .mx-rail-btn::after { content:""; position:absolute; inset:-2px; }
+.ux-mix .mx-rail-open { border-radius:12px; color:var(--accent-hover); background:var(--canvas); } .ux-mix .mx-rail svg { width:16px; height:16px; }
+.ux-mix .mx-rail-btn.is-on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.ux-mix .mx-rail-btn.is-full { background:var(--positive-soft); border-color:#b7e1cd; color:var(--positive); }
+.ux-mix .mx-rail-btn.is-on.is-full { box-shadow:0 0 0 2px var(--accent); }
+
+/* ---------- Vùng 3 · trên sân khấu ---------- */
+.ux-mix .mx-chip { position:absolute; z-index:5; left:12px; top:12px; max-width:min(62%, 520px); padding:6px 12px; border-radius:14px; background:rgba(255,255,255,.94); border:1px solid var(--border); box-shadow:0 4px 12px #1d16440f; font-size:13px; line-height:18px; color:var(--text); display:flex; flex-direction:column; gap:2px; pointer-events:none; }
+.ux-mix .mx-chip b { font-weight:600; } .ux-mix .mx-chip em { font-style:normal; font-weight:600; color:var(--accent-hover); }
+.ux-mix .mx-chip-q { font-size:15px; line-height:22px; font-weight:500; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.ux-mix .mx-luot { position:absolute; z-index:5; left:12px; top:52px; display:flex; gap:2px; padding:4px; height:40px; border-radius:999px; background:rgba(255,255,255,.94); border:1px solid var(--border); box-shadow:0 4px 12px #1d16440f; }
+.ux-mix .mx-luot[hidden] { display:none; }
+.ux-mix .mx-luot button { height:30px; min-width:44px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:600 13px/18px var(--font, inherit); cursor:pointer; }
+.ux-mix .mx-luot button.is-done { color:var(--positive); } .ux-mix .mx-luot svg { width:13px; height:13px; }
+.ux-mix .mx-luot button.is-on { background:var(--accent); color:#fff; }
+.ux-mix.mx-present .mx-luot, .ux-mix[data-mxtab]:not([data-mxtab="guide"]) .mx-luot { top:auto; bottom:12px; }
+.ux-mix .lk-stage .lk-hud { top:100px; }
+.ux-mix .lk-modes button:nth-child(3) { display:none; } /* nhiệm vụ Thực tế đã thành một màn trong phần Vận dụng */
+.ux-mix .mx-sum { position:absolute; z-index:8; left:50%; top:50%; transform:translate(-50%, -50%); width:min(560px, calc(100% - 48px)); padding:18px 20px; border-radius:20px; background:var(--surface); border:1px solid #b7e1cd; box-shadow:0 24px 60px #1d164433; display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+.ux-mix .mx-sum[hidden] { display:none; }
+.ux-mix .mx-sum small { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--positive); }
+.ux-mix .mx-sum p { margin:0; font-size:16px; line-height:24px; color:var(--text); } .ux-mix .mx-sum .mx-sum-q { font-size:15px; line-height:22px; color:var(--muted); }
+
+/* ---------- Vùng 4 · thanh chạy (56 px) ---------- */
+.ux-mix .mx-run { display:flex; align-items:center; gap:10px; min-width:0; padding:0 12px 0 8px; border:1px solid var(--border); border-radius:18px; background:var(--surface); box-shadow:var(--shadow-work); }
+/* nút chính: pill cao 46 px, chữ 14 đậm, cạnh đáy 3 px, lún khi nhấn (define 8b.2); mỗi màn hình chỉ một nút kiểu này */
+.ux-mix .mx-run-main { flex:0 1 auto; min-width:0; height:46px; margin-bottom:3px; display:inline-flex; align-items:center; gap:8px; padding:0 20px; border:0; border-radius:999px; background:linear-gradient(145deg, var(--accent), var(--accent-hover)); color:#fff; font:600 14px/20px var(--font, inherit); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; box-shadow:0 3px var(--accent-hover), 0 8px 16px #6254f447; }
+.ux-mix .mx-run-main:hover:not(:disabled) { background:var(--accent-hover); }
+.ux-mix .mx-run-main:active:not(:disabled) { transform:translateY(2px); box-shadow:0 1px var(--accent-hover), 0 3px 8px #6254f433; }
+.ux-mix .mx-run-main:disabled { background:var(--canvas); color:var(--muted); box-shadow:inset 0 0 0 1px var(--border); cursor:default; }
+.ux-mix .mx-run-main.is-next { background:linear-gradient(145deg, #1a7a63, var(--positive)); box-shadow:0 3px #0d4a3b, 0 8px 16px #14624f3d; }
+.ux-mix .mx-run-main.is-next:hover { background:var(--positive); }
+.ux-mix .mx-run-main svg { width:16px; height:16px; flex:none; }
+.ux-mix .mx-icon { position:relative; flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; }
+.ux-mix .mx-icon::after { content:""; position:absolute; inset:-2px; } .ux-mix .mx-icon svg { width:16px; height:16px; } .ux-mix .mx-icon:hover { border-color:var(--accent-border); color:var(--accent-hover); }
+.ux-mix .mx-run-hint { flex:0 1 auto; min-width:0; font-size:13px; line-height:18px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ux-mix .mx-pill { flex:none; padding:4px 12px; border-radius:999px; background:var(--canvas); border:1px solid var(--border); color:var(--muted); font-size:13px; line-height:18px; font-weight:600; }
+.ux-mix .mx-pill.is-done { background:var(--positive-soft); border-color:#b7e1cd; color:var(--positive); }
+
+/* ---------- Vùng 5 · bảng phải ---------- */
+.ux-mix .mx-tabs { display:flex; gap:2px; height:48px; padding:4px; border:1px solid var(--border); border-bottom:0; border-radius:22px 22px 0 0; background:var(--surface); align-items:center; margin-bottom:-8px; position:relative; z-index:1; }
+.ux-mix .mx-tabs button { flex:1 1 0; min-width:0; height:36px; padding:0 6px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:600 13px/18px var(--font, inherit); white-space:nowrap; cursor:pointer; }
+.ux-mix .mx-tabs button:hover { background:var(--canvas); color:var(--text); }
+.ux-mix .mx-tabs button[aria-selected="true"] { background:var(--accent-soft); color:var(--accent-hover); }
+/* tab Hướng dẫn = thẻ "Bước này" của bài, bỏ phần đầu thẻ cũ; cỡ chữ theo define 8b.1 */
+.ux-mix .lk-card > .lk-ph, .ux-mix .lk-panel > .lk-ph, .ux-mix .lk-card .lk-step-head .lk-num { display:none !important; }
+.ux-mix .lk-card .lk-step-head { margin:0 0 2px; } .ux-mix .lk-card .lk-short { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent-hover); }
+.ds.ux-mix.ux-mix .lk-card .lk-q { margin:0 0 8px; font-size:16px; line-height:24px; font-weight:600; }
+.ux-mix .lk-card p, .ux-mix .lk-card li, .ux-mix .lk-panel p { font-size:15px; line-height:22px; }
+.ux-mix .lk-card .lk-ctx, .ux-mix .lk-card .hg-more p, .ux-mix .lk-panel .sb-note, .ux-mix .lk-panel .sb-fixed { font-size:13px; line-height:18px; }
+.ux-mix .mx-mainq { margin:0 0 12px; padding:10px 12px; border-radius:16px; background:var(--canvas); border:1px solid var(--border); font-size:13px; line-height:18px; color:var(--muted); }
+.ux-mix .mx-mainq b { color:var(--text); font-weight:600; }
+.ux-mix .mx-viec { margin:12px 0; } .ux-mix .mx-sec { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 6px; font-size:12px; line-height:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.ux-mix .mx-viec .lk-proc { margin:0; padding:0; } .ux-mix .mx-viec .lk-btn { min-height:44px; font-size:14px; line-height:20px; border-radius:12px; white-space:normal; text-align:left; justify-content:flex-start; width:100%; }
+.ux-mix .mx-viec .lk-pstate { font-size:13px; line-height:18px; }
+/* danh sách việc đã lên tab Hướng dẫn: bảng Tham số không lặp lại */
+.ux-mix .lk-panel .hg-compact, .ux-mix .lk-panel > .lk-sub { display:none !important; }
+.ux-mix .mx-pane .sb-runs { font-size:13px; line-height:18px; } .ux-mix .mx-pane .sb-runs caption { font-size:14px; line-height:20px; padding-bottom:6px; }
+.ux-mix .mx-pane .sb-chart { max-width:none; } .ux-mix .mx-pane .sb-note { font-size:13px; line-height:18px; }
+
+/* ---------- Trình chiếu (phím P): chỉ còn thanh trên, sân khấu, thanh chạy ---------- */
+.ds.ux-mix.ux-mix.mx-present .lk-main { grid-template-columns:0 minmax(0, 1fr) 0 !important; column-gap:0 !important; }
+.ux-mix.mx-present .mx-out, .ux-mix.mx-present .mx-tabs, .ds.ux-mix.ux-mix.mx-present .lk-card, .ds.ux-mix.ux-mix.mx-present .lk-panel, .ux-mix.mx-present .mx-pane { display:none !important; }
+.ux-mix.mx-present .mx-chip { font-size:16px; line-height:22px; max-width:70%; } .ux-mix.mx-present .mx-chip-q { font-size:19px; line-height:27px; }
+.ux-mix.mx-present .mx-run-main { height:52px; font-size:17px; padding:0 26px; } .ux-mix.mx-present .mx-luot { bottom:14px; }
+
+/* ---------- Khung hẹp (dưới 1000 px): lộ trình là dải 56 px, bấm mở thì nổi lên trên sân khấu; bảng phải nằm dưới sân khấu ---------- */
+@media (max-width:1199px) { .ds.ux-mix.ux-mix { --mx-l:232px; --mx-r:280px; } .ds.ux-mix.ux-mix.mx-left-off { --mx-l:56px; } .ux-mix .mx-top .lk-actions { display:none; } }
+@media (max-width:999px) {
+  .ds.ux-mix.ux-mix .lk-main { grid-template-columns:56px minmax(0, 1fr) !important; grid-template-rows:minmax(0, 1.15fr) 56px 48px minmax(0, 1fr) !important; padding:8px 10px 10px !important; gap:8px !important; }
+  .ds.ux-mix.ux-mix .lk-stage { grid-column:2 !important; grid-row:1 !important; }
+  .ux-mix .mx-run { grid-column:2; grid-row:2; } .ux-mix .mx-tabs { grid-column:2; grid-row:3; }
+  .ds.ux-mix.ux-mix .lk-card, .ds.ux-mix.ux-mix .lk-panel, .ux-mix .mx-pane { grid-column:2 !important; grid-row:4 !important; }
+  .ux-mix .mx-out { grid-column:1; grid-row:1 / -1; }
+  .ux-mix:not(.mx-left-off) .mx-out { position:absolute; z-index:20; left:10px; top:8px; bottom:10px; width:272px; }
+  .ux-mix .mx-top { padding:0 10px; gap:6px; } .ux-mix .mx-top .mx-btn { padding:0 12px; } .ux-mix .mx-code { display:none; } .ux-mix .mx-btn kbd { display:none; }
+  .ux-mix .mx-run-hint { display:none; }
+  .ds.ux-mix.ux-mix.mx-present .lk-main { grid-template-columns:0 minmax(0, 1fr) !important; grid-template-rows:minmax(0, 1fr) 56px 0 0 !important; }
+}
+/* Mỗi màn hình chỉ một nút chính (nút ở thanh chạy): các nút nổi bật trong bảng phải hạ xuống kiểu "mục đang được gợi ý" */
+.ds.ux-mix.ux-mix .lk-card .lk-btn.is-pri, .ds.ux-mix.ux-mix .lk-panel .lk-btn.is-pri { background:var(--accent-soft); color:var(--accent-hover); border:1px solid var(--accent); box-shadow:none; transform:none; }
+.ds.ux-mix.ux-mix .lk-card .lk-btn.is-pri:hover:not(:disabled) { background:#e3dfff; }
+.ux-mix .lk-card .lk-status { font-size:13px; line-height:18px; }
+/* Dải lượt: lượt tự chọn viền đứt; ô thử giá trị khác */
+.ux-mix .mx-luot { height:auto; min-height:40px; flex-wrap:wrap; align-items:center; max-width:calc(100% - 24px); border-radius:20px; }
+.ux-mix .mx-luot button.is-tu { box-shadow:inset 0 0 0 1px var(--accent-border); border-radius:999px; color:var(--text); } .ux-mix .mx-luot button.is-tu.is-on { color:#fff; box-shadow:none; }
+.ux-mix .mx-thu { display:inline-flex; align-items:center; gap:6px; margin-left:6px; padding-left:8px; border-left:1px solid var(--border); }
+.ux-mix .mx-thu input { width:68px; height:30px; padding:0 8px; border:1px solid var(--control-border, #8b89a1); border-radius:10px; background:#fff; color:var(--text); font:500 14px/20px "IBM Plex Mono", ui-monospace, monospace; }
+.ux-mix .mx-thu em { font-style:normal; font-size:13px; line-height:18px; color:var(--muted); }
+.ux-mix .mx-thu button { background:var(--accent-soft); color:var(--accent-hover); }
+.ds.ux-mix.ux-mix .lk-stage .lk-toast { top:auto; bottom:14px; } /* lời nhắc của bài xuống đáy sân khấu, không nằm dưới chip và dải lượt */
+/* Từ cần biết (define 6d) */
+.ux-mix .mx-tu { margin:12px 0; border:1px solid var(--border); border-radius:16px; background:var(--canvas); }
+.ux-mix .mx-tu summary { min-height:44px; display:flex; flex-direction:column; justify-content:center; padding:6px 12px; cursor:pointer; list-style:none; }
+.ux-mix .mx-tu summary::-webkit-details-marker { display:none; }
+.ux-mix .mx-tu summary b { font-size:14px; line-height:20px; font-weight:600; color:var(--accent-hover); }
+.ux-mix .mx-tu summary span { font-size:13px; line-height:18px; color:var(--muted); }
+.ux-mix .mx-tu[open] summary span { display:none; }
+.ux-mix .mx-tu dl { margin:0; padding:0 12px 10px; }
+.ux-mix .mx-tu dt { margin-top:8px; font-size:14px; line-height:20px; font-weight:600; color:var(--text); }
+.ux-mix .mx-tu dd { margin:0; font-size:14px; line-height:20px; color:var(--muted); }
+.ux-mix .lk-panel .lk-vcards span, .ux-mix .lk-panel .lk-vcard span { overflow-wrap:anywhere; }
+/* Màn giải thích (define 3b.5): lời ở bảng phải, hình trên sân khấu */
+.ds.ux-mix.ux-mix[data-mxtab="giai"] .mx-pane-giai { display:block !important; }
+.ux-mix[data-mxtab="giai"] .mx-tabs button[data-k="guide"] { background:var(--accent-soft); color:var(--accent-hover); }
+.ux-mix .mx-kicker { font-size:12px; line-height:16px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent-hover); }
+.ux-mix .mx-gq { margin:2px 0 10px; font-size:16px; line-height:24px; font-weight:600; color:var(--text); }
+.ux-mix .mx-gp { margin:0 0 10px; font-size:15px; line-height:22px; color:var(--text); }
+.ux-mix .mx-gnote { margin:12px 0 0; padding:10px 12px; border-radius:12px; background:var(--canvas); border:1px solid var(--border); font-size:13px; line-height:18px; color:var(--muted); }
+.ux-mix .mx-gdone { margin-top:10px; padding:8px 12px; border-radius:12px; background:var(--positive-soft); border:1px solid #b7e1cd; color:var(--positive); font-size:14px; line-height:20px; font-weight:500; }
+.ux-mix .mx-big { position:absolute; z-index:6; left:24px; right:24px; top:64px; bottom:24px; padding:16px 20px; border-radius:20px; background:var(--surface); border:1px solid var(--border); box-shadow:0 16px 40px #1d164426; overflow:auto; display:flex; align-items:center; justify-content:center; }
+.ux-mix .mx-big[hidden] { display:none; }
+.ux-mix .mx-big .sb-chart { width:min(100%, 760px); max-width:none; margin:0; }
+.ux-mix .mx-big .sb-chart-title { font-size:15px; line-height:22px; } .ux-mix .mx-big .sb-chart-legend { font-size:13px; line-height:18px; }
+/* Dải báo khi lộ trình sai luật xếp màn (define 3b.5): chỉ hiện khi giáo án khai sai */
+.ux-mix .mx-loi { display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:12px; border:1px solid #f1b5ae; background:#fdecea; color:#b42318; font-size:13px; line-height:18px; }
+.ux-mix .mx-loi b { font-size:14px; line-height:20px; font-weight:600; }
+/* Tab Số liệu: mỗi thí nghiệm một bảng riêng (define mục 7) */
+.ux-mix .mx-pane .sb-box { margin:10px 0 0; padding:10px 12px; border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+.ux-mix .mx-pane .sb-box.is-on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); background:var(--accent-soft); }
+.ux-mix .mx-pane .sb-box h3 { margin:0 0 4px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:14px; line-height:20px; font-weight:600; color:var(--text); }
+.ux-mix .mx-pane .sb-box h3 span { font-size:13px; line-height:18px; font-weight:500; color:var(--muted); }
+.ux-mix .mx-pane .sb-box .sb-runs { margin:0; table-layout:auto; } .ux-mix .mx-pane .sb-box .sb-runs th { font-size:12px; line-height:16px; vertical-align:bottom; } .ux-mix .mx-pane .sb-box .sb-runs td { font-size:13px; line-height:18px; padding:6px 4px; }
+.ux-mix .mx-pane .sb-box .sb-note { margin:2px 0 0; }
+.ux-mix .sb-bai, .ux-mix .sb-lan { font-style:normal; margin-left:6px; padding:0 6px; border-radius:999px; font-size:12px; line-height:16px; font-weight:600; white-space:nowrap; }
+.ux-mix .sb-bai { background:var(--accent-soft); color:var(--accent-hover); border:1px solid var(--accent-border); } .ux-mix .sb-lan { background:var(--canvas); color:var(--muted); border:1px solid var(--border); }
