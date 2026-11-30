@@ -17,11 +17,13 @@ try {
   if (meta.book) document.title = `${meta.title} · Lab Khoa Học`; // tab trình duyệt mang tên bài đang mở (bài có meta.book: bản 3 và các bài mở bằng ?bai=)
   const shell = createShell(root, { meta, steps });
   // Khung 5 vùng theo DEFINE_UX_BAI_HOC.md: MẶC ĐỊNH cho bài có khai MIX trong giáo án (chủ 29/11: "đẩy vào link này luôn"). Thêm &ux=cu để xem khung cũ. Bài chưa khai MIX: như cũ.
-  const UX_MIX = !!MIX && new URLSearchParams(location.search).get('ux') !== 'cu';
+  // Trang Thực tế của bài có khai MIX: mở trong cùng khung 5 vùng (một màn của phần Vận dụng); lộ trình, câu hỏi chính và tên bài lấy từ giáo án của bài.
+  const BAI_GA = THUC_TE && BAI ? await import(BAI.replace('lesson.js', 'giao_an.js')).catch(() => null) : null;
+  const UX_MIX = !!(MIX || (BAI_GA && BAI_GA.MIX)) && new URLSearchParams(location.search).get('ux') !== 'cu';
   shell.uxMix = UX_MIX;
   const lesson = createLesson(shell);
   shell.attach(lesson);
-  if (UX_MIX) (await import('./shell/mix.js')).applyMix(root, shell, lesson, { meta, steps, MIX });
+  if (UX_MIX) (await import('./shell/mix.js')).applyMix(root, shell, lesson, MIX ? { meta, steps, MIX } : { meta: BAI_GA.meta, steps, MIX: BAI_GA.MIX, thucTe: true });
   window.__lab = { shell, lesson };
 } catch (err) {
   console.error(err);

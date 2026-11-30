@@ -9,37 +9,57 @@ import { icon } from '../free/icons.js';
 const lockIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'; return s; };
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v8.5M3 6.8L6 9.8l3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
+// thucTe: trang nhiệm vụ Thực tế của bài (mode=thuc-te) mở trong cùng khung (define: Thực tế là một màn trong phần Vận dụng). Khi đó lesson là nhiệm vụ,
+// steps là các phần của nhiệm vụ, meta và MIX là của bài; các màn khác của lộ trình đọc tiến độ đã lưu của bài, bấm vào thì quay về đúng màn đó ở mode 2D hoặc 3D vừa dùng.
+export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false }) {
   if (!document.getElementById('mix-css')) document.head.append(h('link', { id: 'mix-css', rel: 'stylesheet', href: './src/shell/mix.css' }));
   root.classList.add('ux-mix');
   const main = root.querySelector('.lk-main'), appMain = root.querySelector('.app-main') || root, els = shell.els, lab = lesson.lab, hook = lesson.mix || {}, bid = hook.bid;
-  const D = shell.state.data; D.mix = D.mix || { chot: {}, tk: false }; D.mix.giai = D.mix.giai || {}; // giai: màn giải thích đã đánh dấu xong
+  const D = shell.state.data; D.mix = D.mix || { chot: {}, tk: false }; D.mix.giai = D.mix.giai || {}; D.mix.pin = D.mix.pin || {}; // giai: màn giải thích đã đánh dấu xong; pin: các lượt ghim để so, theo màn
+  const kb = hook.knob; // biến của thí nghiệm và các lượt đã chạy (bài khai trong móc mix)
   const U = { tab: 'guide', left: innerWidth >= 1000, present: false, next: null, sig: '' };
   const parts = MIX.parts;
+  // Hai trang (bài và nhiệm vụ Thực tế) lưu riêng; mỗi trang ghi màn nào đã xong vào D.mix.xong và đọc của trang kia (khoá lưu: shell.js, 'lab_khoa_hoc:' + id).
+  const TT = thucTe, ttSid = (() => { for (let pi = 0; pi < parts.length; pi++) { const mi = parts[pi].scenes.findIndex((sc) => sc.mode === 'thuc-te'); if (mi >= 0) return pi + '.' + mi; } return null; })();
+  const otherKey = 'lab_khoa_hoc:' + meta.id + (TT ? '' : '_thuc_te');
+  const other = () => { try { return (JSON.parse(localStorage.getItem(otherKey) || '{}').data || {}).mix || {}; } catch { return {}; } };
+  const sidOf = (sc) => { const ix = idxOf(sc); return ix ? ix.pi + '.' + ix.mi : ''; };
+  const ttDone = () => steps.every((_, i) => lesson.isDone(i)); // trang Thực tế: màn xong khi mọi phần của nhiệm vụ xong
 
   // ---------- Trạng thái của màn và phần (tính từ các bước của bài) ----------
-  const real = (p) => p.scenes.filter((sc) => sc.steps || sc.giai);            // màn tính tiến độ: màn có bước thật và màn giải thích (màn dẫn sang nhiệm vụ Thực tế không tính)
-  const sceneDone = (sc) => (sc.giai ? !!D.mix.giai[sc.id] : !!sc.steps && sc.steps.every((i) => lesson.isDone(i)));
+  const real = (p) => p.scenes.filter((sc) => sc.steps || sc.giai || sc.mode);  // màn tính tiến độ: màn có bước thật, màn giải thích, màn nhiệm vụ Thực tế
+  function sceneDone(sc) {
+    if (sc.mode) return TT ? ttDone() : !!(other().xong || {})[sidOf(sc)];          // màn Thực tế: tiến độ nằm ở trang nhiệm vụ
+    if (TT) return !!(other().xong || {})[sidOf(sc)];                               // đang ở trang nhiệm vụ: các màn của bài đọc tiến độ bài đã lưu
+    return sc.giai ? !!D.mix.giai[sc.id] : !!sc.steps && sc.steps.every((i) => lesson.isDone(i)) && luotOf(sc).every((l) => l.ok); // define 6b.3: chạy đủ các lượt của bài thì màn xong
+  }
   const KHOA = ['san_pham', 'an_toan', 'ket_luan']; // define 3b.1: bước sau cần thứ này từ bước trước thì khoá tới khi bước trước xong; Trình chiếu bỏ khoá
   const locked = (P, mi) => !U.present && P.kind === 'quytrinh' && mi > 0 && KHOA.includes(P.scenes[mi].can) && !sceneDone(P.scenes[mi - 1]);
   const idxOf = (sc) => { for (let pi = 0; pi < parts.length; pi++) { const mi = parts[pi].scenes.indexOf(sc); if (mi >= 0) return { pi, mi }; } return null; };
   const partDone = (p) => real(p).every(sceneDone);
   const single = (p) => p.scenes.length === 1;                                 // mẫu C: phần một màn, mở thẳng
-  const where = () => { if (U.sc && parts[U.sc.pi] && parts[U.sc.pi].scenes[U.sc.mi]) return U.sc; const st = shell.state.step; for (let pi = 0; pi < parts.length; pi++) for (let mi = 0; mi < parts[pi].scenes.length; mi++) if ((parts[pi].scenes[mi].steps || []).includes(st)) return { pi, mi }; return { pi: 0, mi: 0 }; };
-  // CÁC LƯỢT CỦA BÀI trong một màn (define 6b.3). Hai cách khai: mỗi lượt một bước của bài (màn Nhiệt độ: steps [1, 2], vals [200, 450]),
-  // hoặc nhiều giá trị trong cùng một bước (màn Áp suất: steps [3], vals [100, 200]). Lượt xong khi bước của nó xong, hoặc khi đã có một lần chạy ở đúng giá trị đó.
+  const where = () => { if (TT && ttSid) { const [pi, mi] = ttSid.split('.').map(Number); return { pi, mi }; } if (U.sc && parts[U.sc.pi] && parts[U.sc.pi].scenes[U.sc.mi]) return U.sc; const st = shell.state.step; for (let pi = 0; pi < parts.length; pi++) for (let mi = 0; mi < parts[pi].scenes.length; mi++) if ((parts[pi].scenes[mi].steps || []).includes(st)) return { pi, mi }; return { pi: 0, mi: 0 }; };
+  // CÁC LƯỢT CỦA BÀI trong một màn (define 6b.3). Ba cách khai: mỗi lượt một bước của bài (màn Nhiệt độ: steps [1, 2], vals [200, 450]);
+  // nhiều giá trị số trong cùng một bước (màn Áp suất: steps [3], vals [100, 200]); lượt khác nhau ở công tắc (màn Xúc tác Fe: dat [{ cat: true }, { cat: false }]).
+  // Mỗi lượt có dat = cài đặt của nó. Lượt có bước riêng xong khi bước đó xong; lượt khác xong khi màn đã có một lần chạy khớp dat.
   function luotOf(M) {
-    if (!M.steps || (!M.vals && M.steps.length < 2)) return [];
-    const n = M.vals ? M.vals.length : M.steps.length, rows = hook.knob ? hook.knob.rows().filter((r) => M.steps.includes(r.step)) : [];
+    if (!M.steps || !(M.vals || M.dat || M.steps.length > 1)) return [];
+    const n = M.dat ? M.dat.length : M.vals ? M.vals.length : M.steps.length, rows = kb ? kb.rows().filter((r) => M.steps.includes(r.step)) : [];
     return Array.from({ length: n }, (_, k) => { const own = M.steps.length > 1 && M.steps[k] != null, step = own ? M.steps[k] : M.steps[M.steps.length - 1], val = M.vals ? M.vals[k] : null;
-      return { k, step, val, ok: own ? lesson.isDone(step) : val != null && M.bien ? rows.some((r) => r[M.bien] === val) : lesson.isDone(step), label: M.luot ? M.luot[k] : val != null ? `${val} ${M.unit}` : `Lượt ${k + 1}` }; });
+      const dat = M.dat ? M.dat[k] : val != null && M.bien ? { [M.bien]: val } : null;
+      return { k, step, val, dat, own, ok: own ? lesson.isDone(step) : dat && kb ? rows.some((r) => kb.fits(r, dat)) : lesson.isDone(step), label: M.luot ? M.luot[k] : val != null ? `${val} ${M.unit}` : `Lượt ${k + 1}` }; });
   }
-  // Vào một lượt của bài: sang đúng bước của lượt đó VÀ đặt biến khảo sát về giá trị của lượt (define 6c luật 1).
-  function enterLuot(M, lu) { if (lu.step !== shell.state.step) shell.go(lu.step); if (M.bien && lu.val != null && hook.knob) hook.knob.set(M.bien, lu.val); plan(); }
+  const isCur = (lu) => !!lu.dat && !!kb && kb.fits(kb.cur(), lu.dat);                       // cài đặt đang đặt là cài đặt của lượt này
+  const ranHere = (M) => !!kb && !!M.steps && kb.rows().some((r) => M.steps.includes(r.step) && kb.same(r)); // màn đã có một lần chạy ở đúng cài đặt đang đặt
+  const luotRow = (M, r) => luotOf(M).find((l) => l.dat && kb.fits(r, l.dat) && (!l.own || r.step === l.step)) || null; // một lần chạy là lượt nào của bài (null: lượt tự chọn)
+  // Vào một lượt của bài: sang đúng bước của lượt đó, đặt các biến số về giá trị của lượt (define 6c luật 1).
+  // Công tắc (Fe, làm lạnh, van tuần hoàn) là việc tay làm trên máy: chỉ tự bật tắt khi người học bấm chọn lượt (tay), không tự làm lúc vừa mở màn.
+  function enterLuot(M, lu, tay) { if (lu.step !== shell.state.step) shell.go(lu.step); if (lu.dat && kb) Object.entries(lu.dat).forEach(([k, v]) => { if (kb.range(k) || tay) kb.set(k, v); }); plan(); }
   function openScene(sc) {
     { const ix = idxOf(sc); /* kiểm khoá trước khi thu lộ trình: khung hẹp vẫn thấy lời báo */ if (ix && locked(parts[ix.pi], ix.mi)) { U.lockMsg = { pi: ix.pi, text: ((k) => `Làm xong B${k + 1} · ${parts[ix.pi].scenes[k].n} trước: ${k === ix.mi - 1 ? 'bước này dùng kết luận của bước đó' : 'các bước sau dùng kết luận của nó'}.`)(parts[ix.pi].scenes.findIndex((s, k) => k < ix.mi && !sceneDone(s))) }; draw(); return; } }
     if (innerWidth < 1000) U.left = false; // khung hẹp: lộ trình mở ra thì nổi trên sân khấu, chọn xong màn là thu lại
-    if (sc.mode) { const u = new URL(location.href); u.searchParams.set('mode', sc.mode); u.searchParams.delete('buoc'); location.href = u.toString(); return; } // nhiệm vụ Thực tế: mở mode của nó
+    if (TT && !sc.mode) { const u = new URL(location.href); u.searchParams.set('mode', other().mode || '3d'); u.searchParams.set('man', sidOf(sc)); u.searchParams.delete('buoc'); location.href = u.toString(); return; } // từ trang Thực tế về đúng màn của bài
+    if (sc.mode) { if (TT) { draw(); return; } const u = new URL(location.href); D.mix.mode = u.searchParams.get('mode') === '2d' ? '2d' : '3d'; shell.save(); u.searchParams.set('mode', sc.mode); u.searchParams.delete('buoc'); u.searchParams.delete('man'); location.href = u.toString(); return; } // nhiệm vụ Thực tế: mở mode của nó, nhớ mode đang dùng để quay về
     hideSum();
     U.lockMsg = null;
     if (sc.giai) { U.sc = idxOf(sc); const G = sc.giai; if (G.buoc != null && shell.state.step !== G.buoc) shell.go(G.buoc); if (G.hinh === 'lens' && hook.lens) setTimeout(() => hook.lens(), 400); draw(); return; } // màn giải thích không gắn với bước nào của bài
@@ -82,40 +102,46 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   const run = h('div', { class: 'mx-run', role: 'group', 'aria-label': 'Thanh chạy' }, runBtn, resetBtn, runHint, h('span', { class: 'mx-space' }), pill);
 
   // ---------- Vùng 5 · bảng phải: dải tab + hai ngăn mới (Số liệu, Đồ thị); thẻ "Bước này" là tab Hướng dẫn, "Bảng điều khiển" là tab Tham số ----------
-  const TABS = [['guide', 'Hướng dẫn'], ['param', 'Tham số'], hook.data && ['data', 'Số liệu'], hook.chart && ['chart', 'Đồ thị']].filter(Boolean); // tab chỉ có khi bài có nội dung thật cho nó
+  const TABS = [['guide', 'Hướng dẫn'], ['param', 'Tham số'], hook.cols && ['data', 'Số liệu'], hook.chart && ['chart', 'Đồ thị']].filter(Boolean); // tab chỉ có khi bài có nội dung thật cho nó
   const tabs = h('div', { class: 'mx-tabs', role: 'tablist', 'aria-label': 'Bảng phải' }, TABS.map(([k, t]) => h('button', { type: 'button', role: 'tab', 'data-k': k, onclick: () => setTab(k) }, t)));
   const paneData = h('section', { class: 'mx-pane mx-pane-data' }), paneChart = h('section', { class: 'mx-pane mx-pane-chart' }), paneGiai = h('section', { class: 'mx-pane mx-pane-giai' });
   const bigBox = h('div', { class: 'mx-big', hidden: true }); // đồ thị lớn trên sân khấu cho màn giải thích "Đọc đồ thị"
   function setTab(k) { U.tab = k; if (k === 'chart' && hook.chart && !paneChart.firstChild) hook.chart(paneChart); draw(); }
 
   // ---------- Trên sân khấu: chip ngữ cảnh, dải lượt của bài, ô chốt phần và tổng kết ----------
-  const chip = h('div', { class: 'mx-chip' }), luot = h('div', { class: 'mx-luot', role: 'group', 'aria-label': 'Các lượt của bài' });
+  const chip = h('div', { class: 'mx-chip' }), luot = h('div', { class: 'mx-luot', role: 'group', 'aria-label': 'Các lượt của bài' }), soBox = h('div', { class: 'mx-so', hidden: true, role: 'region', 'aria-label': 'So các lượt' });
   const sumBox = h('div', { class: 'mx-sum', hidden: true, role: 'dialog', 'aria-label': 'Kết luận' });
   function showSum(title, text, q) { sumBox.replaceChildren(...[h('small', { text: title }), q && h('p', { class: 'mx-sum-q', text: q }), h('p', { text }), h('button', { class: 'mx-btn', type: 'button', onclick: () => { hideSum(); draw(); } }, 'Đóng')].filter(Boolean)); sumBox.hidden = false; }
   function hideSum() { sumBox.hidden = true; }
 
   main.append(out, run, tabs, paneData, paneChart, paneGiai);
-  els.stage.append(chip, luot, bigBox, sumBox);
+  els.stage.append(chip, luot, soBox, bigBox, sumBox);
 
   // ---------- Đi tiếp một chạm: nút chính đổi theo trạng thái của màn (define mục 4) ----------
   function nextOf(pi, mi) {
     const P = parts[pi], M = P.scenes[mi], st = shell.state.step;
+    if (TT && M.mode && !ttDone()) { // trang Thực tế: nút chính đi theo các phần của nhiệm vụ; việc của từng phần làm ở thẻ Hướng dẫn và bảng Tham số
+      if (!lesson.isDone(st)) { const k = steps[st].bench ? 'param' : 'guide'; return { label: k === 'param' ? 'Mở bảng Tham số' : 'Mở thẻ Hướng dẫn', hint: `${steps[st].short}: ${steps[st].todo || ''}`, act: () => { setTab(k); (k === 'param' ? els.panel : els.card).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }; }
+      const k = steps.findIndex((_, i) => i > st && !lesson.isDone(i)), to = k < 0 ? steps.findIndex((_, i) => !lesson.isDone(i)) : k;
+      return { next: true, label: 'Tiếp: ' + steps[to].short, act: () => shell.go(to) };
+    }
     if (M.giai && !D.mix.giai[M.id]) return { label: 'Đã hiểu, đánh dấu xong', act: () => { D.mix.giai[M.id] = true; shell.save(); draw(); } }; // màn giải thích: không có thí nghiệm, người học tự đánh dấu
-    const chuaChay = !M.giai && !!M.bien && !!kb && !kb.view(); // biến đang đặt ở một giá trị chưa có lượt nào: cho chạy, kể cả khi màn đã xong (lượt tự chọn)
-    if (!M.giai && (!lesson.isDone(st) || chuaChay)) {
+    const ls = M.giai || M.mode ? [] : luotOf(M), ran = ranHere(M);
+    const chuaChay = !M.giai && !!(M.bien || M.dat) && !!kb && !ran; // cài đặt đang đặt chưa có lượt nào trong màn: cho chạy, kể cả khi màn đã xong (lượt tự chọn)
+    if (!M.giai && !M.mode && (!lesson.isDone(st) || ls.some((l) => !l.ok) || chuaChay)) {
       const pr = lab.proc(bid);
       if (pr.busy || (pr.run && !pr.run.done)) return { label: 'Đang chạy…', disabled: true };
       // giá trị đang đặt đã chạy rồi mà bài còn một lượt ở giá trị khác: dẫn sang lượt đó, không để chạy lại mãi một giá trị
-      const con = luotOf(M).find((l) => !l.ok); if (con && con.val != null && kb && kb.view() && con.val !== kb.get(M.bien)) return { next: true, label: 'Tiếp: lượt ' + con.label, act: () => enterLuot(M, con) };
+      const con = ls.find((l) => !l.ok); if (con && con.dat && kb && ran && !isCur(con)) return { next: true, label: 'Tiếp: lượt ' + con.label, act: () => enterLuot(M, con, true) };
       // việc kế tiếp; không có việc nào đang được gợi ý thì lấy việc còn làm được (thường là chạy thêm một lượt)
       const nx = pr.steps.find((s) => s.next && s.can) || pr.steps.filter((s) => s.can).pop(); // không có việc đến hạn thì là việc cuối danh sách (chạy). Không gợi ý bừa các công tắc tuỳ chọn như rút Fe
       if (nx && (nx.options || nx.range)) return { label: nx.label, hint: 'Chọn mức ở danh sách việc bên phải', act: () => setTab('guide') };
-      if (nx) return { label: nx.label + (nx.id === 'run' && M.bien && kb ? ` ở ${kb.get(M.bien)} ${M.unit}` : ''), act: () => lab.act(bid, nx.id) };
+      if (nx) return { label: nx.label + (nx.id === 'run' && M.bien && kb ? ` ở ${kb.get(M.bien)} ${M.unit}` : nx.id === 'run' && M.dat && kb ? ' · lượt ' + ((ls.find(isCur) || {}).label || 'tự chọn') : ''), act: () => lab.act(bid, nx.id) };
       return { label: pr.steps.length ? 'Làm tiếp trên sân khấu' : 'Xem trên sân khấu', hint: steps[st].goal || '', disabled: true };
     }
-    const nl = M.giai ? null : luotOf(M).find((l) => !l.ok);
-    if (nl) return { next: true, label: 'Tiếp: lượt ' + nl.label, act: () => enterLuot(M, nl) };
-    const cand = P.kind === 'quytrinh' ? P.scenes.slice(mi + 1).find((sc) => (sc.steps || sc.giai) && !sceneDone(sc)) : P.scenes.find((sc) => (sc.steps || sc.giai) && !sceneDone(sc));
+    const nl = ls.find((l) => !l.ok);
+    if (nl) return { next: true, label: 'Tiếp: lượt ' + nl.label, act: () => enterLuot(M, nl, true) };
+    const cand = P.kind === 'quytrinh' ? P.scenes.slice(mi + 1).find((sc) => (sc.steps || sc.giai || sc.mode) && !sceneDone(sc)) : P.scenes.find((sc) => (sc.steps || sc.giai || sc.mode) && !sceneDone(sc) && sc !== M);
     if (cand) return { next: true, label: 'Tiếp: ' + cand.n, act: () => openScene(cand) };
     if (real(P).length > 1 && !D.mix.chot[pi]) return { next: true, label: 'Xem chốt phần', act: () => { D.mix.chot[pi] = true; shell.save(); showSum(`Chốt phần ${pi + 1} · ${P.name}`, P.sum); draw(); } };
     if (pi + 1 < parts.length) return { next: true, label: `Sang phần ${pi + 2}: ${parts[pi + 1].name}`, act: () => openScene(parts[pi + 1].scenes[0]) };
@@ -135,7 +161,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
     P.scenes.forEach((sc, mi) => {
       const ok = sceneDone(sc), on = mi === cur.mi;
       if (chain && mi) list.append(h('div', { class: 'mx-arrow' + (sceneDone(P.scenes[mi - 1]) ? ' is-done' : ''), html: ARROW }));
-      const sub = ok ? sc.kq : sc.sub || (sc.luot ? sc.luot.join(' · ') : '');
+      const sub = ok ? sc.kq || 'đã xong' : TT && sc.mode ? `${steps.filter((_, i) => lesson.isDone(i)).length}/${steps.length} phần · ${steps[shell.state.step].short}` : sc.sub || (sc.luot ? sc.luot.join(' · ') : '');
       const lk = locked(P, mi);
       list.append(h('button', { class: 'mx-scene' + (on ? ' is-on' : '') + (ok ? ' is-done' : '') + (lk ? ' is-lock' : ''), type: 'button', 'aria-current': on ? 'true' : null, 'aria-disabled': lk ? 'true' : null, title: lk ? 'Làm xong bước trước' : null, onclick: () => openScene(sc) },
         chain && h('span', { class: 'mx-tag' }, ok ? icon('check') : lk ? lockIcon() : 'B' + (mi + 1)),
@@ -160,7 +186,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   function dressCard(st) {
     const card = els.card; card.querySelectorAll('.mx-mainq, .mx-viec, .mx-tu').forEach((n) => n.remove());
     if (meta.mainQuestion) card.prepend(h('div', { class: 'mx-mainq' }, h('b', { text: 'Câu hỏi chính: ' }), meta.mainQuestion));
-    const pr = lab.proc(bid);
+    const pr = bid ? lab.proc(bid) : { steps: [] }; // trang Thực tế: danh sách việc nằm sẵn trong thẻ của nhiệm vụ
     if (pr.steps.length) {
       const n = pr.steps.filter((s) => s.done).length, blk = h('div', { class: 'mx-viec' }, h('div', { class: 'mx-sec' }, h('span', { text: 'Việc của màn này' }), h('span', { class: 'mx-mono', text: `${n}/${pr.steps.length}` })), ...procList(lab, bid).filter(Boolean));
       const before = card.querySelector('.lk-concl') || card.querySelector('.hg-more') || card.querySelector('.lk-cardfoot');
@@ -170,7 +196,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
     if (MIX.tu && MIX.tu.length) {
       const tu = h('details', { class: 'mx-tu' }, h('summary', {}, h('b', { text: 'Từ cần biết' }), h('span', { text: MIX.tu.map((w) => w[0].replace(/ \(.*\)$/, '')).join(' · ') })), h('dl', {}, MIX.tu.map(([a2, b2]) => [h('dt', { text: a2 }), h('dd', { text: b2 })])));
       tu.open = !!U.tuOpen; tu.addEventListener('toggle', () => { U.tuOpen = tu.open; });
-      const at = card.querySelector('.hg-more') || card.querySelector('.lk-cardfoot'); if (at) card.insertBefore(tu, at); else card.append(tu);
+      const at = !TT && (card.querySelector('.hg-more') || card.querySelector('.lk-cardfoot')); if (at) card.insertBefore(tu, at); else card.append(tu); // trang Thực tế: chân thẻ của nhiệm vụ chứa cả các ý để chọn, nên đặt cuối thẻ
     }
     void st;
   }
@@ -184,8 +210,11 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   }
   function draw() {
     mo.disconnect();
+    { const xong = {}; parts.forEach((P, pi) => P.scenes.forEach((sc, mi) => { if (TT ? sc.mode : !sc.mode && (sc.steps || sc.giai)) xong[pi + '.' + mi] = sceneDone(sc); }));
+      if (JSON.stringify(xong) !== JSON.stringify(D.mix.xong || {})) { D.mix.xong = xong; shell.save(); } } // trang kia đọc tiến độ này
     const hep = innerWidth < 1000; if (hep !== U.hep) { U.hep = hep; if (hep) U.left = false; } // vừa sang khung hẹp: lộ trình về dải 56 px
     const cur = where(), P = parts[cur.pi], M = P.scenes[cur.mi], st = shell.state.step, G = M.giai || null, done = G ? !!D.mix.giai[M.id] : lesson.isDone(st);
+    root.classList.toggle('mx-tt', TT);
     root.dataset.mxtab = G && U.tab === 'guide' ? 'giai' : U.tab; /* màn giải thích: tab Hướng dẫn hiện lời giải thích thay cho thẻ bước */
    root.classList.toggle('mx-left-off', !U.left); root.classList.toggle('mx-present', U.present);
     tgl.replaceChildren(icon('menu'), `Phần ${cur.pi + 1}/${parts.length}`); tgl.setAttribute('aria-pressed', String(U.left)); presentBtn.setAttribute('aria-pressed', String(U.present));
@@ -196,22 +225,22 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
     drawGiai(M, G, done);
     // dải lượt của bài: màn dùng nhiều bước
     if (G) luot.hidden = true; else drawLuot(M, st);
+    drawSo(cur, M);
     tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === U.tab)));
-    if (U.tab === 'data' && hook.data) hook.data(paneData, cur);
+    if (U.tab === 'data' && hook.cols) drawData(cur);
     dressCard(st);
     drawRun(cur);
     watch();
   }
   // Dải lượt (define 6b): lượt của bài (bắt buộc, có dấu ✓ khi xong) · lượt tự chọn đã chạy (viền đứt) · ô nhập để thử giá trị bất kỳ của biến khảo sát.
   // Bấm một lượt: đặt biến về giá trị đó, sân khấu hiện lại kết quả của lượt đó. Nhập số rồi "Thử": đặt biến, sau đó bấm nút chính để chạy thành một lượt mới.
-  const kb = hook.knob;
   function drawLuot(M, st) {
     const hasVar = !!(M.bien && kb), ls = luotOf(M);
     luot.hidden = !(hasVar || ls.length); if (luot.hidden) return;
     if (luot.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // đang gõ số thì không vẽ lại
-    const curV = hasVar ? kb.get(M.bien) : null, kids = []; U.kv = curV;
-    ls.forEach((lu) => { const on = lu.val != null && hasVar ? curV === lu.val && lu.step === st : lu.step === st;
-      kids.push(h('button', { type: 'button', class: (on ? 'is-on' : '') + (lu.ok ? ' is-done' : ''), 'aria-pressed': String(on), title: 'Lượt của bài', onclick: () => enterLuot(M, lu) }, lu.ok && icon('check'), lu.label)); });
+    const curV = hasVar ? kb.get(M.bien) : null, kids = []; U.kv = kb ? JSON.stringify(kb.cur()) : '';
+    ls.forEach((lu) => { const on = lu.dat && kb ? isCur(lu) && lu.step === st : lu.step === st;
+      kids.push(h('button', { type: 'button', class: (on ? 'is-on' : '') + (lu.ok ? ' is-done' : ''), 'aria-pressed': String(on), title: 'Lượt của bài', onclick: () => enterLuot(M, lu, true) }, lu.ok && icon('check'), lu.label)); });
     if (hasVar) {
       const req = M.vals || [], seen = [...new Set(kb.rows().filter((r) => M.steps.includes(r.step)).map((r) => r[M.bien]))].filter((v) => !req.includes(v)).slice(-4);
       seen.forEach((v) => kids.push(h('button', { type: 'button', class: 'is-tu' + (curV === v ? ' is-on' : ''), 'aria-pressed': String(curV === v), title: 'Lượt tự chọn đã chạy', onclick: () => { kb.set(M.bien, v); plan(); } }, `${v} ${M.unit}`)));
@@ -221,6 +250,58 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
       kids.push(h('span', { class: 'mx-thu', title: `Thử giá trị khác, từ ${mn} đến ${mx} ${M.unit}` }, inp, h('em', { text: M.unit }), h('button', { type: 'button', onclick: go }, 'Thử')));
     }
     luot.replaceChildren(...kids);
+  }
+  // ---------- Số liệu (define 6b luật 6, mục 7): mỗi thí nghiệm một bảng; lượt của bài và lượt tự chọn đánh dấu khác nhau; ghim được hai lượt để so ----------
+  const C = hook.cols || {};
+  function runsOf(sc) { // các lượt đã chạy của màn, lượt trùng cài đặt gộp một dòng (ghi số lần), giữ lần chạy mới nhất
+    const seen = new Map(); kb.rows().filter((r) => sc.steps.includes(r.step)).forEach((r) => { const key = sc.cot.map((c) => C[c][1](r)).join('|'), o = seen.get(key); seen.delete(key); seen.set(key, { r, key, n: o ? o.n + 1 : 1 }); });
+    return [...seen.values()];
+  }
+  // Hai lượt đang ghim của màn: người học tự ghim ở tab Số liệu; chưa ghim thì mặc định là các lượt của bài đã chạy (hai lượt cuối nếu màn không khai lượt)
+  function pinsOf(sc, sid) {
+    const runs = runsOf(sc), mine = (D.mix.pin[sid] || []).map((k) => runs.find((x) => x.key === k)).filter(Boolean);
+    if (mine.length) return { list: mine.slice(-2), own: true };
+    const ls = luotOf(sc), list = ls.length ? ls.map((l) => runs.filter((x) => (luotRow(sc, x.r) || {}).k === l.k || (l.own && !l.dat && x.r.step === l.step)).pop()).filter(Boolean) : runs.slice(-2);
+    return { list: list.slice(0, 2), own: false };
+  }
+  function togglePin(sc, sid, key) {
+    const cur0 = pinsOf(sc, sid), now = cur0.own ? cur0.list.map((x) => x.key) : [];
+    const next = now.includes(key) ? now.filter((k) => k !== key) : [...now, key].slice(-2); // ghim lượt thứ ba thì lượt ghim cũ nhất rời ra
+    if (next.length) D.mix.pin[sid] = next; else delete D.mix.pin[sid];
+    shell.save(); draw();
+  }
+  const tagOf = (sc, r) => { const lu = luotRow(sc, r); return lu ? h('i', { class: 'sb-bai', title: 'Lượt của bài: ' + lu.label, text: 'bài' }) : (sc.vals || sc.dat) ? h('i', { class: 'sb-tu', title: 'Lượt tự chọn, không tính vào màn', text: 'tự chọn' }) : null; };
+  function drawData(cur) {
+    const boxes = [];
+    parts.forEach((P, pi) => P.scenes.forEach((sc, mi) => {
+      if (!sc.steps || !sc.cot) return;
+      const sid = pi + '.' + mi, runs = runsOf(sc), pins = pinsOf(sc, sid), pk = pins.list.map((x) => x.key), on = cur && cur.pi === pi && cur.mi === mi;
+      boxes.push(h('section', { class: 'sb-box' + (on ? ' is-on' : '') }, h('h3', {}, sc.n, h('span', { text: runs.length ? `${runs.length} lượt` : 'chưa chạy' })),
+        runs.length ? h('table', { class: 'sb-runs' }, h('thead', {}, h('tr', {}, sc.cot.map((c) => h('th', { text: C[c][0] })), h('th', { class: 'sb-pin-h', title: 'Ghim để so trên sân khấu', text: 'So' }))),
+          h('tbody', {}, runs.map(({ r, n, key }) => { const pinned = pk.includes(key);
+            return h('tr', { class: (hook.hit && hook.hit(r, sc) ? 'is-hit' : '') + (pinned ? ' is-pin' : '') }, sc.cot.map((c, k) => h('td', {}, C[c][1](r), k === 0 && tagOf(sc, r), k === 0 && n > 1 && h('i', { class: 'sb-lan', text: `×${n}` }))),
+              h('td', { class: 'sb-pin-c' }, h('button', { type: 'button', class: 'sb-pin' + (pinned ? ' is-on' : ''), 'aria-pressed': String(pinned), title: pinned ? (pins.own ? 'Bỏ ghim' : 'Đang so trên sân khấu (mặc định). Bấm để ghim lượt khác') : 'Ghim để so trên sân khấu', 'aria-label': (pinned ? 'Bỏ ghim lượt ' : 'Ghim lượt ') + C[sc.cot[0]][1](r), onclick: () => togglePin(sc, sid, key) }, icon('pin')))); })))
+          : h('p', { class: 'sb-note', text: 'Màn này chưa có lượt nào.' })));
+    }));
+    paneData.replaceChildren(h('p', { class: 'sb-note', text: 'Mỗi thí nghiệm một bảng. Lượt trùng cài đặt gộp một dòng. Ghim hai lượt để so cạnh nhau trên sân khấu.' }), ...boxes);
+    const now = paneData.querySelector('.sb-box.is-on'), at = String(cur && cur.pi + '.' + cur.mi); if (now && paneData.dataset.at !== at) { paneData.dataset.at = at; now.scrollIntoView({ block: 'nearest' }); }
+  }
+  // Ô so trên sân khấu (define mục 5: cặp phải thấy được cả hai cùng lúc): hai lượt ghim đứng cạnh nhau, lượt đang hiện trên máy được tô; lượt của bài chưa chạy ghi "chưa chạy".
+  function drawSo(cur, M) {
+    if (M.giai || !M.steps || !M.cot || !kb || !hook.cols) { soBox.hidden = true; return; }
+    const sid = cur.pi + '.' + cur.mi, pins = pinsOf(M, sid), ls = luotOf(M), list = pins.list.map((x) => ({ x, lu: luotRow(M, x.r) }));
+    if (!pins.own) ls.forEach((l) => { if (list.length < 2 && !list.some((o) => o.lu && o.lu.k === l.k)) list.push({ x: null, lu: l }); });
+    { const now = runsOf(M).find((x) => kb.same(x.r)); if (now && !list.some((o) => o.x && o.x.key === now.key)) list.push({ x: now, lu: luotRow(M, now.r) }); } // lượt đang hiện trên máy không nằm trong hai lượt ghim: thêm một dòng, để luôn thấy nó cạnh cặp đang so
+    if (!list.some((o) => o.x)) { soBox.hidden = true; return; } // chưa có lượt nào chạy: chưa có gì để so
+    const gon = innerWidth < 1000 && !U.soOpen, key = M.so || M.cot[M.cot.length - 1]; // khung hẹp: thu thành một dòng (kết quả chính của màn, cả hai lượt), bấm để mở bảng đủ
+    const sig = sid + '|' + list.map((o) => (o.x ? o.x.key + (kb.same(o.x.r) ? '*' : '') : 'chua' + o.lu.k)).join('/') + '|' + pins.own + '|' + gon; soBox.hidden = false; if (sig === U.soSig) return; U.soSig = sig;
+    soBox.classList.toggle('is-gon', gon);
+    if (gon) { soBox.replaceChildren(h('button', { type: 'button', class: 'mx-so-line', 'aria-expanded': 'false', title: 'Mở bảng so', onclick: () => { U.soOpen = true; U.soSig = ''; draw(); } }, h('b', { text: C[key][0] + ':' }),
+      ...list.map(({ x, lu }) => h('span', { class: x && kb.same(x.r) ? 'is-on' : '' }, h('em', { text: x ? C[M.cot[0]][1](x.r) : lu.label }), ' ', x ? C[key][1](x.r) : 'chưa chạy')), icon('chevron-down'))); return; }
+    soBox.replaceChildren(h('div', { class: 'mx-so-h' }, h('b', { text: 'So các lượt' }), innerWidth < 1000 && h('button', { type: 'button', class: 'mx-so-pin', title: 'Thu ô so thành một dòng', onclick: () => { U.soOpen = false; U.soSig = ''; draw(); } }, 'Thu'), h('button', { type: 'button', class: 'mx-so-pin', title: 'Chọn lượt để so ở tab Số liệu', onclick: () => setTab('data') }, icon('pin'), pins.own ? 'Đã ghim' : 'Đổi lượt')),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', { text: 'Lượt' }), M.cot.slice(1).map((c) => h('th', { text: C[c][0] })))),
+        h('tbody', {}, list.map(({ x, lu }) => h('tr', { class: x && kb.same(x.r) ? 'is-on' : x ? '' : 'is-chua' }, h('td', {}, x ? C[M.cot[0]][1](x.r) : lu.label, x && !lu && (M.vals || M.dat) && h('i', { class: 'sb-tu', text: 'tự chọn' })),
+          M.cot.slice(1).map((c) => h('td', { text: x ? C[c][1](x.r) : (c === M.cot[1] ? 'chưa chạy' : '') })))))));
   }
   // Màn giải thích: lời ở bảng phải; hình trên sân khấu (kính soi của bài, hoặc đồ thị lớn)
   function drawGiai(M, G, done) {
@@ -234,15 +315,15 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   const done0 = (M) => (M.giai ? !!D.mix.giai[M.id] : M.steps.every((i) => lesson.isDone(i)));
   function drawRun(cur) {
     const nx = nextOf(cur.pi, cur.mi), M = parts[cur.pi].scenes[cur.mi], done = M.giai ? !!D.mix.giai[M.id] : lesson.isDone(shell.state.step);
-    if (M.bien && kb && !nx.hint) { const v = kb.get(M.bien), own = !(M.vals || []).includes(v) && !!M.vals; const muc = M.muc ? new Set(kb.rows().filter((r) => M.steps.includes(r.step)).map((r) => r[M.bien])).size : 0;
-      nx.hint = (kb.view() ? `Đã chạy ở ${v} ${M.unit}` : `Chưa chạy ở ${v} ${M.unit}`) + (own ? ' · lượt tự chọn, không tính vào màn' : '') + (M.muc && muc < M.muc && !done0(M) ? ` · màn này cần ${M.muc} mức khác nhau, đã có ${muc}` : ''); }
+    if ((M.bien || M.dat) && kb && !nx.hint && (M.bien || luotOf(M).some(isCur) || ranHere(M))) { const cl = luotOf(M).find(isCur), v = M.bien ? kb.get(M.bien) : null, own = M.bien ? !!M.vals && !M.vals.includes(v) : !cl; const muc = M.muc ? new Set(kb.rows().filter((r) => M.steps.includes(r.step)).map((r) => r[M.bien])).size : 0;
+      nx.hint = (ranHere(M) ? 'Đã chạy ' : 'Chưa chạy ') + (M.bien ? `ở ${v} ${M.unit}` : cl ? `lượt ${cl.label}` : 'ở cài đặt này') + (own ? ' · lượt tự chọn, không tính vào màn' : '') + (M.muc && muc < M.muc && !done0(M) ? ` · màn này cần ${M.muc} mức khác nhau, đã có ${muc}` : ''); }
     if (!nx.hint && !nx.next && !M.giai && !done) nx.hint = steps[shell.state.step].goal || ''; // màn chưa xong: nhắc mục tiêu của màn ngay cạnh nút chính
     const sig = [nx.label, !!nx.disabled, !!nx.next, done, nx.hint].join('|'); U.next = nx; if (sig === U.sig) return; U.sig = sig;
     runBtn.textContent = nx.label; runBtn.disabled = !!nx.disabled; runBtn.classList.toggle('is-next', !!nx.next); if (nx.next) runBtn.append(icon('arrow-right'));
     runHint.textContent = nx.hint || ''; pill.textContent = done ? 'Đã làm' : 'Chưa làm'; pill.classList.toggle('is-done', done);
   }
   // Trạng thái "đang chạy" đổi mà thẻ không vẽ lại: soát nhẹ nút chính mỗi 0,6 giây
-  setInterval(() => { if (pend) return; if ((innerWidth < 1000) !== U.hep) { plan(); return; } const cur = where(), M = parts[cur.pi].scenes[cur.mi]; if (M.bien && kb && kb.get(M.bien) !== U.kv) { plan(); return; } drawRun(cur); }, 600); // núm trên máy đổi giá trị thì dải lượt vẽ lại
+  setInterval(() => { if (pend) return; if ((innerWidth < 1000) !== U.hep) { plan(); return; } const cur = where(), M = parts[cur.pi].scenes[cur.mi]; if ((M.bien || M.dat) && kb && JSON.stringify(kb.cur()) !== U.kv) { plan(); return; } drawRun(cur); }, 600); // núm trên máy hay công tắc đổi thì dải lượt và ô so vẽ lại
 
   function togglePresent() { U.present = !U.present; draw(); }
   // Phím: mũi tên phải là "đi tiếp" (thay cho sang bước kế của vỏ cũ), P là trình chiếu
@@ -255,5 +336,6 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX }) {
   addEventListener('resize', () => plan());
 
   draw();
+  { const q = new URL(location.href), man = q.searchParams.get('man'); if (man && !TT) { q.searchParams.delete('man'); history.replaceState(null, '', q.toString()); const [pi, mi] = man.split('.').map(Number); const sc = parts[pi] && parts[pi].scenes[mi]; if (sc) openScene(sc); } } // vừa quay về từ trang Thực tế: mở đúng màn đã bấm
   return { draw, state: U, nextOf: () => U.next, loi: LOI };
 }

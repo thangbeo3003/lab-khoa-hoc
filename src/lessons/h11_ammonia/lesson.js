@@ -94,12 +94,18 @@ export function createLesson(shell) {
 
   // Lần chạy đang hiện trên sân khấu. Khung cũ: lần chạy gần nhất. Khung MIX (define 6b luật 2 và 6): lần chạy gần nhất CÓ ĐÚNG cài đặt đang đặt;
   // đổi nhiệt độ sang giá trị chưa chạy thì sân khấu ghi "chưa chạy", đặt lại giá trị đã chạy thì hiện lại đúng lượt đó.
+  // Cài đặt đang đặt (so với cài đặt ĐÃ LƯU D.cfg và công tắc của bàn; lúc vừa vào bước, bàn chưa nhận cài đặt thì lấy công tắc đã lưu D.tog).
+  // rec là mức tuần hoàn THẬT: van đóng thì 0. Hai lượt chỉ khác công tắc (có Fe, có tách, van tuần hoàn) là hai lượt khác nhau.
+  const curSet = () => { const d = (lab.benches[BID] || {}).data || {}, tg = (k) => (typeof d[k] === 'boolean' ? d[k] : !!D.tog[k]), c = D.cfg, loop = tg('loop');
+    return { T: c.T, p: c.p, r: c.r, cat: tg('cat'), sep: tg('sep'), loop, rec: loop ? c.rec : 0 }; };
+  const sameRow = (x, c = curSet()) => x.T === c.T && x.p === c.p && x.r === c.r && !!x.cat === c.cat && !!x.sep === c.sep && (x.rec || 0) === c.rec;
   const lastRow = () => {
     const r = D.rows[D.rows.length - 1] || null; if (!shell.uxMix || !r) return r;
-    const b = lab.benches[BID], c = D.cfg, cat = b && b.data && typeof b.data.cat === 'boolean' ? b.data.cat : D.tog.cat; // so với cài đặt ĐÃ LƯU (D.cfg), không so với bàn: lúc vừa vào bước, bàn chưa nhận cài đặt
-    for (let k = D.rows.length - 1; k >= 0; k--) { const x = D.rows[k]; if (x.T === c.T && x.p === c.p && x.r === c.r && !!x.cat === !!cat) return x; }
+    const c = curSet(); for (let k = D.rows.length - 1; k >= 0; k--) if (sameRow(D.rows[k], c)) return D.rows[k];
     return null;
   };
+  // Một lượt có khớp một bộ cài đặt khai trong giáo án không (MIX: dat của lượt). loop so theo mức tuần hoàn thật.
+  const fits = (x, dat) => Object.entries(dat).every(([k, v]) => (k === 'loop' ? (x.rec || 0) > 0 === v : typeof v === 'boolean' ? !!x[k] === v : x[k] === v));
   const rowsOf = (i) => D.rows.filter((r) => r.step === i);
   function showEq() {
     const b = DECL.benches[0], r = lastRow(); eqCard.hidden = false; eqCard.classList.toggle('is-lens', !!(S.near && S.lensTxt)); // nhìn gần kính soi: dòng lời của kính soi hiện cả ở khung hẹp
@@ -118,7 +124,7 @@ export function createLesson(shell) {
   function check() { const i = S.step; if (S.replaying || D.done[i] || !DONE[i]()) return; D.done[i] = true; shell.save(); shell.refresh(); if (i === 6) toast(`ĐẠT mục tiêu sản lượng của ca: ít nhất ${num(goalOf())} tấn mỗi ngày.`); }
 
   lab.on('say', (t) => { toast(t, 9); if (MODE2D && S.step === 0 && !S.moved) { S.moved = true; D.moved = true; shell.save(); check(); } }); // 2D: bước 1 xong khi đã chạm một khối để đọc tên và việc của nó
-  lab.on('act', () => { if (S.replaying) return; const d = B().data; D.tog = { valve: !!d.valve, cut: !!d.cut, cat: !!d.cat, sep: !!d.sep, loop: !!d.loop }; if (d.cut && !D.cutSeen) D.cutSeen = true; shell.save(); });
+  lab.on('act', () => { if (S.replaying) return; const d = B().data; D.tog = { valve: !!d.valve, cut: !!d.cut, cat: !!d.cat, sep: !!d.sep, loop: !!d.loop }; if (d.cut && !D.cutSeen) D.cutSeen = true; shell.save(); if (shell.uxMix) { B().opts.lastRow = lastRow(); showEq(); } }); // khung MIX: bật tắt Fe, làm lạnh, van tuần hoàn cũng là đổi cài đặt, sân khấu hiện lượt khớp hoặc "chưa chạy"
   lab.on('change', () => {
     const d = B().data;
     if (d.n > S.seenN && d.last) { S.seenN = d.n; if (!S.replaying) onResult(d.last); }
@@ -129,6 +135,8 @@ export function createLesson(shell) {
     if (D.rows.length > 40) D.rows.splice(0, D.rows.length - 40);
     B().opts.lastRow = lastRow(); // sơ đồ 2D đọc cùng lần chạy gần nhất với bảng phải
     if (!r.cat) B().data.noCat = true; // đã có một lượt không Fe: việc "rút Fe" thôi là việc kế tiếp
+    if (S.step === 4 && r.cat) B().data.ranFe = true; // đã có lượt đối chứng có Fe: rút Fe thành việc kế tiếp
+    if (S.step === 5 && r.sep && !r.rec) B().data.ranTach = true; // đã có lượt chỉ tách (van tuần hoàn đóng): mở van thành việc kế tiếp
     shell.save(); showEq(); check(); shell.refresh(); shell.rerenderPanel();
   }
 
@@ -276,10 +284,11 @@ export function createLesson(shell) {
     }
     Object.assign(D.cfg, LOCK[i] || {});
     S.replaying = true;
-    lab.setup(BID, { step: i, cfg: D.cfg, slide: SLIDE[i], target: goalOf(), lastRow: lastRow() }); if (dials3d) dials3d.sync(SLIDE[i]);
+    lab.setup(BID, { step: i, cfg: D.cfg, slide: SLIDE[i], target: goalOf(), lastRow: lastRow(), mixView: !!shell.uxMix }); if (dials3d) dials3d.sync(SLIDE[i]);
     const t = D.tog; lab.preset(BID, [t.valve && ['valve'], t.cut && ['cut'], !t.cat && ['cat'], t.sep && ['sep'], t.loop && ['loop']].filter(Boolean));
     S.seenN = 0; S.replaying = false;
-    if (i === 4) B().data.noCat = rowsOf(4).some((r) => !r.cat);
+    if (i === 4) { B().data.noCat = rowsOf(4).some((r) => !r.cat); B().data.ranFe = rowsOf(4).some((r) => r.cat); }
+    if (i === 5) B().data.ranTach = rowsOf(5).some((r) => r.sep && !r.rec);
     const b = B(); if (b.d.chem) b.d.chem.show(b);
     sync3D();
   }
@@ -301,28 +310,18 @@ export function createLesson(shell) {
     mix: {
       bid: BID, reset: (i) => resetStep(i),
       // biến của thí nghiệm: đọc, đặt (cùng đường với núm trên máy), khoảng cho phép, các lượt đã chạy, lượt đang hiện
-      knob: { get: (k) => D.cfg[k], set: (k, v) => setKnob(k, v), range: (k) => RANGE[k], rows: () => D.rows, view: () => lastRow() },
-      // Tab Số liệu (define mục 7): MỖI THÍ NGHIỆM MỘT BẢNG RIÊNG, chỉ có cột của biến đang khảo sát và kết quả của màn đó. Lượt trùng cài đặt gộp một dòng (ghi số lần); lượt của bài có dấu.
-      data(host, cur) {
-        const COL = {
-          T: ['Nhiệt độ', (r) => `${r.T} °C`], p: ['Áp suất', (r) => `${r.p} bar`], cat: ['Xúc tác', (r) => (r.cat ? 'có Fe' : 'không Fe')],
-          rec: ['Tách · tuần hoàn', (r) => (!r.sep ? 'không tách' : r.rec ? `tách · quay lại ${r.rec} %` : 'tách · không quay lại')],
-          eq: ['NH₃ tối đa', (r) => pct(r.eq)], out: [`NH₃ sau ${RUN_S} s`, (r) => pct(r.out, r.out < 0.02 ? 1 : 0)], use: ['Khí đã dùng', (r) => pct(r.use)],
-          tpd: ['Tấn/ngày', (r) => num(r.tpd)], cost: ['Chi phí (mốc 100)', (r) => String(r.cost)],
-        };
-        const boxes = [];
-        MIX.parts.forEach((P, pi) => P.scenes.forEach((sc, mi) => {
-          if (!sc.steps || !sc.cot) return;
-          const seen = new Map(); D.rows.filter((r) => sc.steps.includes(r.step)).forEach((r) => { const k = sc.cot.map((c) => COL[c][1](r)).join('|'); const o = seen.get(k); seen.delete(k); seen.set(k, { r, n: o ? o.n + 1 : 1 }); });
-          const rows = [...seen.values()], on = cur && cur.pi === pi && cur.mi === mi, need = sc.vals || [];
-          boxes.push(h('section', { class: 'sb-box' + (on ? ' is-on' : '') }, h('h3', {}, sc.n, h('span', { text: rows.length ? `${rows.length} lượt` : 'chưa chạy' })),
-            rows.length ? h('table', { class: 'sb-runs' }, h('thead', {}, h('tr', {}, sc.cot.map((c) => h('th', { text: COL[c][0] })))),
-              h('tbody', {}, rows.map(({ r, n }) => h('tr', { class: sc.steps.includes(6) && r.tpd >= goalOf() ? 'is-hit' : '' }, sc.cot.map((c, k) => h('td', {}, COL[c][1](r), k === 0 && sc.bien && need.includes(r[sc.bien]) && h('i', { class: 'sb-bai', title: 'Lượt của bài', text: 'bài' }), k === 0 && n > 1 && h('i', { class: 'sb-lan', text: `×${n}` })))))))
-              : h('p', { class: 'sb-note', text: 'Màn này chưa có lượt nào.' })));
-        }));
-        host.replaceChildren(h('p', { class: 'sb-note', text: 'Mỗi thí nghiệm một bảng. Lượt trùng cài đặt gộp một dòng.' }), ...boxes);
-        const now = host.querySelector('.sb-box.is-on'); if (now && host.dataset.at !== String(cur && cur.pi + '.' + cur.mi)) { host.dataset.at = String(cur && cur.pi + '.' + cur.mi); now.scrollIntoView({ block: 'nearest' }); }
+      // biến của thí nghiệm: đọc, đặt (số: cùng đường với núm trên máy; công tắc: đúng việc tay làm trên sa bàn), khoảng, các lượt đã chạy, lượt đang hiện,
+      // cài đặt đang đặt, lượt nào trùng cài đặt đang đặt, lượt nào khớp cài đặt khai của một lượt của bài
+      knob: { get: (k) => (k in RANGE ? D.cfg[k] : curSet()[k]), set: (k, v) => (k in RANGE ? setKnob(k, v) : (curSet()[k] !== v && lab.act(BID, k), true)), range: (k) => RANGE[k], rows: () => D.rows, view: () => lastRow(),
+        cur: () => curSet(), same: (x) => sameRow(x), fits },
+      // Tab Số liệu và ô so trên sân khấu (mix.js dựng bảng): tên và cách ghi từng cột; dòng nào đạt mục tiêu của ca
+      cols: {
+        T: ['Nhiệt độ', (r) => `${r.T} °C`], p: ['Áp suất', (r) => `${r.p} bar`], cat: ['Xúc tác', (r) => (r.cat ? 'có Fe' : 'không Fe')],
+        rec: ['Tách · tuần hoàn', (r) => (!r.sep ? 'không tách' : r.rec ? `tách + quay lại ${r.rec} %` : 'chỉ tách')],
+        eq: ['NH₃ tối đa', (r) => pct(r.eq)], out: [`NH₃ sau ${RUN_S} s`, (r) => pct(r.out, r.out < 0.02 ? 1 : 0)], use: ['Khí đã dùng', (r) => pct(r.use)],
+        tpd: ['Tấn/ngày', (r) => num(r.tpd)], cost: ['Chi phí (mốc 100)', (r) => String(r.cost)],
       },
+      hit: (r, sc) => sc.steps.includes(6) && r.tpd >= goalOf(),
       chart(host) { const c = createChart(() => ({ c: cfgOf(B()), rows: D.rows, rate: true })); host.replaceChildren(c.el); S.charts = (S.charts || []).filter((x) => x.el.isConnected && x !== c); S.charts.push(c); c.draw(); },
       // màn giải thích "Nhìn bề mặt Fe": mở vỏ tháp rồi nhìn gần kính soi hạt (hai việc sẵn có của bước Xúc tác Fe)
       lens() { const b = B(), at = S.step; if (!b.data.cut) lab.act(BID, 'cut'); let n = 0; const t = setInterval(() => { const x = B(); if (++n > 40 || S.step !== at) return clearInterval(t); /* rời màn trước khi vỏ mở xong thì thôi, không tự bấm ở màn khác */ if (x.data.cut && !(x.seq && x.seq.busy && x.seq.busy())) { clearInterval(t); if (!x.data.near) lab.act(BID, 'near'); } }, 200); },

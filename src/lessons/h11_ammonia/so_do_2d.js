@@ -93,7 +93,7 @@ export function createScene2d() {
     c = ctx; const dt = Math.min(0.05, Math.max(0, info.t - S.last)); S.last = info.t; S.phase += dt * 60;
     S.dpr = info.dpr || 1; const k = (S.k = Math.min(R.w / VW, R.h / VH)), ox = (S.ox = R.x + (R.w - VW * k) / 2), oy = (S.oy = R.y + (R.h - VH * k) / 2);
     c.fillStyle = '#eef1f5'; c.fillRect(R.x, R.y, R.w, R.h); c.save(); c.setTransform(k, 0, 0, k, ox, oy);
-    const D = B.data, cfg = cfgOf(B), live = D.live, last = D.last || (B.opts && B.opts.lastRow) || null, run = !!live, T = cfg.T, r = cfg.r, eq = xEq(T, cfg.p, r), out = run ? live.r.out * (D.prog || 0) : D.valve && last ? last.out : 0, step = (B.opts && B.opts.step) || 0;
+    const D = B.data, cfg = cfgOf(B), live = D.live, last = B.opts && B.opts.mixView ? B.opts.lastRow || null : D.last || (B.opts && B.opts.lastRow) || null, /* khung MIX: chỉ hiện lượt có đúng cài đặt đang đặt (define 6b luật 2) */ run = !!live, T = cfg.T, r = cfg.r, eq = xEq(T, cfg.p, r), out = run ? live.r.out * (D.prog || 0) : D.valve && last ? last.out : 0, step = (B.opts && B.opts.step) || 0;
     const feedMix = [1, r, 0], outMix = [(1 - out) / (1 + r), ((1 - out) * r) / (1 + r), out], recMix = cfg.sep ? [1, r, 0] : outMix, flow = run ? 1 : 0.28;
     S.sep.level += (S.sep.to - S.sep.level) * Math.min(1, dt * 1.2); S.near += ((D.near && D.cut ? 1 : 0) - S.near) * Math.min(1, dt * 5);
 
