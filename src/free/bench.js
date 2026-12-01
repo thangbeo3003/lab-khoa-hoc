@@ -337,7 +337,7 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
   function litmusTest(ti, hex, onDone) {
     if (armed && armed.ti === ti) disarm();
     const T = tubes[ti], slot = paperN++ % 5; if (papers[slot]) scene.remove(papers[slot]);
-    const paper = makeLitmus(); paper.position.set(RX + 1.35, 0, RZ + 0.72 + slot * 0.12); // nằm bên phải giá, không chui dưới nhãn chân ống paper.traverse((o) => o.layers.set(1)); scene.add(paper); papers[slot] = paper;
+    const paper = makeLitmus(); paper.position.set(RX + 1.35, 0, RZ + 0.72 + slot * 0.12); /* nằm bên phải giá, không chui dưới nhãn chân ống */ paper.traverse((o) => o.layers.set(1)); scene.add(paper); papers[slot] = paper;
     const above = T.mouth().add(V3(0, 0.25, 0)), dip = V3(above.x, Math.max(T.surfaceY() - 0.06, T.g.position.y + 0.04), above.z), touch = paper.position.clone().add(V3(-0.2, 0.01, 0)), hover = touch.clone().add(V3(0, 0.5, 0));
     cancel('rod'); rod.visible = true; rod.position.copy(ROD_REST); rod.rotation.set(0, 0, -Math.PI / 2);
     play([

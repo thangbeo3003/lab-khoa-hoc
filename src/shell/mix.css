@@ -231,3 +231,11 @@
 .ux-mix .mx-so-line b { font-weight:600; color:var(--muted); } .ux-mix .mx-so-line em { font-style:normal; font-weight:600; }
 .ux-mix .mx-so-line span { font-family:"IBM Plex Mono", ui-monospace, monospace; } .ux-mix .mx-so-line span em { font-family:var(--font, inherit); }
 .ux-mix .mx-so-line span.is-on { color:var(--accent-hover); } .ux-mix .mx-so-line svg { width:14px; height:14px; color:var(--muted); }
+
+.ux-mix .mx-hoi { margin:12px 0; }
+.ux-mix .mx-hoi h3 { margin:0 0 8px; font-size:16px; }
+.ux-mix .mx-hoi fieldset { margin:8px 0; padding:8px; min-width:0; border:1px solid var(--border); border-radius:8px; }
+.ux-mix .mx-hoi fieldset:disabled { opacity:.65; }
+.ux-mix .mx-hoi legend { font-weight:600; }
+.ux-mix .mx-hoi label { display:flex; align-items:baseline; gap:6px; min-height:44px; padding:6px 2px; cursor:pointer; }
+.ux-mix .mx-hoi .mx-lydo { margin:0 0 8px; font-size:13px; }

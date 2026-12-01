@@ -4,9 +4,11 @@
 import { h } from '../../shell/shell.js';
 import { procList, bindSafeArea, vcard, tuckHandles, zoomBox } from '../../shell/labui.js';
 import { createLab } from '../../kit/labset.js';
+import { khop, banGhi, luotXong, manXong, catBot, caiDatBuoc, thuocMan, datLaiMan } from '../../shell/luot.js';
+import { tienHanh } from './luot_bai.js';
 import { meta, steps, lab as DECL, SUMMARY, SAFETY, cfgOf, REF, RANGE, BOOK, TARGET, RUN_S, MIX } from './giao_an.js';
 import { declaration, LEGEND, connectDials, datCanh } from './sa_ban.js';
-import { xEq, pct, inBook } from './mo_hinh.js';
+import { xEq, pct, pctSo, inBook } from './mo_hinh.js';
 import { createChart, CHART_CSS } from './do_thi.js';
 import { MECH } from './be_mat_fe.js';
 // Mode 2D (?mode=2d): cùng giáo án, phần giữa là SƠ ĐỒ NHÀ MÁY PHẲNG do so_do_2d.js vẽ trên bộ máy 2D (DEFINE_SA_BAN.md mục 9.1). Không có thì là sa bàn 3D.
@@ -21,15 +23,15 @@ const BID = 'haber';
 const ON = { 0: [], 1: ['valve', 'run'], 2: ['valve', 'run'], 3: ['valve', 'run'], 4: ['valve', 'cut', 'near', 'cat', 'run'], 5: ['valve', 'sep', 'loop', 'run'], 6: ['valve', 'cut', 'near', 'cat', 'sep', 'loop', 'run'] };
 const SLIDE = { 0: [], 1: ['T'], 2: ['T'], 3: ['p'], 4: [], 5: ['rec'], 6: ['T', 'p', 'r', 'rec'] };
 const ALL = ['valve', 'cut', 'near', 'cat', 'sep', 'loop', 'run'];
-const NEAR = [['lens'], { az: -6, el: 10 }]; // nhìn gần kính soi hạt: khung chỉ ôm quả cầu
+const NEAR = [['lens'], { az: -6, el: 10 }]; /* nhìn gần kính soi hạt: khung chỉ ôm quả cầu */
 // Con số mà bước giữ nguyên (thanh kéo bị khoá): mỗi lần vào bước đều đặt lại đúng theo kịch bản, kể cả khi quay lại từ một bước sau đã đổi nó.
-const LOCK = { 1: { p: 200, r: 3 }, 2: { p: 200, r: 3 }, 3: { T: 450, r: 3 }, 4: { T: 450, p: 200, r: 3 }, 5: { T: 450, p: 200, r: 3 } };
+const manBuoc = i => tienHanh.find(M => M.steps.includes(i));
 // MÁY QUAY THEO BƯỚC: vào bước nào khung chuẩn ôm khu mà bước đó nói tới (món phải ôm trọn + hướng nhìn). Bước không khai = cả sa bàn.
 // Bước 2 (lần chạy đầu) cần cả van khí bên trái lẫn tủ điều khiển bên phải nên giữ khung cả sa bàn. Việc nằm ngoài khung vẫn làm được bằng nút sinh đôi ở bảng phải.
 const FRAME = {
   2: [['tower', 'panel'], { az: -4, el: 20 }],
-  3: [['feed', 'comp'], { az: -16, el: 20 }],
-  4: [['tower', 'catbox', 'lens', 'lensfoot'], { az: -6, el: 18 }], // kính soi hạt chỉ hiện khi vỏ tháp mở; món đang ẩn thì khung tự bỏ qua
+  3: [['comp', 'panel'], { az: -4, el: 22 }],
+  4: [['tower', 'catbox', 'lens', 'lensfoot'], { az: -6, el: 18 }], /* kính soi hạt chỉ hiện khi vỏ tháp mở; món đang ẩn thì khung tự bỏ qua */
   5: [['cool', 'sep', 'loop', 'panel'], { az: -20, el: 30 }],
 };
 const KNOB = { T: ['Nhiệt độ tháp', '°C', `theo sách ${BOOK.T[0]}–${BOOK.T[1]} °C`], p: ['Áp suất', 'bar', `theo sách ${BOOK.p[0]}–${BOOK.p[1]} bar`], r: ['Tỉ lệ H₂ : N₂', ': 1', 'phương trình cần 3 : 1'], rec: ['Mức tuần hoàn', '%', 'phần khí chưa phản ứng được đưa quay lại'] };
@@ -62,13 +64,15 @@ const CSS = `
 export function createLesson(shell) {
   const lab = MODE2D ? createLab2d(shell.els.stage, declaration2d(DECL)) : createLab(shell.els.stage, declaration(DECL)), stage = lab.stage;
   shell.els.stage.closest('.lk').classList.add('is-v3');
-  let dials3d = null; // núm kéo trên sa bàn 3D (gán ở dưới, sau khi có setKnob)
-  if (!MODE2D) datCanh(stage); // sa bàn có cảnh: phông xa, sương, độ sáng 0,98 // sa bàn: hạ độ sáng (mặc định 1,3) để mặt thép còn tương phản, không lì như nhựa (27/11)
+  let dials3d = null; /* núm kéo trên sa bàn 3D (gán ở dưới, sau khi có setKnob) */
+  if (!MODE2D) datCanh(stage); /* sa bàn có cảnh: phông xa, sương, độ sáng 0,98 // sa bàn: hạ độ sáng (mặc định 1,3) để mặt thép còn tương phản, không lì như nhựa (27/11) */
   if (!document.getElementById('sb-css')) document.head.append(h('style', { id: 'sb-css', text: CSS + CHART_CSS }));
-  const D = shell.state.data; // phần được lưu
+  const D = shell.state.data; /* phần được lưu */
   D.done = D.done || {}; D.reveal = D.reveal || {}; D.rows = D.rows || []; D.entered = D.entered || {};
+  D.lastRunId = Math.max(D.lastRunId || 0, ...D.rows.map(row => row.id || 0));
+  for (const row of D.rows) if (row.id == null) row.id = ++D.lastRunId;
   D.cfg = { T: REF.T, p: REF.p, r: REF.r, rec: REF.rec, ...(D.cfg || {}) };
-  const goalOf = () => (Number.isFinite(D.target) && D.target > 0 ? D.target : TARGET); // mục tiêu sản lượng của bước Trưởng ca: giáo viên đổi được (STEMLabs: "GV đặt mục tiêu sản lượng")
+  const goalOf = () => (Number.isFinite(D.target) && D.target > 0 ? D.target : TARGET); /* mục tiêu sản lượng của bước Trưởng ca: giáo viên đổi được (STEMLabs: "GV đặt mục tiêu sản lượng") */
   D.tog = { valve: false, cut: false, cat: true, sep: false, loop: false, ...(D.tog || {}) };
   const S = { step: 0, ui: null, acc: 0, replaying: false, seenN: 0, moved: false };
   const B = () => lab.benches[BID], U = (id) => B().items[id].obj.userData;
@@ -87,7 +91,7 @@ export function createLesson(shell) {
   // Nút đổi khung: ở bước có khung riêng, bấm để lùi ra xem cả sa bàn rồi bấm lại để về khu của bước
   const applyFrame = () => { const f = S.near ? NEAR : !S.whole && FRAME[S.step]; lab.frame(BID, f ? f[0] : null, f ? f[1] : null); frameBtn.hidden = !FRAME[S.step]; frameBtn.textContent = S.whole ? 'Khung: cả sa bàn' : 'Khung: khu của bước'; };
   const frameBtn = h('button', { class: 'lk-btn lk-act is-on', type: 'button', hidden: true, onclick: () => { S.whole = !S.whole; applyFrame(); lab.view(BID); } });
-  if (!MODE2D) shell.els.actions.append(frameBtn, tagBtn); // sơ đồ phẳng không có máy quay, tên khối luôn hiện
+  if (!MODE2D) shell.els.actions.append(frameBtn, tagBtn); /* sơ đồ phẳng không có máy quay, tên khối luôn hiện */
   const syncInsets = bindSafeArea(shell, stage, () => (eqCard.hidden ? 0 : eqCard.offsetHeight));
   tuckHandles(shell, () => requestAnimationFrame(() => syncInsets()));
   if (!MODE2D) zoomBox(lab, shell.els.stage);
@@ -98,45 +102,50 @@ export function createLesson(shell) {
   // rec là mức tuần hoàn THẬT: van đóng thì 0. Hai lượt chỉ khác công tắc (có Fe, có tách, van tuần hoàn) là hai lượt khác nhau.
   const curSet = () => { const d = (lab.benches[BID] || {}).data || {}, tg = (k) => (typeof d[k] === 'boolean' ? d[k] : !!D.tog[k]), c = D.cfg, loop = tg('loop');
     return { T: c.T, p: c.p, r: c.r, cat: tg('cat'), sep: tg('sep'), loop, rec: loop ? c.rec : 0 }; };
-  const sameRow = (x, c = curSet()) => x.T === c.T && x.p === c.p && x.r === c.r && !!x.cat === c.cat && !!x.sep === c.sep && (x.rec || 0) === c.rec;
+  const sameRow = (row, cfg = curSet()) => khop(row, cfg, RANGE);
+  const activeMan = () => S.manHienTai?.() || manBuoc(S.step)?.sid;
   const lastRow = () => {
-    const r = D.rows[D.rows.length - 1] || null; if (!shell.uxMix || !r) return r;
-    const c = curSet(); for (let k = D.rows.length - 1; k >= 0; k--) if (sameRow(D.rows[k], c)) return D.rows[k];
-    return null;
+    if (!shell.uxMix) return D.rows.at(-1) || null;
+    const cfg = curSet(), M = manBuoc(S.step), sid = activeMan();
+    return D.rows.findLast(row => (row.man ? row.man === sid : M ? thuocMan(row, M) && sid === M.sid : row.step === S.step) && sameRow(row, cfg)) || null;
   };
-  // Một lượt có khớp một bộ cài đặt khai trong giáo án không (MIX: dat của lượt). loop so theo mức tuần hoàn thật.
-  const fits = (x, dat) => Object.entries(dat).every(([k, v]) => (k === 'loop' ? (x.rec || 0) > 0 === v : typeof v === 'boolean' ? !!x[k] === v : x[k] === v));
   const rowsOf = (i) => D.rows.filter((r) => r.step === i);
   function showEq() {
-    const b = DECL.benches[0], r = lastRow(); eqCard.hidden = false; eqCard.classList.toggle('is-lens', !!(S.near && S.lensTxt)); // nhìn gần kính soi: dòng lời của kính soi hiện cả ở khung hẹp
-    eqCard.replaceChildren(h('small', {}, h('i', { style: `background:${b.color}` }), MODE2D ? b.name.replace('Sa bàn', 'Sơ đồ') : b.name), h('b', { text: b.eq }), h('em', { text: S.near && S.lensTxt ? `${S.lensTxt} · quả xanh dương là N, trắng là H${/không có Fe/.test(S.lensTxt) ? '' : ', nâu là Fe'}` : r ? `lần chạy gần nhất: ${r.T} °C · ${r.p} bar · sau ${RUN_S} giây được ${pct(r.out, r.out < 0.02 ? 1 : 0)} NH₃` : b.cond }));
+    const b = DECL.benches[0], r = lastRow(); eqCard.hidden = false; eqCard.classList.toggle('is-lens', !!(S.near && S.lensTxt)); /* nhìn gần kính soi: dòng lời của kính soi hiện cả ở khung hẹp */
+    eqCard.replaceChildren(h('small', {}, h('i', { style: `background:${b.color}` }), MODE2D ? b.name.replace('Sa bàn', 'Sơ đồ') : b.name), h('b', { text: b.eq }), h('em', { text: S.near && S.lensTxt ? `${S.lensTxt} · quả xanh dương là N, trắng là H${/không có Fe/.test(S.lensTxt) ? '' : ', nâu là Fe'}` : r ? `lần chạy gần nhất: ${r.T} °C · ${r.p} bar · sau ${RUN_S} giây được ${pctSo(r.out)} NH₃` : b.cond }));
   }
   // ---------- Khi nào một bước tính là "Đã làm" ----------
-  const DONE = [
-    () => S.moved || !!D.moved,
-    () => D.rows.some((r) => r.T <= 250),
-    () => D.rows.some((r) => r.T <= 250) && D.rows.some((r) => r.T >= 400 && r.cat),
-    () => new Set(rowsOf(3).map((r) => r.p)).size >= 2,
-    () => !!D.cutSeen && rowsOf(4).some((r) => !r.cat),
-    () => D.rows.some((r) => r.sep && r.rec > 0),
-    () => rowsOf(6).some((r) => r.tpd >= goalOf()),
-  ];
-  function check() { const i = S.step; if (S.replaying || D.done[i] || !DONE[i]()) return; D.done[i] = true; shell.save(); shell.refresh(); if (i === 6) toast(`ĐẠT mục tiêu sản lượng của ca: ít nhất ${num(goalOf())} tấn mỗi ngày.`); }
+  function isDone(i) {
+    if (i === 0) return S.moved || !!D.moved;
+    if (i === 6) return rowsOf(6).some(r => r.tpd >= goalOf());
+    const M = manBuoc(i), done = luotXong(D.rows, M);
+    return M.luot.every((l, k) => l.step !== i || done[k]);
+  }
+  function check() { const i = S.step; if (S.replaying || D.done[i] || !isDone(i)) return; D.done[i] = true; shell.save(); shell.refresh(); if (i === 6) toast(`ĐẠT mục tiêu sản lượng của ca: ít nhất ${num(goalOf())} tấn mỗi ngày.`); }
 
-  lab.on('say', (t) => { toast(t, 9); if (MODE2D && S.step === 0 && !S.moved) { S.moved = true; D.moved = true; shell.save(); check(); } }); // 2D: bước 1 xong khi đã chạm một khối để đọc tên và việc của nó
-  lab.on('act', () => { if (S.replaying) return; const d = B().data; D.tog = { valve: !!d.valve, cut: !!d.cut, cat: !!d.cat, sep: !!d.sep, loop: !!d.loop }; if (d.cut && !D.cutSeen) D.cutSeen = true; shell.save(); if (shell.uxMix) { B().opts.lastRow = lastRow(); showEq(); } }); // khung MIX: bật tắt Fe, làm lạnh, van tuần hoàn cũng là đổi cài đặt, sân khấu hiện lượt khớp hoặc "chưa chạy"
+  lab.on('say', (t) => { toast(t, 9); if (MODE2D && S.step === 0 && !S.moved) { S.moved = true; D.moved = true; shell.save(); check(); } }); /* 2D: bước 1 xong khi đã chạm một khối để đọc tên và việc của nó */
+  lab.on('act', (_, action) => {
+    if (S.replaying) return;
+    const d = B().data;
+    D.tog = { valve: !!d.valve, cut: !!d.cut, cat: !!d.cat, sep: !!d.sep, loop: !!d.loop };
+    if (action === 'loop' && d.loop && S.recSauMo != null) {
+      setKnob('rec', S.recSauMo); S.recSauMo = null;
+    }
+    if (d.cut) D.cutSeen = true;
+    shell.save();
+    if (shell.uxMix) { B().opts.lastRow = lastRow(); showEq(); }
+  });
   lab.on('change', () => {
     const d = B().data;
     if (d.n > S.seenN && d.last) { S.seenN = d.n; if (!S.replaying) onResult(d.last); }
     syncProc(); sync3D(); check();
   });
   function onResult(r) {
-    D.rows.push({ step: S.step, T: r.T, p: r.p, r: r.r, cat: r.cat, sep: r.sep, rec: r.rec, eq: r.eq, out: r.out, f: r.f, use: r.use, tpd: r.tpd, cost: r.cost, speed: r.speed });
-    if (D.rows.length > 40) D.rows.splice(0, D.rows.length - 40);
-    B().opts.lastRow = lastRow(); // sơ đồ 2D đọc cùng lần chạy gần nhất với bảng phải
-    if (!r.cat) B().data.noCat = true; // đã có một lượt không Fe: việc "rút Fe" thôi là việc kế tiếp
-    if (S.step === 4 && r.cat) B().data.ranFe = true; // đã có lượt đối chứng có Fe: rút Fe thành việc kế tiếp
-    if (S.step === 5 && r.sep && !r.rec) B().data.ranTach = true; // đã có lượt chỉ tách (van tuần hoàn đóng): mở van thành việc kế tiếp
+    const { step, man, loop, recDat, valve, T, p, r: ratio, cat, sep, rec, eq, out, f, use, tpd, cost, speed } = r;
+    D.rows.push({ id: ++D.lastRunId, step, man, loop, recDat, valve, T, p, r: ratio, cat, sep, rec, eq, out, f, use, tpd, cost, speed });
+    D.rows = catBot(D.rows, 40, tienHanh);
+    B().opts.lastRow = lastRow();
+    syncEvidence();
     shell.save(); showEq(); check(); shell.refresh(); shell.rerenderPanel();
   }
 
@@ -149,7 +158,7 @@ export function createLesson(shell) {
     U('sep').setLevel(d.liq || 0);
     // Kính soi hạt: hiện khi vỏ tháp mở. Thẻ tên của món ẩn phải được dựng lại, và lần đầu hiện thì có một lời dẫn.
     const lensOn = !!d.cut; U('lens').set({ on: lensOn, cat: c.cat, T: c.T, gas: !!d.valve }); U('lensfoot').set({ on: lensOn });
-    if (!!d.near !== !!S.near) { S.near = !!d.near; applyFrame(); applyNames(); showEq(); if (!S.replaying) lab.view(BID); } // nhìn gần: thẻ tên các khu cất đi (không đè lên quả cầu), lời của kính soi chuyển xuống thẻ dưới cảnh
+    if (!!d.near !== !!S.near) { S.near = !!d.near; applyFrame(); applyNames(); showEq(); if (!S.replaying) lab.view(BID); } /* nhìn gần: thẻ tên các khu cất đi (không đè lên quả cầu), lời của kính soi chuyển xuống thẻ dưới cảnh */
     if (lensOn !== S.lensOn) { S.lensOn = lensOn; applyNames(); if (lensOn && !S.replaying && !S.lensTold) { S.lensTold = true; toast(MODE2D ? 'Kính soi hạt: bề mặt một hạt sắt phóng to. Chạm kính soi để phóng to.' : 'Kính soi hạt hiện ra bên phải tháp: bề mặt một hạt sắt phóng to. Chạm vào kính soi để nhìn gần.', 9); } }
     if (lensOn) { const made = U('lens').made(), txt = !d.valve ? 'Kính soi · chưa có khí (van đóng)' : !c.cat ? 'Kính soi · không có Fe: va nhau rồi bật ra' : `Kính soi · bề mặt Fe ở ${c.T} °C · ${made} NH₃ đã rời đi`; if (txt !== S.lensTxt) { S.lensTxt = txt; b.tag('lens', txt); if (S.near) showEq(); } }
     U('pipes').set({ on: !!d.valve, flow: running ? 1 : 0.22, nh3: running ? live.out * (d.prog || 0) : d.valve && last ? last.out : 0, rec: d.loop ? c.rec / 100 : 0, sep: c.sep, r: c.r });
@@ -167,9 +176,9 @@ export function createLesson(shell) {
   function syncRead() {
     const ui = S.ui; if (!ui) return; const b = B(), d = b.data, c = cfgOf(b), r = lastRow(), live = d.live;
     ui.label.textContent = live ? `Đang chạy · giây thứ ${Math.round((d.prog || 0) * RUN_S)}` : `NH₃ ở cửa ra tháp sau ${RUN_S} giây`;
-    ui.big.textContent = live ? pct(live.r.out * (d.prog || 0), 1) : r ? pct(r.out, r.out < 0.02 ? 1 : 0) : 'chưa chạy';
+    ui.big.textContent = live ? pctSo(live.r.out * (d.prog || 0)) : r ? pctSo(r.out) : 'chưa chạy';
     ui.unit.textContent = live ? '' : r ? `${r.T} °C · ${r.p} bar · phản ứng ${r.speed}` : 'mở van khí rồi bấm Chạy';
-    ui.cells[0].set(shell.uxMix ? 'NH₃ tối đa lúc cân bằng' : 'Lúc cân bằng', pct(xEq(c.T, c.p, c.r))); // khung MIX: tên đại lượng tự nói nó đo gì (define 6d)
+    ui.cells[0].set(shell.uxMix ? 'NH₃ tối đa lúc cân bằng' : 'Lúc cân bằng', pct(xEq(c.T, c.p, c.r))); /* khung MIX: tên đại lượng tự nói nó đo gì (define 6d) */
     ui.cells[1].set('Sản lượng', r ? `${num(r.tpd)} t/ngày` : '—');
     ui.cells[2].set(shell.uxMix ? 'Chi phí năng lượng (mốc 100)' : 'Chi phí năng lượng', r ? String(r.cost) : '—');
   }
@@ -184,15 +193,15 @@ export function createLesson(shell) {
     const [min, max, step] = RANGE[key]; v = Math.max(min, Math.min(max, Math.round(v / step) * step)); if (v === D.cfg[key]) return true;
     D.cfg[key] = v; if (KUI[key]) KUI[key](); shell.save(); if (b.d.chem) b.d.chem.show(b); if (shell.uxMix) { b.opts.lastRow = lastRow(); showEq(); } sync3D(); syncRead(); return true;
   }
-  lab.on('knob', (bid, key, v) => setKnob(key, v)); // bàn 2D: kéo núm trên sơ đồ
-  dials3d = MODE2D ? null : connectDials(lab, BID, { set: setKnob, get: (k) => D.cfg[k], range: (k) => RANGE[k] }); // bàn 3D: kéo kim đồng hồ, vặn vô lăng ngay trên sa bàn
+  lab.on('knob', (bid, key, v) => setKnob(key, v)); /* bàn 2D: kéo núm trên sơ đồ */
+  dials3d = MODE2D ? null : connectDials(lab, BID, { set: setKnob, get: (k) => D.cfg[k], range: (k) => RANGE[k] }); /* bàn 3D: kéo kim đồng hồ, vặn vô lăng ngay trên sa bàn */
   function knob(key, i) {
     const [name, unit, hint] = KNOB[key], [min, max, step] = RANGE[key], can = SLIDE[i].includes(key);
     const out = h('output'), el = h('div', { class: 'sb-knob' + (can ? '' : ' is-off') });
     const show = () => { const v = D.cfg[key]; out.textContent = key === 'r' ? `${num(v, 1)} ${unit}` : `${num(v)} ${unit}`; el.classList.toggle('is-book', (key === 'T' && v >= BOOK.T[0] && v <= BOOK.T[1]) || (key === 'p' && v >= BOOK.p[0] && v <= BOOK.p[1])); };
     const input = h('input', { type: 'range', min, max, step, value: D.cfg[key], disabled: !can || null, 'aria-label': name,
       oninput: (e) => { D.cfg[key] = Number(e.target.value); show(); shell.save(); const b = B(); if (b.d.chem) b.d.chem.show(b); if (shell.uxMix) { b.opts.lastRow = lastRow(); showEq(); } sync3D(); syncRead(); } });
-    KUI[key] = () => { input.value = D.cfg[key]; show(); }; // núm trên máy đổi số thì thanh kéo chạy theo
+    KUI[key] = () => { input.value = D.cfg[key]; show(); }; /* núm trên máy đổi số thì thanh kéo chạy theo */
     // Khung MIX (define 6c luật 5): tách rõ thứ của sách với thứ bài tự đặt. Vùng 400–450 °C, 150–200 bar đọc qua trang lời giải, chưa mở sách gốc; việc khoá một biến là bài đặt để chỉ đổi một thứ.
     const k0 = SLIDE[i][0], note = shell.uxMix
       ? hint.replace('theo sách', 'theo lời giải sách giáo khoa:') + (can ? '' : SLIDE[i].length === 1 && k0 !== key ? ` · màn này giữ nguyên ${num(D.cfg[key], key === 'r' ? 1 : 0)} ${unit} để chỉ đổi ${KNOB[k0][0].toLowerCase()} (bài đặt)` : ' · màn này giữ nguyên (bài đặt)')
@@ -220,30 +229,45 @@ export function createLesson(shell) {
 
   // ---------- Thẻ "Bước này" (trái) ----------
   function conclusion(i) {
-    const lo = D.rows.find((r) => r.T <= 250), hi = D.rows.find((r) => r.T >= 400 && r.cat), nocat = rowsOf(4).find((r) => !r.cat), best = rowsOf(6).filter((r) => r.tpd >= goalOf()).sort((a, b) => a.cost - b.cost)[0];
-    switch (i) {
-      case 0: return ['Khí N₂ và H₂ từ hai bình đi qua máy nén, vào đỉnh tháp tổng hợp, đi qua ba tầng hạt sắt, rồi tới thiết bị làm lạnh. NH₃ ngưng tụ thành lỏng và đọng ở bình chứa. Khí chưa phản ứng theo ống vòng phía sau quay lại máy nén.', 'không biết con số ở các bước sau thuộc về chỗ nào của nhà máy.'];
-      case 1: return [`Ở 200 °C lúc cân bằng có tới ${lo ? pct(lo.eq) : 'rất nhiều'} NH₃, nhưng sau ${RUN_S} giây mới được ${lo ? pct(lo.out, 1) : 'gần như không'}. Cân bằng có lợi mà phản ứng quá chậm thì nhà máy vẫn không có sản phẩm.`, 'tưởng rằng cứ lạnh là được nhiều NH₃.'];
-      case 2: return [`Ở 450 °C lúc cân bằng chỉ còn ${hi ? pct(hi.eq) : 'ít hơn'} NH₃, nhưng sau ${RUN_S} giây đã được ${hi ? pct(hi.out) : 'nhiều hơn hẳn'}${lo ? `, so với ${pct(lo.out, 1)} ở 200 °C` : ''}. Nhà máy chịu thiệt về cân bằng để được tốc độ: đó là lí do chọn 400–450 °C.`, 'không giải thích được vì sao nhà máy chạy nóng dù phản ứng toả nhiệt.'];
-      case 3: return ['Bốn phân tử khí thành hai phân tử, nên nén thì cân bằng dịch về phía NH₃: áp suất càng cao, phần trăm NH₃ càng lớn. Nhưng chi phí năng lượng cũng tăng theo và thiết bị phải chịu áp. Nhà máy dừng ở 150–200 bar.', 'không thấy cái giá của việc nén.'];
-      case 4: return [`Rút xúc tác Fe ra, con số lúc cân bằng vẫn y nguyên, nhưng sau ${RUN_S} giây chỉ còn ${nocat ? pct(nocat.out, 2) : 'gần như không'} NH₃. Xúc tác không làm đổi cân bằng, nó chỉ giúp phản ứng tới cân bằng nhanh hơn.`, 'nhầm rằng xúc tác làm tăng lượng NH₃ lúc cân bằng.'];
-      case 5: return ['Làm lạnh thì NH₃ ngưng tụ thành lỏng và tách khỏi hỗn hợp; N₂ và H₂ chưa phản ứng vẫn là khí, theo ống tuần hoàn quay lại tháp. Nhờ vậy mỗi lượt chỉ chuyển hoá một phần mà nhà máy vẫn dùng gần hết khí nguyên liệu.', 'tưởng rằng phần khí chưa phản ứng bị bỏ đi.'];
-      default: return [best ? `Em đã đạt ${num(best.tpd)} tấn NH₃ mỗi ngày ở ${best.T} °C, ${best.p} bar, tuần hoàn ${best.rec} %, chi phí ${best.cost}. ${inBook(best.T, best.p) ? 'Cấu hình này nằm trong vùng sách giáo khoa nêu.' : 'Cấu hình này nằm ngoài vùng 400–450 °C, 150–200 bar của sách: mô hình của bài đơn giản hơn nhà máy thật.'}` : 'Nhà máy thật chọn 400–450 °C, 150–200 bar, có xúc tác Fe, tách NH₃ lỏng và tuần hoàn khí.', ''];
+    if (i === 0) return ['Khí N₂ và H₂ từ hai bình đi qua máy nén, vào đỉnh tháp tổng hợp, đi qua ba tầng hạt sắt, rồi tới thiết bị làm lạnh. NH₃ ngưng tụ thành lỏng và đọng ở bình chứa. Khí chưa phản ứng theo ống vòng phía sau quay lại máy nén.', 'không biết con số ở các bước sau thuộc về chỗ nào của nhà máy.'];
+    const M = manBuoc(i);
+    if (M) {
+      const required = i === 1 ? [0] : [0, 1];
+      const missing = required.filter(k => !banGhi(D.rows, M, k));
+      if (missing.length) return [missing.map(k => 'chưa chạy lượt ' + M.luot[k].ten).join(' · '), ''];
+      const a = banGhi(D.rows, M, 0), b = banGhi(D.rows, M, 1);
+      switch (i) {
+        case 1: return [`Ở 200 °C, NH₃ lúc cân bằng là ${pct(a.eq)}, sau ${RUN_S} giây là ${pctSo(a.out)}. Cân bằng thuận lợi nhưng phản ứng chậm.`, 'tưởng rằng cứ lạnh là được nhiều NH₃.'];
+        case 2: return [`Từ 200 °C lên 450 °C, NH₃ lúc cân bằng giảm từ ${pct(a.eq)} xuống ${pct(b.eq)}, nhưng sau ${RUN_S} giây tăng từ ${pctSo(a.out)} lên ${pctSo(b.out)}. Nhà máy dung hoà tốc độ và cân bằng ở 400–450 °C.`, 'không giải thích được vì sao nhà máy chạy nóng dù phản ứng toả nhiệt.'];
+        case 3: return [`Từ 100 lên 200 bar, NH₃ lúc cân bằng tăng từ ${pct(a.eq)} lên ${pct(b.eq)}. Chỉ số chi phí tăng từ ${a.cost} lên ${b.cost}. Nén khí cần thêm năng lượng và thiết bị chịu áp.`, 'không thấy cái giá của việc nén.'];
+        case 4: return [`Sau ${RUN_S} giây, có Fe đạt ${pctSo(a.out)} NH₃, không Fe đạt ${pctSo(b.out)}. Hai lượt có cùng mức cân bằng ${pct(a.eq)}. Fe giúp hỗn hợp tiến tới cân bằng nhanh hơn.`, 'nhầm rằng xúc tác làm tăng lượng NH₃ lúc cân bằng.'];
+        case 5: return [`Mở rộng mô phỏng STEMLabs. Khi chỉ tách và khi hồi 90 %, NH₃ ở cửa ra tháp lần lượt là ${pctSo(a.out)} và ${pctSo(b.out)}. Mức sử dụng nguyên liệu toàn vòng tăng từ ${pct(a.use)} lên ${pct(b.use)} vì khí dư quay lại máy nén.`, 'tưởng rằng phần khí chưa phản ứng bị bỏ đi.'];
+      }
     }
+    const best = rowsOf(6).filter(r => r.tpd >= goalOf()).sort((a, b) => a.cost - b.cost)[0];
+    return [best ? `Em đã đạt ${num(best.tpd)} tấn NH₃ mỗi ngày ở ${best.T} °C, ${best.p} bar, tuần hoàn ${best.rec} %, chi phí ${best.cost}. ${inBook(best.T, best.p) ? 'Cấu hình này nằm trong vùng sách giáo khoa nêu.' : 'Cấu hình này nằm ngoài vùng 400–450 °C, 150–200 bar của sách: mô hình của bài đơn giản hơn nhà máy thật.'}` : 'Nhà máy thật chọn 400–450 °C, 150–200 bar, có xúc tác Fe, tách NH₃ lỏng và tuần hoàn khí.', ''];
   }
   function runsTable(i) {
     const rows = (i === 2 ? D.rows.filter((r) => r.step === 1 || r.step === 2) : rowsOf(i)).slice(-5); if (!rows.length) return null;
     return h('table', { class: 'sb-runs' }, h('caption', { text: 'Các lần chạy của bước này' }),
       h('thead', {}, h('tr', {}, ['°C · bar', 'Cân bằng', `Sau ${RUN_S} s`, 't/ngày', 'Chi phí'].map((t) => h('th', { text: t })))),
-      h('tbody', {}, rows.map((r) => h('tr', { class: r.tpd >= goalOf() ? 'is-hit' : '' }, h('td', { text: `${r.T} · ${r.p}${r.cat ? '' : ' · không Fe'}${r.rec ? ` · ⟲${r.rec}%` : ''}` }), h('td', { text: pct(r.eq) }), h('td', { text: pct(r.out, r.out < 0.02 ? 1 : 0) }), h('td', { text: num(r.tpd) }), h('td', { text: String(r.cost) })))));
+      h('tbody', {}, rows.map((r) => h('tr', { class: r.tpd >= goalOf() ? 'is-hit' : '' }, h('td', { text: `${r.T} · ${r.p}${r.cat ? '' : ' · không Fe'}${r.rec ? ` · ⟲${r.rec}%` : ''}` }), h('td', { text: pct(r.eq) }), h('td', { text: pctSo(r.out) }), h('td', { text: num(r.tpd) }), h('td', { text: String(r.cost) })))));
   }
   function resetStep(i) {
-    D.rows = D.rows.filter((r) => r.step !== i); D.done[i] = false; D.reveal[i] = false; D.entered[i] = false;
+    const M = shell.uxMix && manBuoc(i);
+    const stepsToClear = M ? M.steps : [i];
+    if (M) datLaiMan(D, M);
+    else D.rows = D.rows.filter(row => row.step !== i);
+    for (const step of stepsToClear) {
+      delete D.done[step]; delete D.reveal[step]; delete D.entered[step];
+    }
+    if (M && i !== M.steps[0]) { shell.go(M.steps[0]); return; }
     if (i === 0) { S.moved = false; D.moved = false; } if (i === 4) D.cutSeen = false;
     setBench(i); shell.save(); showEq(); shell.refresh(); shell.rerenderPanel(); toast(`Đã đặt lại bước: ${MODE2D ? 'sơ đồ' : 'sa bàn'} về trạng thái đầu của bước này.`, 5);
   }
   function renderCard(i, host) {
-    const s0 = steps[i], goalTxt = (t) => (i === 6 ? t.replace('1.479', num(goalOf())) : t), s = { ...s0, q: goalTxt(s0.q), goal: goalTxt((MODE2D && s0.goal2d) || s0.goal), todo: goalTxt((MODE2D && s0.todo2d) || s0.todo) }, done = !!D.done[i], open = done || D.reveal[i];
+    const M = shell.uxMix && manBuoc(i);
+    const s0 = steps[i], goalTxt = (t) => (i === 6 ? t.replace('1.479', num(goalOf())) : t), s = { ...s0, q: goalTxt(s0.q), goal: goalTxt((MODE2D && s0.goal2d) || s0.goal), todo: goalTxt((MODE2D && s0.todo2d) || s0.todo) }, done = M ? manXong(D.rows, M, D.mix?.tl?.[M.sid]) : isDone(i), open = done || D.reveal[i];
     host.classList.add('hg-card', 'sb-card');
     put(host, ph('Bước này', `Bước ${i + 1}/${steps.length} · Câu hỏi → Làm thử → Kết luận`),
       h('div', { class: 'lk-step-head' }, h('span', { class: 'lk-num', text: String(i + 1) }), h('span', { class: 'lk-short', text: s.short })),
@@ -256,10 +280,10 @@ export function createLesson(shell) {
       i === 0 && without && h('ul', { class: 'lk-ideas' }, h('li', { class: 'is-without', text: 'Bỏ bước này thì ' + without })));
     // Đồ thị và bảng các lần chạy dùng chung một chỗ: mặc định là đồ thị, bấm để đổi sang bảng
     S.chart = null;
-    if (i > 0 && !shell.uxMix) { // khung MIX (&ux=mix): đồ thị và bảng các lần chạy nằm ở tab Đồ thị, Số liệu của bảng phải
+    if (i > 0 && !shell.uxMix) { /* khung MIX (&ux=mix): đồ thị và bảng các lần chạy nằm ở tab Đồ thị, Số liệu của bảng phải */
       const tab = S.tab || 'chart', table = runsTable(i);
       const seg = h('div', { class: 'sb-seg', role: 'group', 'aria-label': 'Cách xem kết quả' }, [['chart', 'Đồ thị'], ['table', 'Bảng các lần chạy']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(tab === k), onclick: () => { S.tab = k; shell.refresh(); } }, t)));
-      if (tab === 'chart') { S.chart = createChart(() => ({ c: cfgOf(B()), rows: D.rows, rate: i >= 3 || (i === 2 && !!D.done[2]) })); put(host, seg, S.chart.el); }
+      if (tab === 'chart') { S.chart = createChart(() => ({ c: cfgOf(B()), rows: D.rows, rate: i >= 3 || (i === 2 && isDone(2)) })); put(host, seg, S.chart.el); }
       else put(host, seg, table || h('p', { class: 'sb-note', text: 'Chưa có lần chạy nào ở bước này.' }));
     }
     put(host,
@@ -271,24 +295,31 @@ export function createLesson(shell) {
     requestAnimationFrame(syncInsets);
   }
 
-  // Vào một bước: lần đầu thì đặt sẵn cấu hình mở đầu của bước (theo kịch bản STEMLabs), rồi dựng lại các công tắc đã lưu
+  function syncEvidence() {
+    if (S.step === 4) [B().data.ranFe, B().data.noCat] = luotXong(D.rows, tienHanh[2]);
+    if (S.step === 5) B().data.ranTach = !!banGhi(D.rows, tienHanh[3], 0);
+  }
+
   function setBench(i) {
-    if (!D.entered[i]) { D.entered[i] = true;
-      if (i === 1) { Object.assign(D.cfg, { T: 200, p: 200, r: 3 }); Object.assign(D.tog, { valve: false, cut: false, cat: true, sep: false, loop: false }); }
-      if (i === 2) { Object.assign(D.cfg, { p: 200, r: 3 }); D.tog.valve = true; }
-      if (i === 3) { Object.assign(D.cfg, { T: 450, p: 100, r: 3 }); D.tog.valve = true; }
-      if (i === 4) { Object.assign(D.cfg, { T: 450, p: 200, r: 3 }); Object.assign(D.tog, { valve: true, cat: true, cut: false }); }
-      if (i === 5) { Object.assign(D.cfg, { T: 450, p: 200, r: 3, rec: 90 }); Object.assign(D.tog, { valve: true, cat: true, sep: false, loop: false }); }
-      if (i === 6) { Object.assign(D.tog, { valve: true, cat: true }); }
-      shell.save();
-    }
-    Object.assign(D.cfg, LOCK[i] || {});
-    S.replaying = true;
-    lab.setup(BID, { step: i, cfg: D.cfg, slide: SLIDE[i], target: goalOf(), lastRow: lastRow(), mixView: !!shell.uxMix }); if (dials3d) dials3d.sync(SLIDE[i]);
-    const t = D.tog; lab.preset(BID, [t.valve && ['valve'], t.cut && ['cut'], !t.cat && ['cat'], t.sep && ['sep'], t.loop && ['loop']].filter(Boolean));
+    const M = manBuoc(i);
+    if (M) {
+      const c = caiDatBuoc(D.rows, M, i);
+      // Khi van đóng, giữ mức 90 % đã đặt trên vành van; mức hồi thực vẫn bằng 0.
+      Object.assign(D.cfg, { T: c.T, p: c.p, r: c.r, rec: c.loop ? c.rec : REF.rec });
+      Object.assign(D.tog, { cat: c.cat, sep: c.sep, loop: c.loop, cut: false, valve: i !== 1 || !!rowsOf(1).length });
+    } else if (i === 6 && !D.entered[i]) Object.assign(D.tog, { valve: true, cat: true });
+    D.entered[i] = true;
+    S.recSauMo = null; S.replaying = true;
+    lab.setup(BID, { step: i, manHienTai: activeMan, cfg: D.cfg, slide: SLIDE[i], target: goalOf(), mixView: !!shell.uxMix });
+    if (dials3d) dials3d.sync(SLIDE[i]);
+    const t = D.tog;
+    if (i === 5) lab.enable(BID, 'sep', true);
+    lab.preset(BID, [t.valve && ['valve'], t.cut && ['cut'], !t.cat && ['cat'], t.sep && ['sep'], t.loop && ['loop']].filter(Boolean));
+    if (i === 5) lab.enable(BID, 'sep', false);
     S.seenN = 0; S.replaying = false;
-    if (i === 4) { B().data.noCat = rowsOf(4).some((r) => !r.cat); B().data.ranFe = rowsOf(4).some((r) => r.cat); }
-    if (i === 5) B().data.ranTach = rowsOf(5).some((r) => r.sep && !r.rec);
+    B().opts.lastRow = lastRow();
+    syncEvidence();
+    shell.save();
     const b = B(); if (b.d.chem) b.d.chem.show(b);
     sync3D();
   }
@@ -305,20 +336,24 @@ export function createLesson(shell) {
       if (i === 1 && !rowsOf(1).length) toast(SAFETY, 7);
     },
     renderCard, renderPanel,
-    isDone(i) { return !!D.done[i]; },
+    isDone,
     // Móc cho khung MIX (src/shell/mix.js): bàn đang dùng, đặt lại một bước, bảng mọi lượt đã chạy, đồ thị
     mix: {
-      bid: BID, reset: (i) => resetStep(i),
+      bid: BID, bindScene: read => { S.manHienTai = read; }, reset: (i) => resetStep(i),
       // biến của thí nghiệm: đọc, đặt (cùng đường với núm trên máy), khoảng cho phép, các lượt đã chạy, lượt đang hiện
       // biến của thí nghiệm: đọc, đặt (số: cùng đường với núm trên máy; công tắc: đúng việc tay làm trên sa bàn), khoảng, các lượt đã chạy, lượt đang hiện,
       // cài đặt đang đặt, lượt nào trùng cài đặt đang đặt, lượt nào khớp cài đặt khai của một lượt của bài
-      knob: { get: (k) => (k in RANGE ? D.cfg[k] : curSet()[k]), set: (k, v) => (k in RANGE ? setKnob(k, v) : (curSet()[k] !== v && lab.act(BID, k), true)), range: (k) => RANGE[k], rows: () => D.rows, view: () => lastRow(),
-        cur: () => curSet(), same: (x) => sameRow(x), fits },
+      knob: { get: (k) => (k in RANGE ? D.cfg[k] : curSet()[k]), set: (k, v) => {
+        if (k === 'rec' && !B().data.loop && B().seq.busy()) { S.recSauMo = v; return; }
+        if (k in RANGE) setKnob(k, v);
+        else if (curSet()[k] !== v) lab.act(BID, k);
+      }, range: (k) => RANGE[k], rows: () => D.rows, view: () => lastRow(),
+        cur: () => curSet(), same: (x) => sameRow(x) },
       // Tab Số liệu và ô so trên sân khấu (mix.js dựng bảng): tên và cách ghi từng cột; dòng nào đạt mục tiêu của ca
       cols: {
         T: ['Nhiệt độ', (r) => `${r.T} °C`], p: ['Áp suất', (r) => `${r.p} bar`], cat: ['Xúc tác', (r) => (r.cat ? 'có Fe' : 'không Fe')],
-        rec: ['Tách · tuần hoàn', (r) => (!r.sep ? 'không tách' : r.rec ? `tách + quay lại ${r.rec} %` : 'chỉ tách')],
-        eq: ['NH₃ tối đa', (r) => pct(r.eq)], out: [`NH₃ sau ${RUN_S} s`, (r) => pct(r.out, r.out < 0.02 ? 1 : 0)], use: ['Khí đã dùng', (r) => pct(r.use)],
+        rec: ['Tách · tuần hoàn', (r) => (!r.sep ? 'không tách' : r.rec ? `tách · hồi ${r.rec} %` : r.loop ? 'tách · van mở 0 %' : 'tách · van đóng')],
+        eq: ['NH₃ tối đa', (r) => pct(r.eq)], out: [`NH₃ sau ${RUN_S} s`, (r) => pctSo(r.out)], use: ['Khí đã dùng', (r) => pct(r.use)],
         tpd: ['Tấn/ngày', (r) => num(r.tpd)], cost: ['Chi phí (mốc 100)', (r) => String(r.cost)],
       },
       hit: (r, sc) => sc.steps.includes(6) && r.tpd >= goalOf(),

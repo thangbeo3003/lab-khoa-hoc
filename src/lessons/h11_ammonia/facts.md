@@ -1,8 +1,8 @@
 # Bài "Ammonia. Muối ammonium" (Hoá 11, Chương 2, Bài 5) · mã CHEM11-04 · DỮ KIỆN và NGUỒN cho mode 3D (sa bàn Haber)
 
-Lead tk1 (phiên fork) soạn 27/11/2026, cập nhật 27/11/2026 10:22. Bài THỬ đầu tiên của sân khấu sa bàn (`DEFINE_SA_BAN.md`). CHƯA có giáo viên duyệt. CHƯA mở sách giấy.
+Lead tk1 soạn 27/11/2026. Ngày 30/11 đã đối chiếu SGK điện tử gốc của NXB GDVN và chương trình môn Hoá học. Bài đang chờ giáo viên duyệt.
 
-## 1. Đặc tả lấy từ tài liệu STEMLabs (chủ 27/11: "data thì bên gitlap tài liệu bên steam cấp")
+## 1. Đặc tả lấy từ tài liệu STEMLabs (loại nguồn `stemlabs`) (chủ 27/11: "data thì bên gitlap tài liệu bên steam cấp")
 Bản chỉ xem: `/Volumes/KINGSTON/DINO_render/lab_khoa_hoc/gitlab_stemlabs_xem/xem_dev/`.
 | Mục | Tài liệu | Bài đã theo thế nào |
 |---|---|---|
@@ -16,16 +16,16 @@ Bản chỉ xem: `/Volumes/KINGSTON/DINO_render/lab_khoa_hoc/gitlab_stemlabs_xem
 ## 2. Dữ kiện hoá học và nguồn
 | # | Dữ kiện | Nguồn | Mức |
 |---|---|---|---|
-| H1 | N₂ + 3H₂ ⇌ 2NH₃, toả nhiệt (ΔrH° = −91,8 kJ) | Lời giải Hoạt động trang 35 SGK Hoá 11 Kết nối tri thức (vietjack.com/hoa-hoc-11-kn/hoat-dong-trang-35-hoa-hoc-11-1.jsp), đọc 27/11 | nguồn thứ cấp |
-| H2 | Công nghiệp: 400–450 °C, 150–200 bar, xúc tác Fe | như H1 | nguồn thứ cấp |
-| H3 | Tăng nhiệt độ: cân bằng dịch chiều nghịch; nhiệt độ quá thấp thì phản ứng chậm | như H1 | nguồn thứ cấp |
-| H4 | Giảm áp suất: cân bằng dịch chiều nghịch; áp suất cao hơn thì tốn năng lượng, thiết bị phải chịu áp | như H1 | nguồn thứ cấp |
-| H5 | Bột sắt làm phản ứng nhanh đạt cân bằng | như H1 | nguồn thứ cấp |
-| H6 | K theo nhiệt độ: 300 °C 4,34×10⁻³ · 400 °C 1,64×10⁻⁴ · 450 °C 4,51×10⁻⁵ · 500 °C 1,45×10⁻⁵ · 550 °C 5,38×10⁻⁶ · 600 °C 2,25×10⁻⁶ | Wikipedia "Haber–Bosch process", bảng K(T), đọc 27/11 | có nguồn; chưa đối chiếu sách gốc |
-| H7 | Mỗi lượt qua tháp khoảng 15 % chuyển hoá; nhờ tuần hoàn, tổng chuyển hoá khoảng 97–98 % | STEMLabs (dẫn Wikipedia) ghi 97 %; LibreTexts "The Haber Process" ghi 98 %, đọc 27/11 | có nguồn |
-| H8 | Đạm Phú Mỹ: 540.000 t NH₃/năm → 1.479 t/ngày | STEMLabs, dẫn dpm.vn; đáp số đã kiểm của STEMLabs | theo STEMLabs, Lead chưa tự mở dpm.vn |
+| H1 | N₂(g) + 3H₂(g) ⇌ 2NH₃(g), toả nhiệt (ΔᵣH° = −91,8 kJ cho phản ứng như đã viết) | [Hoá học 11, Kết nối tri thức, NXB GDVN, ấn bản 2026, Bài 5, mục I.5, tr.35](https://taphuan.nxbgd.vn/storage/upload/taphuan/2026/0410/4701111834-page-36-1775810790473.png), đọc 30/11 | `sach` · SGK gốc |
+| H2 | Điều kiện công nghiệp thường dùng: 400–450 °C, 150–200 bar, xúc tác Fe | SGK tr.35, như H1 | `sach` · SGK gốc |
+| H3 | Tăng nhiệt độ làm cân bằng dịch về phía chất đầu, đồng thời làm tăng tốc độ phản ứng | Suy ra từ dấu ΔᵣH° và câu nghiên cứu 1 ở SGK tr.35 | `sach` · Lập luận cần đạt |
+| H4 | Giảm áp suất làm cân bằng dịch về phía nhiều mol khí hơn. Nén thêm có chi phí và yêu cầu thiết bị cao hơn | Câu nghiên cứu 2 ở SGK tr.35. Chỉ số chi phí cụ thể do Lab đặt | `sach` · Lập luận cần đạt |
+| H5 | Xúc tác Fe giúp hệ đạt cân bằng nhanh hơn, giữ nguyên thành phần cân bằng ở cùng nhiệt độ và áp suất | Câu nghiên cứu 3 ở SGK tr.35 và kiến thức cân bằng | `sach` · Lập luận cần đạt |
+| H6 | K theo nhiệt độ: 300 °C 4,34×10⁻³ · 400 °C 1,64×10⁻⁴ · 450 °C 4,51×10⁻⁵ · 500 °C 1,45×10⁻⁵ · 550 °C 5,38×10⁻⁶ · 600 °C 2,25×10⁻⁶ | Wikipedia "Haber–Bosch process", bảng K(T), đọc 27/11 | `khoa_hoc` · có nguồn; chưa đối chiếu sách gốc |
+| H7 | Mỗi lượt qua tháp khoảng 15 % chuyển hoá; nhờ tuần hoàn, tổng chuyển hoá khoảng 97–98 % | STEMLabs (dẫn Wikipedia) ghi 97 %; LibreTexts "The Haber Process" ghi 98 %, đọc 27/11 | `khoa_hoc` · có nguồn |
+| H8 | Đạm Phú Mỹ: 540.000 t NH₃/năm → 1.479 t/ngày | STEMLabs, dẫn dpm.vn; đáp số đã kiểm của STEMLabs | `stemlabs` · theo STEMLabs, Lead chưa tự mở dpm.vn |
 
-## 3. Số do bài TỰ TÍNH (`mo_hinh.js`, kiểm bằng `model_haber.test.mjs`)
+## 3. Số do bài TỰ TÍNH (loại nguồn: % NH₃ lúc cân bằng `khoa_hoc` qua H6; tốc độ, NH₃ sau 60 giây, chi phí, sản lượng `bai_tu_dat`, ghi "số minh hoạ chiều hướng") (`mo_hinh.js`, kiểm bằng `model_haber.test.mjs`)
 - **Có gốc từ nguồn:** % NH₃ lúc cân bằng tính từ K (H6), ln K đi thẳng theo 1/T giữa các mốc, kéo dài ra ngoài bảng cho 200 °C và 700 °C; coi khí là lí tưởng. Ở áp suất cao số thật lệch vài phần trăm. Ví dụ: 400 °C, 200 bar khoảng 35 %; 450 °C, 200 bar khoảng 25 %; 200 °C, 200 bar khoảng 86 %.
 - **MÔ HÌNH NỘI BỘ, chỉ để thấy chiều hướng** (STEMLabs cũng ghi phần này là "mô hình nội bộ, chỉ trình bày định tính"):
   - Tốc độ: phần đường tới cân bằng đi được sau 60 giây, dạng Arrhenius, mốc 450 °C có xúc tác đạt khoảng 90 %; không xúc tác chậm hơn hai nghìn lần. Các hằng số do Lead đặt.
@@ -33,9 +33,15 @@ Bản chỉ xem: `/Volumes/KINGSTON/DINO_render/lab_khoa_hoc/gitlab_stemlabs_xem
   - Chi phí năng lượng: chỉ số tương đối, 100 = cấu hình tham chiếu; trọng số nén 0,55, gia nhiệt 0,35, tuần hoàn 0,10 do Lead đặt.
 - Hệ quả đã thấy khi thử: mô hình cho phép đạt mục tiêu rẻ hơn ở 400 °C, 250 bar, tức ngoài vùng 150–200 bar của sách. Bài đã ghi rõ điều này ở kết luận bước 7. Cần giáo viên xem có chấp nhận không.
 
-## 4. Chưa có nguồn hoặc chưa làm
+## 4. Yêu cầu cần đạt và phạm vi kiểm
+
+[Chương trình GDPT môn Hoá học, Thông tư 32/2018/TT-BGDĐT, lớp 11, tr.22](https://cdn-i.vtcnews.vn/files/attach/2018/12/27/13-ct_hoa-hoc-2321.pdf#page=22) yêu cầu vận dụng cân bằng hoá học, tốc độ và enthalpy vào phản ứng Haber. Mã số CHEM11-04 phục vụ yêu cầu này ở mục I.5. Các yêu cầu về cấu tạo NH₃, tính chất, ứng dụng và nhận biết NH₄⁺ có phạm vi riêng trong Bài 5.
+
+- B1, B2 và B3 lần lượt khớp ba câu nghiên cứu trang 35. B1 đã mô tả phản ứng toả nhiệt, còn thiếu một yêu cầu chấm dựa vào dấu và giá trị ΔᵣH°. B2 và B3 cũng cần câu trả lời của học sinh để chứng minh khả năng giải thích sau khi có số liệu.
+- B4 và nhiệm vụ Đạm Phú Mỹ mở rộng từ STEMLabs. Các giá trị dùng để thử, sản lượng, năng lượng và cửa sổ chấm của bài Thực tế có vai trò riêng với khoảng điều kiện SGK.
+
+### Nguồn hoặc bằng chứng còn thiếu
 - Bảng % NH₃ đo thật theo nhiệt độ và áp suất (đã tìm 27/11, chưa thấy trang đọc được).
-- Yêu cầu cần đạt của chương trình cho bài này (STEMLabs cũng ghi "chưa trích được").
 - Nhiệt độ từng tầng xúc tác, khí lạnh chen giữa các tầng, chất làm hỏng xúc tác.
 - Biểu đồ K(T) riêng (mới ghi số K dưới đồ thị % NH₃ theo nhiệt độ).
 - Chiều ngược trên bề mặt (NH₃ tách lại thành N₂ và H₂): kính soi chưa vẽ, mới ghi bằng lời.
@@ -64,9 +70,11 @@ STEMLabs chỉ ghi một câu: "Lớp vi mô: phân tử N₂ và H₂ hấp ph�
 | T1 | Công suất 800.000 tấn urê/năm, 540.000 tấn NH₃/năm; nhà máy ở Khu công nghiệp Phú Mỹ 1, Bà Rịa – Vũng Tàu; vận hành năm 2004; công nghệ NH₃ của Haldor Topsoe | dpm.vn, Báo cáo thường niên 2024, mục Giới thiệu Tổng công ty | có nguồn (nguồn chính thức của doanh nghiệp) |
 | T2 | Năm 2010 nâng urê từ 740.000 lên 800.000 tấn/năm; năm 2018 mở rộng phân xưởng NH₃ thêm 90.000 tấn/năm (tăng 20 %) | dpm.vn, Lịch sử phát triển | Trang này không ghi tổng NH₃; báo cáo 2024 vẫn ghi 540.000. Bài dùng 540.000 theo báo cáo 2024 và theo STEMLabs. Cần hỏi lại nếu muốn dùng số sau mở rộng |
 | T3 | Mỗi lượt qua tháp khoảng 15 %; cuối cùng chuyển hoá khoảng 97 % (một chú thích trên cùng trang ghi khoảng 98 %); áp suất 150–250 bar | Wikipedia "Haber process" | có nguồn |
-| T4 | 400–450 °C, 150–200 bar, xúc tác Fe | như H1, H2 (SGK qua VietJack) | nguồn thứ cấp |
+| T4 | 400–450 °C, 150–200 bar, xúc tác Fe | SGK gốc tr.35, như H2 | Khoảng SGK. Cửa sổ chấm 400–500 °C của nhiệm vụ mô phỏng được khai riêng. |
 
 Đáp số câu tính (tự tính lại 27/11, khớp đáp số đã kiểm của STEMLabs): NH₃ cho 800.000 t urea = 800.000 × 34,06 ÷ 60,06 ≈ 453.680 (STEMLabs làm tròn 453.700) · dư ≈ 86.300 · H₂ ≈ 95.900 · N₂ ≈ 444.100 · 1 ÷ 0,15 ≈ 6,7 lượt · 540.000 ÷ 365 ≈ 1.479 t/ngày. Ô đáp số nhận sai lệch ± 1.500 tấn.
 
 Điều kiện hoàn thành phần ca trực (theo STEMLabs): lần 3 đạt ít nhất 1.479 t/ngày bằng cấu hình 400–500 °C, có tách NH₃ và tuần hoàn, và chọn đúng lời giải thích về sự đánh đổi cân bằng và tốc độ. Sản lượng, chi phí là mô hình nội bộ (mục 3).
 
+## Nhãn loại nguồn (30/11, theo DEFINE_UX_BAI_HOC 6c.1)
+Cột cuối bảng mục 2 mở đầu bằng nhãn `sach` / `khoa_hoc` / `stemlabs` / `bai_tu_dat`. H3–H5 xếp `sach` vì là câu nghiên cứu của SGK tr.35 (lập luận cần đạt). Câu giải thích "Không có Fe, NH₃ sau 60 giây chưa tới 0,1 %" (luot_bai.js, câu f1) là số của mô hình nội bộ (`bai_tu_dat`, mục 3), mức 0,028 % ở 450 °C, 200 bar.

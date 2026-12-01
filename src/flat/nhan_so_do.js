@@ -1,0 +1,87 @@
+// LUẬT CHỮ TRÊN SÂN KHẤU 2D TỰ VẼ (sa bàn, lò ống…) · chủ 30/11: "rule cần k đc để text ăn vào asset thế này- với chung 1 dạng hiển thị text thế này thôi"
+//   1. Mọi chữ trên cảnh là MỘT kiểu chip: nền trắng, viền mảnh, bo tròn, IBM Plex 600 cỡ 13, chữ mực. Không chữ trần, không chip nền màu, không chữ in trong mặt đồng hồ hay trên tủ.
+//      Trạng thái (đang chọn, đạt, đang chạy) chỉ đổi màu VIỀN chip.
+//   2. Chip không đè đồ vật: ảnh kho (soát theo viền dáng `prof` của ảnh, không theo khung chữ nhật) và vùng mã vẽ khai bằng vung().
+//   3. Chip không chạm chip khác, không ra ngoài cảnh.
+// Cách làm: chip() chỉ GHI chỗ muốn đặt; cuối lượt vẽ ghi() xếp mọi chip một lượt (lúc đó đã biết hết đồ vật): thử chỗ muốn đặt, rồi dời dần theo hướng `huong`
+// (-1 lên, 1 xuống), sang hai bên, phía ngược lại; chip dời xa điểm neo thì có nét gióng mảnh chỉ về điểm đó. Chip vẽ sau cùng nên luôn nằm trên.
+// Khung hẹp: chữ không nhỏ hơn 11 px thật nên chip to ra so với cảnh; xếp lại mỗi khung nên vẫn không đè.
+// Phép thử: console gõ __kiemChu() → lỗi theo cảnh (rỗng = đạt). Bộ kiểm chạy lúc gọi, không tốn gì khi vẽ.
+// Dùng: const N = boNhan({ S, ctx: () => c, FONT, META, VW, VH }); đầu lượt N.batDau(); ảnh kho N.anh(key, x, y, k, L, T, w, h); vùng mã vẽ N.vung(ten, x, y, w, h);
+//       chữ N.chip(s, x, y, { line, huong, co: false }); cuối lượt N.ghi('ten_canh'). co:false = chip đặt đúng chỗ, không dời (chip trong ô đã tự xếp).
+
+export const NHAN = { size: 13, weight: 600, ink: '#14223a', bg: 'rgba(255,255,255,0.94)', line: '#c9d1d7' };
+const TOL = 1.5; /* chạm dưới 1,5 đơn vị coi như không chạm */
+
+export function boNhan({ S, ctx, FONT, META, VW = 1000, VH = 600, bien = null }) {
+  /* bien(): vùng chip được dùng [x0, y0, x1, y1] theo đơn vị cảnh; mặc định cả cảnh. Cảnh tự vẽ truyền bề ngang cả sân khấu: khung hẹp còn chỗ hai bên cảnh */
+  const vungDung = () => (bien ? bien() : [0, 0, VW, VH]);
+  let vat = [], cho = [], nhan = [], an = [], lop = 0, day = 0; /* day: lớp thấp nhất còn thấy (phuLen() đặt khi cảnh vẽ lớp phủ che các lớp dưới) */ /* lop: số lần đã vẽ chip (xa); vật khai sau đó là lớp phủ lên trên chip, không tính chip đè nó */
+  const co = () => Math.max(NHAN.size, (11 * (S.dpr || 1)) / (S.k || 1));
+  function chipDo(s) { const c = ctx(), sz = co(); c.font = `${NHAN.weight} ${sz}px ${FONT}`; return { w: c.measureText(s).width + sz * 0.9, h: sz * 1.55 }; }
+  function chip(s, x, y, { line = NHAN.line, huong = -1, dich = true, moc = null, phu = false } = {}) { const d = chipDo(s); cho.push({ s, x, y, line, huong, dich, moc, phu, ...d }); return d; } /* phu: chip phụ (số đã có ở bảng Số liệu, thanh chạy): không có chỗ gần thì ẩn */ /* moc: điểm nét gióng chỉ tới (mặc định là chỗ muốn đặt) */
+  const anh = (key, x, y, k, L, T, w, h) => { const m = META[key]; vat.push({ ten: key, x, y, w, h, k, L: L || 0, T: T || 0, prof: m && m.prof, lop }); };
+  /* khung: true = ô chứa (ví dụ ô mặt cắt): chip đứng yên bên trong không tính là đè, chip dời được thì không được đặt lên */
+  const vung = (ten, x, y, w, h, { khung = false } = {}) => vat.push({ ten, x, y, w, h, khung, lop });
+  const batDau = () => { vat = []; cho = []; nhan = []; an = []; lop = 0; day = 0; };
+  const phuLen = () => { day = lop; }; /* gọi ngay sau khi vẽ lớp phủ đục: chip vẽ sau không cần tránh vật ở các lớp đã bị che */
+  const nho = new Map(); /* chỗ đã xếp ở khung trước: còn trống thì giữ, chip không nhảy qua lại */
+  function xep(q) {
+    const r0 = { s: q.s, x: q.x - q.w / 2, y: q.y - q.h / 2, w: q.w, h: q.h, yen: !q.dich };
+    if (!q.dich) return r0;
+    const [bx0, by0, bx1, by1] = vungDung(), thay = (v) => (v.lop || 0) >= day, ok = (r) => r.x >= bx0 + 2 && r.x + r.w <= bx1 - 2 && r.y >= by0 + 2 && r.y + r.h <= by1 - 2 && !vat.some((v) => thay(v) && de(r, v)) && !nhan.some((m) => (m.lop || 0) >= day && giao(r, m));
+    const id = `${q.s}|${Math.round(q.x)}|${Math.round(q.y)}|${Math.round(q.h)}`, cu = nho.get(id);
+    if (ok(r0)) return r0; /* chỗ muốn đặt trống thì luôn về đó */
+    if (cu && ok(cu)) return cu;
+    if (nho.size > 300) nho.clear();
+    /* tìm chỗ trống GẦN điểm muốn đặt nhất: lưới bước 1/3 bề rộng chip × một bậc chip; đi ngược hướng khai thì tính xa hơn 1,6 lần */
+    const sx = q.w / 3, sy = q.h + 3, thu = [];
+    /* chỉ tìm trong vùng gần: ngang tới 1,5 bề rộng chip, dọc tới 3 bậc; xa hơn thì người xem không còn biết chip nói về món nào */
+    for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { if (!i && !j) continue; const dx = (i * sx * 1.5) / 1.33, dy = j * sy; thu.push([Math.hypot(dx, dy * (Math.sign(dy) === q.huong ? 1 : 1.6)), dx, dy]); }
+    thu.sort((a, b) => a[0] - b[0]);
+    for (const [, dx, dy] of thu) { const r = { ...r0, x: r0.x + dx, y: r0.y + dy }; if (ok(r)) { nho.set(id, r); return r; } }
+    if (q.phu) return null; /* chip phụ hết chỗ gần: ẩn (khung hẹp) */
+    /* chip chính hết chỗ gần: mở rộng vùng tìm (có nét gióng chỉ về món) */
+    const xa2 = []; for (let i = -12; i <= 12; i++) for (let j = -10; j <= 10; j++) { if (Math.abs(i) <= 4 && Math.abs(j) <= 3) continue; const dx = i * sx, dy = j * sy; xa2.push([Math.hypot(dx, dy * (Math.sign(dy) === q.huong ? 1 : 1.6)), dx, dy]); }
+    xa2.sort((a, b) => a[0] - b[0]);
+    for (const [, dx, dy] of xa2) { const r = { ...r0, x: r0.x + dx, y: r0.y + dy }; if (ok(r)) { nho.set(id, r); return r; } }
+    return r0; /* chip chính hết chỗ: giữ chỗ muốn đặt, bộ kiểm sẽ báo để sửa bố cục */
+  }
+  function ve(r, q) {
+    const c = ctx(), sz = co(), cx = r.x + r.w / 2, cy = r.y + r.h / 2, [mx, my] = q.moc || [q.x, q.y];
+    if (q.moc || Math.hypot(cx - q.x, cy - q.y) > q.h * 1.2) { /* nét gióng: từ mép chip gần nhất về điểm neo */
+      const ex = Math.max(r.x, Math.min(mx, r.x + r.w)), ey = Math.max(r.y, Math.min(my, r.y + r.h));
+      c.save(); c.strokeStyle = 'rgba(70,78,92,0.85)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(ex, ey); c.lineTo(mx, my); c.stroke(); c.beginPath(); c.arc(mx, my, 2, 0, 6.2832); c.fillStyle = 'rgba(93,102,117,0.85)'; c.fill(); c.restore(); }
+    c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, r.h / 2); c.fillStyle = NHAN.bg; c.fill(); c.strokeStyle = q.line; c.lineWidth = q.line === NHAN.line ? 1 : 1.6; c.stroke();
+    c.font = `${NHAN.weight} ${sz}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = NHAN.ink; c.fillText(q.s, cx, cy + 0.5);
+  }
+  /* xa(): xếp và vẽ các chip đã ghi tới lúc này (cảnh có lớp phủ lên trên, như kính soi phóng to, thì vẽ chip của cảnh TRƯỚC lớp phủ); chỗ đã xếp vẫn tính cho chip sau */
+  function xa() {
+    const dot = cho; cho = []; const lopNay = lop; lop += 1;
+    dot.filter((q) => !q.dich).forEach((q) => { q.r = { ...xep(q), lop: lopNay, day }; nhan.push(q.r); }); /* chip đứng yên giữ chỗ trước */
+    dot.forEach((q) => { if (q.dich) { q.r = xep(q); if (!q.r) { an.push(q.s); return; } q.r = { ...q.r, lop: lopNay, day }; nhan.push(q.r); } ve(q.r, q); });
+  }
+  function ghi(ten) {
+    xa();
+    const g = (window.__kiemChuCanh = window.__kiemChuCanh || {}); g[ten] = { vat: vat.slice(), nhan: nhan.slice(), bien: vungDung(), an: an.slice() };
+    if (!window.__kiemChu) window.__kiemChu = () => Object.fromEntries(Object.entries(window.__kiemChuCanh).map(([t, v]) => [t, kiem(v)]));
+    if (!window.__chuAn) window.__chuAn = () => Object.fromEntries(Object.entries(window.__kiemChuCanh).map(([t, v]) => [t, v.an])); /* chip phụ đang ẩn vì chật */
+  }
+  return { chip, chipDo, anh, vung, batDau, xa, phuLen, ghi };
+}
+
+function giao(a, b) { const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w), y0 = Math.max(a.y, b.y), y1 = Math.min(a.y + a.h, b.y + b.h); return x1 - x0 > TOL && y1 - y0 > TOL ? [x0, x1, y0, y1] : null; }
+function de(n, v) {
+  const g = giao(n, v); if (!g) return false; if (!v.prof) return true;
+  const [x0, x1, y0, y1] = g;
+  return v.prof.some(([py, a, b]) => { const yy = v.y + (py - v.T) * v.k; if (yy < y0 - 2 || yy > y1 + 2) return false; const xa = v.x + (a - v.L) * v.k, xb = v.x + (b - v.L) * v.k; return Math.min(xb, x1) - Math.max(xa, x0) > TOL; });
+}
+function kiem({ vat, nhan, bien: [bx0, by0, bx1, by1] }) {
+  const loi = [];
+  nhan.forEach((n, i) => {
+    vat.forEach((v) => { if (!(v.khung && n.yen) && !((v.lop || 0) > (n.lop || 0)) && !((v.lop || 0) < (n.day || 0)) && de(n, v)) loi.push(`"${n.s}" đè ${v.ten}`); }); /* vật của lớp phủ vẽ sau chip thì che chip, không phải chip đè vật */
+    nhan.slice(i + 1).forEach((m) => { if ((m.lop || 0) >= (n.day || 0) && (n.lop || 0) >= (m.day || 0) && giao(n, m)) loi.push(`"${n.s}" chạm "${m.s}"`); });
+    if (n.x < bx0 || n.y < by0 || n.x + n.w > bx1 || n.y + n.h > by1) loi.push(`"${n.s}" ra ngoài cảnh`);
+  });
+  return loi;
+}

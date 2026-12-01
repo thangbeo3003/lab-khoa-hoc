@@ -11,11 +11,11 @@ import { khoiTuAnh, coKhoi } from '../../kit/khoi_tu_anh.js';
 import { vatLieu, CHUC_NANG } from '../../kit/chat_lieu.js';
 import { veMatDat, raiBoiCanh, phongXa } from '../../kit/boi_canh.js';
 
-export const PL = 0.3; // chiều cao đế trưng bày; mọi khu đứng trên mặt đế
+export const PL = 0.3; /* chiều cao đế trưng bày; mọi khu đứng trên mặt đế */
 export const AT = { base: [0, 0, 0], feed: [-3.45, PL, 0.05], comp: [-1.9, PL, 0.55], tower: [0, PL, -0.05], catbox: [-0.95, PL, 1.15], cool: [1.7, PL, 0.55], sep: [3.25, PL, 0.05], loop: [1.0, PL, -1.2], panel: [2.55, PL, 1.3], pipes: [0, PL, 0], lens: [1.45, PL + 3.0, 1.45] };
-export const LENS = { R: 0.95, H: 3.0, bed: [0.12, 0.22 + 2.34 + 0.2, 0.14] }; // kính soi hạt: bán kính quả cầu · tâm cao hơn mặt đế (cao hơn các thẻ tên của khu làm lạnh, tuần hoàn để không bị chữ đè) · điểm trên tầng xúc tác trên cùng (toạ độ của tháp) mà kính đang soi
+export const LENS = { R: 0.95, H: 3.0, bed: [0.12, 0.22 + 2.34 + 0.2, 0.14] }; /* kính soi hạt: bán kính quả cầu · tâm cao hơn mặt đế (cao hơn các thẻ tên của khu làm lạnh, tuần hoàn để không bị chữ đè) · điểm trên tầng xúc tác trên cùng (toạ độ của tháp) mà kính đang soi */
 const FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
-const COL = { N: '#3d6fe0', H: '#f4f6f9', A: '#19b89a' }; // N₂ xanh dương, H₂ trắng (cùng bảng màu nguyên tử của Lab), NH₃ xanh ngọc
+const COL = { N: '#3d6fe0', H: '#f4f6f9', A: '#19b89a' }; /* N₂ xanh dương, H₂ trắng (cùng bảng màu nguyên tử của Lab), NH₃ xanh ngọc */
 export const LEGEND = [['N₂', COL.N], ['H₂', COL.H], ['NH₃', COL.A]];
 
 const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...o });
@@ -34,7 +34,7 @@ const FONT_READY = typeof document !== 'undefined' && document.fonts ? Promise.a
 function textTexture(w, h, draw) { const t = canvasTexture(w, h, draw); if (FONT_READY) FONT_READY.then(() => { const c = t.image.getContext('2d'); c.clearRect(0, 0, w, h); draw(c, w, h); t.needsUpdate = true; }); return t; }
 // Huy hiệu số của khu: chấm tròn màu khu, số trắng (thay ký tự ①②, vốn vẽ bằng phông khác)
 function badge(c, x, y, r, no, color) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); c.fillStyle = '#ffffff'; c.font = `600 ${r * 1.15}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(no, x, y + r * 0.06); }
-const safe = (dt) => (dt > 0 && dt < 1 ? dt : 0); // bộ máy có lúc gọi update không kèm dt (dựng lại bàn): coi như không trôi thời gian
+const safe = (dt) => (dt > 0 && dt < 1 ? dt : 0); /* bộ máy có lúc gọi update không kèm dt (dựng lại bàn): coi như không trôi thời gian */
 function plate(text, w, h, { bg = '#1c2a33', fg = '#f4f7f8', size = 0.56, sub = '' } = {}) {
   const tex = textTexture(Math.round(512 * (w / h)), 512, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * size}px ${FONT}`; c.fillText(text, W / 2, sub ? H * 0.42 : H / 2, W * 0.94); if (sub) { c.font = `500 ${H * 0.22}px ${FONT}`; c.fillText(sub, W / 2, H * 0.8, W * 0.94); } });
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
@@ -60,7 +60,7 @@ function thang(parent, x, z, y0, y1) {
   for (let y = y0 + 0.05; y < y1; y += 0.06) { const rung = add(parent, cyl(0.005, 0.08, 4), SAFE, x, y, z); rung.rotation.z = Math.PI / 2; }
 }
 // Tay van: vô lăng trên trục; set(k) xoay theo mức mở, đèn báo xanh khi mở
-function valveWheel(parent, x, y, z, color, size = 0.62) { // size: cỡ (0,62 = vô lăng ~1,6 m như van công nghiệp, không phóng to)
+function valveWheel(parent, x, y, z, color, size = 0.62) { /* size: cỡ (0,62 = vô lăng ~1,6 m như van công nghiệp, không phóng to) */
   const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(size); parent.add(g);
   add(g, cyl(0.022, 0.2, 10), M.steel, 0, 0.1, 0);
   const wheel = new T.Group(); wheel.position.y = 0.2; g.add(wheel);
@@ -69,7 +69,7 @@ function valveWheel(parent, x, y, z, color, size = 0.62) { // size: cỡ (0,62 =
   const lamp = add(g, new T.SphereGeometry(0.045, 14, 10), new T.MeshStandardMaterial({ color: '#7b8a90', emissive: '#000000', roughness: 0.4 }), 0.17, 0.06, 0); lamp.scale.setScalar(0.6);
   const ring = new T.Mesh(new T.TorusGeometry(0.21, 0.014, 8, 40), new T.MeshBasicMaterial({ color: '#6254f4', toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.2; ring.visible = false; g.add(ring);
   const hit = new T.Mesh(new T.SphereGeometry(0.24, 14, 10), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.y = 0.2; g.add(hit);
-  let k = 0, to = 0, turn = 1; // turn: mức mở 0..1 (vặn vô lăng để đặt phần trăm tuần hoàn)
+  let k = 0, to = 0, turn = 1; /* turn: mức mở 0..1 (vặn vô lăng để đặt phần trăm tuần hoàn) */
   return { hit, ring, setTurn(v) { turn = Math.max(0, Math.min(1, v)); }, set(open) { to = open ? 1 : 0; lamp.material.color.set(open ? '#6fb08a' : '#b86a60'); lamp.material.emissive.set(open ? '#1d6a42' : '#5a221c'); }, update(dt) { dt = safe(dt); k += (to - k) * Math.min(1, dt * 5); wheel.rotation.y += ((k * (1.2 + 4.2 * turn)) - wheel.rotation.y) * Math.min(1, dt * 10 || 1); } };
 }
 
@@ -80,9 +80,9 @@ function makeGauge({ min, max, unit, zones, r = 0.2 }) {
   const A = (v) => Math.PI * (0.8 + 1.4 * (v - min) / (max - min));
   const back = add(g, cyl(r * 1.04, 0.05, 32), M.dark, 0, 0, -0.03); back.rotation.x = Math.PI / 2;
   const face = add(g, new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.castShadow = false;
-  add(g, new T.TorusGeometry(r, r * 0.09, 8, 36), M.thep); // viền thép, không viền đồng to
+  add(g, new T.TorusGeometry(r, r * 0.09, 8, 36), M.thep); /* viền thép, không viền đồng to */
   const ring = new T.Mesh(new T.TorusGeometry(r * 1.34, r * 0.06, 8, 44), new T.MeshBasicMaterial({ color: '#6254f4', toneMapped: false })); ring.visible = false; g.add(ring);
-  const hit = new T.Mesh(new T.CircleGeometry(Math.max(r * 2.2, 0.2), 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.z = 0.014; g.add(hit); // mặt nhỏ nhưng vùng bắt đủ cho ngón tay
+  const hit = new T.Mesh(new T.CircleGeometry(Math.max(r * 2.2, 0.2), 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.z = 0.014; g.add(hit); /* mặt nhỏ nhưng vùng bắt đủ cho ngón tay */
   let cur = null;
   function draw(v) {
     const c = cv.getContext('2d'); c.fillStyle = '#fbfcfc'; c.fillRect(0, 0, 256, 256); c.lineWidth = 16; c.lineCap = 'butt';
@@ -125,7 +125,7 @@ export function makeBase({ w = 14, d = 8.4, studio = true } = {}) {
   return g;
 }
 // Bảng bối cảnh của bài Ammonia (define 10.6): khu công nghiệp ven sông, đất phẳng. [loại, x, z, tuỳ chọn]
-const CANH_AMMONIA_CU = 0; // (bản 27/11 22:55 có cây dừa: bỏ vì trông kiểu game)
+const CANH_AMMONIA_CU = 0; /* (bản 27/11 22:55 có cây dừa: bỏ vì trông kiểu game) */
 const CANH_AMMONIA = [
   // chi tiết nhỏ trong khu (sau thiết bị, không che): hộp kĩ thuật
   ['hop-kt', -4.1, -0.9], ['hop-kt', -2.3, -0.5], ['hop-kt', -0.75, -1.0], ['hop-kt', 1.25, -0.2], ['hop-kt', 2.6, -1.0], ['hop-kt', 3.85, -0.6],
@@ -144,10 +144,10 @@ export function makeFeed() {
   const g = new T.Group();
   [[-0.45, M.blue, 'N₂'], [0.45, M.white, 'H₂']].forEach(([x, mat, name]) => {
     const t = new T.Group(); t.position.set(x, 0, 0); g.add(t); const key = name === 'N₂' ? 'gas_cyl_n2' : 'gas_cyl_h2';
-    if (coKhoi(key)) { // bình khí (dáng theo ảnh LAB-014, đúng tỉ lệ, KHÔNG nong: chống kiểu đồ chơi, DEFINE_SA_BAN 10.9)
+    if (coKhoi(key)) { /* bình khí (dáng theo ảnh LAB-014, đúng tỉ lệ, KHÔNG nong: chống kiểu đồ chơi, DEFINE_SA_BAN 10.9) */
       const K = khoiTuAnh(key, 1.95, { vat: M.paint2 }); t.add(K.mesh); add(t, cyl(K.r * 1.25, 0.05, 20), M.toi, 0, 0.025, 0);
-      add(t, cyl(K.r * 0.93, 0.24, 28, K.r * 0.6), name === 'N₂' ? M.dark : M.red, 0, 1.6, 0); // chỏm bình sơn màu như ảnh 2D: N₂ đen, H₂ đỏ
-      const lab = plate(name, 0.13, 0.1, { bg: '#f4f2ec', fg: '#26323a', size: 0.66 }); lab.position.set(0, 0.95, K.r + 0.006); t.add(lab); // biển nhỏ như biển thật trên bình
+      add(t, cyl(K.r * 0.93, 0.24, 28, K.r * 0.6), name === 'N₂' ? M.dark : M.red, 0, 1.6, 0); /* chỏm bình sơn màu như ảnh 2D: N₂ đen, H₂ đỏ */
+      const lab = plate(name, 0.13, 0.1, { bg: '#f4f2ec', fg: '#26323a', size: 0.66 }); lab.position.set(0, 0.95, K.r + 0.006); t.add(lab); /* biển nhỏ như biển thật trên bình */
     } else {
       legs(t, 0.26, 0.2); const b = new T.Group(); b.position.y = 0.26; t.add(b); vessel(b, 0.34, 1.15, mat);
       const lab = plate(name, 0.42, 0.3, { bg: '#ffffff', fg: '#16324f', size: 0.7 }); lab.position.set(0, 0.92, 0.345); t.add(lab);
@@ -173,7 +173,7 @@ export function makeComp() {
   [[-0.6, 0.35], [0.6, 0.35], [-0.6, -0.35], [0.6, -0.35]].forEach(([x, z]) => add(g, cyl(0.03, 0.04, 6), BOLT, x, 0.12, z));
   // puli và dây đai nhỏ (thay bánh đà vàng phóng to): quay khi máy chạy
   const fly = new T.Group(); fly.position.set(-0.02, 0.38, 0.3); g.add(fly); const disc = add(fly, cyl(0.12, 0.04, 20), M.toi); disc.rotation.x = Math.PI / 2; add(fly, new T.BoxGeometry(0.2, 0.02, 0.05), M.steel, 0, 0, 0.022);
-  add(g, new T.BoxGeometry(0.36, 0.26, 0.04), M.sonToi, -0.02, 0.38, 0.34); // vỏ che dây đai
+  add(g, new T.BoxGeometry(0.36, 0.26, 0.04), M.sonToi, -0.02, 0.38, 0.34); /* vỏ che dây đai */
   const G = makeGauge({ min: 50, max: 350, unit: 'bar', zones: [[50, 150, '#8fb3d9'], [150, 200, '#49b675'], [200, 350, '#e0823a']], r: 0.1 }); G.g.position.set(0.3, 1.16, 0.06); g.add(G.g); add(g, cyl(0.015, 0.14, 8), M.steel, 0.3, 1.06, 0.0);
   let p = -1, run = false, spin = 0;
   g.userData = { top: 1.15, dial: { key: 'p', mode: 'abs', hit: G.hit, ring: G.ring }, set(s) { run = !!s.run; if (s.p !== p) { p = s.p; G.set(p); } }, update(dt) { dt = safe(dt); spin += dt * (run ? 4 + p / 40 : 0); fly.rotation.z = -spin; } };
@@ -183,9 +183,9 @@ export function makeComp() {
 
 // ---------- ③ Tháp tổng hợp: nửa vỏ trước mở ra như cánh cửa, bên trong ba tầng xúc tác Fe nóng sáng theo nhiệt độ ----------
 export function makeTower({ h = 3.0 } = {}) {
-  const g = new T.Group(), r = 0.32, y0 = 0.22; // bán kính 0,32 (đường kính ~5 m, cao 29 m): tháp thanh như tháp thật, không mập kiểu đồ chơi
-  const door = new T.Group(); door.position.set(-r, 0, 0); g.add(door);                    // bản lề ở mép trái
-  if (coKhoi('reactor_column')) { // tháp thật (ảnh reactor_column): hai nửa vỏ dựng theo đường viền ảnh, cao trọn 3,62; lòng vỏ sơn tối để thấy rõ ba tầng Fe khi mở
+  const g = new T.Group(), r = 0.32, y0 = 0.22; /* bán kính 0,32 (đường kính ~5 m, cao 29 m): tháp thanh như tháp thật, không mập kiểu đồ chơi */
+  const door = new T.Group(); door.position.set(-r, 0, 0); g.add(door); /* bản lề ở mép trái */
+  if (coKhoi('reactor_column')) { /* tháp thật (ảnh reactor_column): hai nửa vỏ dựng theo đường viền ảnh, cao trọn 3,62; lòng vỏ sơn tối để thấy rõ ba tầng Fe khi mở */
     const size = y0 + h + 0.4, rs = r / (khoiTuAnh('reactor_column', size).r || r) * 1.0;
     const back = khoiTuAnh('reactor_column', size, { phiStart: Math.PI / 2, phiLength: Math.PI, rScale: rs, vat: M.shell }); g.add(back.mesh);
     const front = khoiTuAnh('reactor_column', size, { phiStart: -Math.PI / 2, phiLength: Math.PI, rScale: rs, vat: M.shell }); front.mesh.position.x = r; door.add(front.mesh);
@@ -193,7 +193,7 @@ export function makeTower({ h = 3.0 } = {}) {
   } else {
     add(g, cyl(0.56, y0, 36, 0.5), M.concrete, 0, y0 / 2, 0);
     const half = (start) => new T.CylinderGeometry(r, r, h, 40, 1, true, start, Math.PI);
-    add(g, half(Math.PI / 2), M.shell, 0, y0 + h / 2, 0);                                   // nửa vỏ sau: đứng yên
+    add(g, half(Math.PI / 2), M.shell, 0, y0 + h / 2, 0); /* nửa vỏ sau: đứng yên */
     const dome = add(g, new T.SphereGeometry(r, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2), M.shell, 0, y0 + h, 0); dome.scale.y = 0.6;
     add(g, cyl(0.07, 0.3, 14), M.steel, 0, y0 + h + 0.36, 0);
     add(door, half(-Math.PI / 2), M.shell, r, y0 + h / 2, 0);
@@ -202,13 +202,13 @@ export function makeTower({ h = 3.0 } = {}) {
   const handle = add(door, new T.BoxGeometry(0.03, 0.22, 0.04), M.yellow, r * 2 + 0.01, y0 + 1.5, 0.05); void handle;
   const hot = new T.MeshStandardMaterial({ color: '#3a3f44', roughness: 0.95, emissive: '#ff5a12', emissiveIntensity: 0 });
   const beds = [0.62, 1.48, 2.34].map((y) => { add(g, cyl(r - 0.03, 0.03, 32), M.steel, 0, y0 + y - 0.27, 0); const b = add(g, cyl(r - 0.05, 0.5, 32), hot, 0, y0 + y, 0); b.castShadow = false; return b; });
-  const pellets = new T.Group(); g.add(pellets); // hạt xúc tác rải trên mặt mỗi tầng để thấy đây là lớp hạt chứ không phải khối đặc
+  const pellets = new T.Group(); g.add(pellets); /* hạt xúc tác rải trên mặt mỗi tầng để thấy đây là lớp hạt chứ không phải khối đặc */
   beds.forEach((b) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, q = (r - 0.1) * Math.sqrt((i + 0.5) / 26); const m = add(pellets, new T.SphereGeometry(0.025, 8, 6), hot, Math.cos(a) * q, b.position.y + 0.255, Math.sin(a) * q); m.castShadow = false; } });
-  add(g, cyl(0.045, h - 0.2, 12), M.steel, 0, y0 + h / 2, 0); // ống giữa
+  add(g, cyl(0.045, h - 0.2, 12), M.steel, 0, y0 + h / 2, 0); /* ống giữa */
   // hai sàn thao tác có lan can (nửa sau tháp, vì nửa trước là vỏ mở được) và một thang dọc thân: chi tiết mảnh màu vàng an toàn, đúng tỉ lệ (lan can 1,1 m)
   sanThaoTac(g, r, y0 + 1.5, Math.PI * 0.55, Math.PI * 1.5); sanThaoTac(g, r, y0 + 2.75, Math.PI * 0.55, Math.PI * 1.5); thang(g, -0.2, -r - 0.07, y0 - 0.2, y0 + 2.75);
   // Đồng hồ nhiệt của tháp: gắn trên một giá ngắn bên phải thân tháp (không gắn lên nửa vỏ mở được), quay mặt về phía người xem; kéo kim để đặt nhiệt độ
-  const TG = makeGauge({ min: 200, max: 700, unit: '°C', zones: [[200, 400, '#8fb3d9'], [400, 450, '#49b675'], [450, 700, '#e0823a']], r: 0.1 }); TG.g.position.set(r + 0.24, y0 + 2.25, 0.12); g.add(TG.g); // cao hơn trạm van tuần hoàn để hai núm không chồng nhau trên màn hình
+  const TG = makeGauge({ min: 200, max: 700, unit: '°C', zones: [[200, 400, '#8fb3d9'], [400, 450, '#49b675'], [450, 700, '#e0823a']], r: 0.1 }); TG.g.position.set(r + 0.24, y0 + 2.25, 0.12); g.add(TG.g); /* cao hơn trạm van tuần hoàn để hai núm không chồng nhau trên màn hình */
   const arm = add(g, cyl(0.014, 0.24, 8), M.steel, r + 0.12, y0 + 2.25, 0.08); arm.rotation.z = Math.PI / 2;
   let cut = 0, to = 0, heat = 0, heatTo = 0, run = false, t = 0;
   const tint = new T.Color();
@@ -222,7 +222,7 @@ export function makeTower({ h = 3.0 } = {}) {
 // ---------- Thùng hạt xúc tác Fe đặt cạnh tháp (chạm để đặt vào / rút ra) ----------
 export function makeCatBox() {
   const g = new T.Group();
-  add(g, new T.BoxGeometry(0.4, 0.2, 0.3), M.sonToi, 0, 0.1, 0); add(g, new T.BoxGeometry(0.44, 0.02, 0.34), M.toi, 0, 0.21, 0); // thùng chứa hạt xúc tác (thùng kĩ thuật, không phóng to)
+  add(g, new T.BoxGeometry(0.4, 0.2, 0.3), M.sonToi, 0, 0.1, 0); add(g, new T.BoxGeometry(0.44, 0.02, 0.34), M.toi, 0, 0.21, 0); /* thùng chứa hạt xúc tác (thùng kĩ thuật, không phóng to) */
   const hill = add(g, new T.SphereGeometry(0.17, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#3a3f44', { roughness: 0.95 }), 0, 0.22, 0); hill.scale.set(1, 0.4, 0.7);
   const lab = plate('Fe', 0.12, 0.08, { bg: '#f4f2ec', fg: '#26323a', size: 0.7 }); lab.position.set(0, 0.11, 0.152); g.add(lab);
   g.userData = { top: 0.4, setOn(inTower) { hill.visible = !inTower; } };
@@ -231,16 +231,16 @@ export function makeCatBox() {
 
 // ---------- ④ Thiết bị làm lạnh ngưng tụ: ống chùm nằm ngang, hai ống nước lạnh; bật thì phủ sương ----------
 export function makeCool() {
-  const g = new T.Group(), mat = M.paint2; // khối dự phòng khi kho chưa có ảnh bộ làm lạnh
+  const g = new T.Group(), mat = M.paint2; /* khối dự phòng khi kho chưa có ảnh bộ làm lạnh */
   [-0.36, 0.36].forEach((x) => add(g, new T.BoxGeometry(0.08, 0.34, 0.3), M.toi, x, 0.17, 0));
   let R = 0.25, Y = 0.56;
-  if (coKhoi('heat_exchanger')) { // bộ làm lạnh thật (ảnh LAB-014): ống chùm nằm ngang dài 1,5, nong 1,7 lần
-    const K = khoiTuAnh('heat_exchanger', 1.5, { rScale: 1.15, vat: M.paint2 }); // gần đúng tỉ lệ (1,15 cho vừa hai bệ đỡ) R = K.r; Y = 0.34 + R + 0.02; K.mesh.position.y = Y; g.add(K.mesh);
+  if (coKhoi('heat_exchanger')) { /* bộ làm lạnh thật (ảnh LAB-014): ống chùm nằm ngang dài 1,5, nong 1,7 lần */
+    const K = khoiTuAnh('heat_exchanger', 1.5, { rScale: 1.15, vat: M.paint2 }); /* gần đúng tỉ lệ (1,15 cho vừa hai bệ đỡ) */ R = K.r; Y = 0.34 + R + 0.02; K.mesh.position.y = Y; g.add(K.mesh);
   } else {
     const body = add(g, cyl(0.25, 1.15, 32), mat, 0, 0.56, 0); body.rotation.z = Math.PI / 2;
     [-0.6, 0.6].forEach((x) => { const c = add(g, new T.SphereGeometry(0.25, 28, 12), mat, x, 0.56, 0); c.scale.x = 0.45; });
   }
-  [-0.28, 0.28].forEach((x) => { add(g, cyl(0.022, 0.34, 8), std(CHUC_NANG.ongPhuTro, { metalness: 0.2, roughness: 0.5 }), x, Y + R + 0.15, 0); add(g, cyl(0.035, 0.02, 12), M.thep, x, Y + R + 0.01, 0); }); // hai ống nước làm lạnh (ống phụ trợ xanh ngọc)
+  [-0.28, 0.28].forEach((x) => { add(g, cyl(0.022, 0.34, 8), std(CHUC_NANG.ongPhuTro, { metalness: 0.2, roughness: 0.5 }), x, Y + R + 0.15, 0); add(g, cyl(0.035, 0.02, 12), M.thep, x, Y + R + 0.01, 0); }); /* hai ống nước làm lạnh (ống phụ trợ xanh ngọc) */
   const frost = add(g, cyl(R * 1.05, 1.0, 32), new T.MeshStandardMaterial({ color: '#eaf7ff', roughness: 0.9, transparent: true, opacity: 0, depthWrite: false }), 0, Y, 0); frost.rotation.z = Math.PI / 2;
   let k = 0, to = 0;
   g.userData = { top: 1.3, setOn(on) { to = on ? 1 : 0; }, update(dt) { dt = safe(dt); k += (to - k) * Math.min(1, dt * 1.5); frost.material.opacity = 0.62 * k; } };
@@ -250,7 +250,7 @@ export function makeCool() {
 // ---------- ⑤ Bình tách và chứa NH₃ lỏng, có ống thuỷ nhìn mực ----------
 export function makeSep() {
   const g = new T.Group(); let win = { x: 0, z: 0.4, y0: 0.42, hh: 0.76, w: 0.08 };
-  if (coKhoi('storage_tank')) { // bồn thật (ảnh LAB-014, có cửa kính): cao 1,95, nong 1,5 lần; chân rời dựng bằng mã đúng độ cao chân trong ảnh
+  if (coKhoi('storage_tank')) { /* bồn thật (ảnh LAB-014, có cửa kính): cao 1,95, nong 1,5 lần; chân rời dựng bằng mã đúng độ cao chân trong ảnh */
     const K = khoiTuAnh('storage_tank', 1.95, { rScale: 1.15, vat: M.paint }); g.add(K.mesh); legs(g, K.r * 0.72, K.y0 + 0.02, 4);
     sanThaoTac(g, K.r, K.y1 - 0.34, Math.PI * 0.55, Math.PI * 1.45); thang(g, -K.r - 0.06, -0.12, 0, K.y1 - 0.34);
     // cửa kính trên ảnh (đo 27/11): x 206–298 px, y 232–842 px; mực NH₃ lỏng dâng trong đúng khung đó, sát mặt cong của bồn
@@ -260,7 +260,7 @@ export function makeSep() {
     add(g, new T.BoxGeometry(0.12, 0.8, 0.03), M.dark, 0, 0.8, 0.385); add(g, cyl(0.045, 0.3, 12), M.steel, 0, 1.62, 0);
   }
   if (coKhoi('storage_tank')) { const sg = add(g, new T.BoxGeometry(win.w * 1.25, win.hh, 0.015), M.sight, win.x, win.y0 + win.hh / 2, win.z - 0.01); sg.rotation.y = Math.atan2(win.x, win.z); const fr = add(g, new T.BoxGeometry(win.w * 1.6, win.hh + 0.08, 0.012), M.steel, win.x, win.y0 + win.hh / 2, win.z - 0.018); fr.rotation.y = sg.rotation.y; }
-  const liq = add(g, new T.BoxGeometry(win.w, 1, 0.02), new T.MeshStandardMaterial({ color: '#7fd6f2', emissive: '#2aa9d6', emissiveIntensity: 0.5, roughness: 0.2 }), win.x, win.y0, win.z); liq.geometry.translate(0, 0.5, 0); liq.castShadow = false; liq.rotation.y = Math.atan2(win.x, win.z); // áp theo mặt cong của bồn ở chỗ cửa kính
+  const liq = add(g, new T.BoxGeometry(win.w, 1, 0.02), new T.MeshStandardMaterial({ color: '#7fd6f2', emissive: '#2aa9d6', emissiveIntensity: 0.5, roughness: 0.2 }), win.x, win.y0, win.z); liq.geometry.translate(0, 0.5, 0); liq.castShadow = false; liq.rotation.y = Math.atan2(win.x, win.z); /* áp theo mặt cong của bồn ở chỗ cửa kính */
   let k = 0, to = 0;
   g.userData = { top: 1.9, setLevel(v) { to = Math.max(0, Math.min(1, v)); }, update(dt) { dt = safe(dt); k += (to - k) * Math.min(1, dt * 1.2); liq.scale.y = Math.max(0.001, win.hh * k); liq.visible = k > 0.01; } };
   return g;
@@ -271,7 +271,7 @@ export function makeLoop() {
   const g = new T.Group();
   add(g, new T.BoxGeometry(0.5, 0.16, 0.36), M.dark, 0, 0.08, 0);
   const pump = add(g, cyl(0.17, 0.3, 24), M.teal, 0, 0.36, 0); pump.rotation.x = Math.PI / 2;
-  const v = valveWheel(g, 0.42, 0.44, 0, M.luc, 0.75); // vô lăng của van chỉnh (tuần hoàn) to hơn van đóng mở một chút: là núm vặn được
+  const v = valveWheel(g, 0.42, 0.44, 0, M.luc, 0.75); /* vô lăng của van chỉnh (tuần hoàn) to hơn van đóng mở một chút: là núm vặn được */
   g.userData = { top: 1.0, dial: { key: 'rec', mode: 'turn', hit: v.hit, ring: v.ring, tap: true }, setOn: (on) => v.set(on), setRec: (pc) => v.setTurn(pc / 95), update: (dt) => v.update(dt) };
   g.userData.setOn(false);
   return g;
@@ -299,11 +299,11 @@ export function makePipes() {
   // ỐNG ĐẶC MẢNH chạy VUÔNG GÓC (DEFINE_SA_BAN 10.9, chủ 27/11: bớt kiểu hoạt hình): ống công nghệ xanh dương, ống tuần hoàn cam (kit/chat_lieu.js CHUC_NANG).
   // Ống hơi trong (đục 60 %) để vẫn thấy chấm khí nhỏ chạy bên trong. Toạ độ theo bàn, đúng đầu nối của thiết bị đã dựng đúng tỉ lệ.
   const ROUTES = {
-    a: [V(-2.9, 0.72, 0.66), V(-2.75, 0.72, 0.66), V(-2.75, 0.72, 0.55), V(-2.58, 0.72, 0.55)],                                         // bình khí → máy nén
-    b: [V(-1.6, 1.3, 0.55), V(-1.6, 1.3, -0.05), V(-1.6, 3.98, -0.05), V(0, 3.98, -0.05), V(0, 3.84, -0.05)],                           // máy nén → đỉnh tháp
-    c: [V(0.32, 0.62, -0.05), V(0.8, 0.62, -0.05), V(0.8, 0.62, 0.55), V(0.8, 0.78, 0.55), V(0.95, 0.78, 0.55)],                       // đáy tháp → làm lạnh
-    d: [V(2.45, 0.78, 0.55), V(2.75, 0.78, 0.55), V(2.75, 0.78, 0.05), V(2.99, 0.78, 0.05)],                                            // làm lạnh → bình tách
-    r: [V(3.25, 2.25, 0.05), V(3.25, 2.45, 0.05), V(3.25, 2.45, -1.2), V(3.25, 0.72, -1.2), V(-1.9, 0.72, -1.2), V(-1.9, 0.72, 0.15)],  // tuần hoàn: bình tách → sau tháp → máy nén
+    a: [V(-2.9, 0.72, 0.66), V(-2.75, 0.72, 0.66), V(-2.75, 0.72, 0.55), V(-2.58, 0.72, 0.55)], /* bình khí → máy nén */
+    b: [V(-1.6, 1.3, 0.55), V(-1.6, 1.3, -0.05), V(-1.6, 3.98, -0.05), V(0, 3.98, -0.05), V(0, 3.84, -0.05)], /* máy nén → đỉnh tháp */
+    c: [V(0.32, 0.62, -0.05), V(0.8, 0.62, -0.05), V(0.8, 0.62, 0.55), V(0.8, 0.78, 0.55), V(0.95, 0.78, 0.55)], /* đáy tháp → làm lạnh */
+    d: [V(2.45, 0.78, 0.55), V(2.75, 0.78, 0.55), V(2.75, 0.78, 0.05), V(2.99, 0.78, 0.05)], /* làm lạnh → bình tách */
+    r: [V(3.25, 2.25, 0.05), V(3.25, 2.45, 0.05), V(3.25, 2.45, -1.2), V(3.25, 0.72, -1.2), V(-1.9, 0.72, -1.2), V(-1.9, 0.72, 0.15)], /* tuần hoàn: bình tách → sau tháp → máy nén */
   };
   const PR = 0.042, pipeMat = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.15, transparent: true, opacity: 0.6, depthWrite: false, envMapIntensity: 0.75 });
   const PM = { proc: pipeMat(CHUC_NANG.ongCongNghe), loop: pipeMat(CHUC_NANG.ongTuanHoan) };
@@ -314,9 +314,9 @@ export function makePipes() {
     for (let i = 1; i < pts.length; i++) {
       const A = pts[i - 1], B = pts[i], L = A.distanceTo(B); curve.add(new T.LineCurve3(A, B)); if (L < 1e-4) continue;
       const seg = new T.Mesh(new T.CylinderGeometry(PR, PR, L, 12, 1, true), mat); seg.position.copy(A).add(B).multiplyScalar(0.5); seg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); seg.renderOrder = 4; g.add(seg);
-      if (i < pts.length - 1) { const e = new T.Mesh(elbowGeo, mat); e.position.copy(B); e.renderOrder = 4; g.add(e); } // khuỷu ống
+      if (i < pts.length - 1) { const e = new T.Mesh(elbowGeo, mat); e.position.copy(B); e.renderOrder = 4; g.add(e); } /* khuỷu ống */
     }
-    [0, pts.length - 1].forEach((i) => { const f = add(g, flangeGeo, M.thep); f.position.copy(pts[i]); f.lookAt(pts[i ? i - 1 : 1]); }); // mặt bích ở hai đầu
+    [0, pts.length - 1].forEach((i) => { const f = add(g, flangeGeo, M.thep); f.position.copy(pts[i]); f.lookAt(pts[i ? i - 1 : 1]); }); /* mặt bích ở hai đầu */
     const len = curve.getLength(), n = Math.max(4, Math.round(len / 0.16));
     const beads = []; for (let i = 0; i < n; i++) { const m = new T.Mesh(beadGeo, bm.H); m.visible = false; m.renderOrder = 3; g.add(m); beads.push(m); }
     P[key] = { curve, beads, n, t: 0 };
@@ -353,7 +353,7 @@ export function makeLensFoot() {
 export function makeLens() {
   const g = new T.Group(), R = LENS.R;
   add(g, cyl(0.1, 0.14, 24, 0.26), M.brass, 0, -R + 0.0, 0);
-  const wall = new T.Mesh(new T.SphereGeometry(R * 0.985, 48, 32), new T.MeshStandardMaterial({ color: '#1a2833', roughness: 1, side: T.BackSide })); g.add(wall); // nửa trong phía xa: nền tối để hạt nổi lên
+  const wall = new T.Mesh(new T.SphereGeometry(R * 0.985, 48, 32), new T.MeshStandardMaterial({ color: '#1a2833', roughness: 1, side: T.BackSide })); g.add(wall); /* nửa trong phía xa: nền tối để hạt nổi lên */
   const glass = new T.Mesh(new T.SphereGeometry(R, 48, 32), new T.MeshStandardMaterial({ color: '#d7ecf5', roughness: 0.05, transparent: true, opacity: 0.12, depthWrite: false })); glass.renderOrder = 8; g.add(glass);
   const inn = new T.Group(); inn.scale.setScalar(R * 0.985); g.add(inn);
   const glow = (color, emissive, k, o = {}) => std(color, { roughness: 0.4, emissive, emissiveIntensity: k, ...o });
@@ -384,7 +384,7 @@ export function makeLens() {
     set(s) {
       const flip = !!s.cat !== S.cat || !!s.gas !== S.gas || !!s.on !== S.on;
       if (flip || s.T !== S.T) S.made = 0;
-      Object.assign(S, { on: !!s.on, cat: !!s.cat, T: s.T, gas: !!s.gas }); g.visible = S.on; g.scale.setScalar(S.on ? 1 : 0.001); slab.visible = disc.visible = S.cat; // đang ẩn thì thu nhỏ hẳn để không chắn cú chạm vào món phía sau
+      Object.assign(S, { on: !!s.on, cat: !!s.cat, T: s.T, gas: !!s.gas }); g.visible = S.on; g.scale.setScalar(S.on ? 1 : 0.001); slab.visible = disc.visible = S.cat; /* đang ẩn thì thu nhỏ hẳn để không chắn cú chạm vào món phía sau */
       if (flip) { hideUnits(); free.forEach((f) => { f.grp.visible = S.gas && !S.cat; }); }
     },
     update(dt) {
@@ -393,7 +393,7 @@ export function makeLens() {
       else {
         const sp2 = 0.7 + 0.6 * Math.max(0, Math.min(1, (S.T - 200) / 500)), LIM = 0.74;
         free.forEach((f) => { f.grp.position.addScaledVector(f.v, dt * sp2); f.grp.rotation.x += f.w.x * dt; f.grp.rotation.y += f.w.y * dt; f.grp.rotation.z += f.w.z * dt; const r = f.grp.position.length(); if (r > LIM) { nrm.copy(f.grp.position).divideScalar(r); const vn = f.v.dot(nrm); if (vn > 0) f.v.addScaledVector(nrm, -2 * vn); f.grp.position.copy(nrm).multiplyScalar(LIM); } });
-        for (let a = 0; a < free.length; a++) for (let b = a + 1; b < free.length; b++) { // va nhau thì bật ra, không phân tử nào tách
+        for (let a = 0; a < free.length; a++) for (let b = a + 1; b < free.length; b++) { /* va nhau thì bật ra, không phân tử nào tách */
           nrm.copy(free[b].grp.position).sub(free[a].grp.position); const dd = nrm.length(); if (dd > 0.17 || dd < 1e-6) continue; nrm.divideScalar(dd);
           const closing = rv.copy(free[b].v).sub(free[a].v).dot(nrm); if (closing < 0) { free[a].v.addScaledVector(nrm, closing); free[b].v.addScaledVector(nrm, -closing); }
         }
@@ -431,7 +431,7 @@ export function connectDials(lab, bid, { set, get, range }) {
     const { d } = drag, [cx, cy] = centre(d), dx = e.clientX - cx, dy = e.clientY - cy, [min, max] = range(d.key);
     if (d.mode === 'abs') { set(d.key, min + (max - min) * frac(dx, dy)); return; }
     const a = Math.atan2(dy, dx); if (drag.a == null) drag.a = a; let da = a - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; drag.a = a; drag.acc += da;
-    set(d.key, drag.v0 + (drag.acc / (1.5 * Math.PI)) * (max - min)); // vặn ba phần tư vòng là đi hết thang
+    set(d.key, drag.v0 + (drag.acc / (1.5 * Math.PI)) * (max - min)); /* vặn ba phần tư vòng là đi hết thang */
   });
   ['pointerup', 'pointercancel'].forEach((n) => window.addEventListener(n, (e) => { if (!drag || e.pointerId !== drag.id) return; const { d, moved } = drag; drag = null; d.ring.scale.setScalar(1); if (!moved && d.tap && n === 'pointerup') lab.hand(bid, d.id); }));
   return { sync(slide = []) { dials().forEach((d) => { d.ring.visible = slide.includes(d.key); }); } };
@@ -439,4 +439,4 @@ export function connectDials(lab, bid, { set, get, range }) {
 
 // SƯƠNG của sa bàn có cảnh: cùng màu phông xa, mép xa của đế và hàng cây sau tan nhẹ vào phông (define 10.3). Gọi một lần sau khi dựng bàn.
 // PHÔNG XA gắn thẳng vào cảnh (không thuộc món nào của bàn) để khung máy quay không tính nó vào kích thước sa bàn.
-export function datCanh(stage) { if (!STUDIO || !stage.scene) return; stage.scene.fog = new T.Fog('#f3f2f0', 18, 70); stage.scene.add(phongXa({ y0: -1.4 })); if (stage.renderer) stage.renderer.toneMappingExposure = 0.98; } // độ sáng theo bảng 10.8
+export function datCanh(stage) { if (!STUDIO || !stage.scene) return; stage.scene.fog = new T.Fog('#f3f2f0', 18, 70); stage.scene.add(phongXa({ y0: -1.4 })); if (stage.renderer) stage.renderer.toneMappingExposure = 0.98; } /* độ sáng theo bảng 10.8 */

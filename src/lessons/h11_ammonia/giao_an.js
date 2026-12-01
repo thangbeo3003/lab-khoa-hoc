@@ -2,8 +2,9 @@
 // Nội dung theo tài liệu STEMLabs: catalog/hoa-hoc.csv (desc_3d: "Tháp tổng hợp 3D: dòng N₂, H₂ qua lớp xúc tác, NH₃ ngưng tụ, khí dư quay vòng"),
 // docs/research/hoa-hoc.md mục CHEM11-04 (dụng cụ ảo, tham số, đại lượng hiển thị) và docs/catalog/ung-dung-thuc-te-hoa-sinh.md (kịch bản "Một ngày ở Đạm Phú Mỹ").
 // Số liệu: mo_hinh.js (K có nguồn; tốc độ, sản lượng, chi phí là mô hình nội bộ). Dữ kiện và nguồn: facts.md. Tệp này không chạm vật thể 3D: hình do sa_ban.js dựng.
-import { MECH } from './be_mat_fe.js'; // lời cơ chế trên bề mặt Fe, dùng cho màn giải thích của khung MIX
-import { run, REF, RANGE, BOOK, TARGET, RUN_S, pct } from './mo_hinh.js';
+import { phanBaiHoc } from './luot_bai.js';
+import { MECH } from './be_mat_fe.js'; /* lời cơ chế trên bề mặt Fe, dùng cho màn giải thích của khung MIX */
+import { run, REF, RANGE, BOOK, TARGET, RUN_S, pct, pctSo } from './mo_hinh.js';
 import { AT } from './sa_ban.js';
 
 export const meta = {
@@ -59,8 +60,8 @@ export const steps = [
   { short: 'Tách và tuần hoàn', bench: 'haber', link: [3],
     bridge: 'Mỗi lượt qua tháp chỉ một phần khí thành NH₃. Phần khí còn lại không thể bỏ đi.',
     q: 'Mỗi lượt chỉ chuyển hoá một phần. Làm sao nhà máy dùng gần hết khí nguyên liệu?',
-    todo: 'Bật làm lạnh để NH₃ ngưng tụ thành lỏng và tách ra, rồi chạy một lần khi van tuần hoàn còn đóng để làm mốc. Mở van tuần hoàn để khí chưa phản ứng quay lại máy nén, chạy lại. So "khí đã dùng" và sản lượng của hai lần.',
-    goal: 'Bật làm lạnh, chạy một lần chỉ tách; mở van tuần hoàn rồi chạy lại.' },
+    todo: 'Bộ làm lạnh đang bật. Chạy một lần khi van tuần hoàn còn đóng để làm mốc. Mở van tuần hoàn để khí chưa phản ứng quay lại máy nén, đặt mức hồi 90 % rồi chạy lại. So "khí đã dùng" và sản lượng của hai lần.',
+    goal: 'Chạy một lần chỉ tách. Mở van tuần hoàn, đặt 90 % rồi chạy lại.' },
   { short: 'Trưởng ca', bench: 'haber', link: [0, 1, 2, 3],
     bridge: 'Nhà máy Đạm Phú Mỹ làm 540.000 tấn NH₃ mỗi năm, tức khoảng 1.479 tấn mỗi ngày. Hôm nay em trực ca.',
     q: 'Đặt nhà máy thế nào để đạt 1.479 tấn NH₃ mỗi ngày mà tốn ít năng lượng nhất?',
@@ -71,7 +72,7 @@ export const steps = [
 const clamp = (x) => Math.max(0, Math.min(1, x));
 // Cấu hình đang đặt: bốn con số do thanh kéo ở bảng phải (lesson.js giữ trong B.opts.cfg), ba công tắc do việc làm bằng tay trên sa bàn.
 export const cfgOf = (B) => { const c = (B.opts && B.opts.cfg) || REF, D = B.data; return { T: c.T, p: c.p, r: c.r, rec: D.loop ? c.rec : 0, cat: !!D.cat, sep: !!D.sep }; };
-const DUR = 6; // một lần chạy 60 giây của nhà máy diễn trong 6 giây thật
+const DUR = 6; /* một lần chạy 60 giây của nhà máy diễn trong 6 giây thật */
 const toggle = (id, label, item, key, extra = {}) => ({ id, role: 'prepare', label, verb: 'press', item, optional: true, repeat: true, apply(B) { B.data[key] = !B.data[key]; if (extra.sw) B.switch(item, extra.sw(B)); }, ...extra });
 
 export const lab = {
@@ -84,7 +85,7 @@ export const lab = {
     { id: 'haber', name: 'Sa bàn · Nhà máy tổng hợp NH₃', short: 'Nhà máy NH₃', color: '#0e7490', at: [0, 0], w: 10.4, d: 5.0, tagY: 4.6, tagFocus: true,
       eq: 'N₂ + 3H₂ ⇌ 2NH₃', cond: 'phản ứng toả nhiệt · xúc tác Fe · số trên bảng là số tính của bài',
       text: 'Sa bàn một dây chuyền tổng hợp ammonia: hai bình khí N₂ và H₂, máy nén, tháp tổng hợp có ba tầng xúc tác sắt, thiết bị làm lạnh, bình chứa NH₃ lỏng. Ống vòng phía sau đưa khí chưa phản ứng quay lại máy nén.',
-      view: { target: [0, 1.6, 0], w: 9.9, h: 4.6, el: 30, az: -10, fov: 22, swing: 80, elMin: 5, elMax: 62 }, // 10.9: nhìn xuống 30°, góc hẹp 22° (gần như phối cảnh song song), bớt méo kiểu đồ chơi
+      view: { target: [0, 1.6, 0], w: 9.9, h: 4.6, el: 30, az: -10, fov: 22, swing: 80, elMin: 5, elMax: 62 }, /* 10.9: nhìn xuống 30°, góc hẹp 22° (gần như phối cảnh song song), bớt méo kiểu đồ chơi */
       items: [
         { id: 'base', kind: 'stand', at: AT.base },
         { id: 'pipes', kind: 'gaswash', at: AT.pipes, role: 'ống trong suốt để thấy dòng khí: chấm xanh dương là N₂, chấm trắng là H₂, chấm xanh ngọc là NH₃' },
@@ -101,15 +102,17 @@ export const lab = {
       ],
       init(B) { Object.assign(B.data, { valve: false, cat: true, cut: false, near: false, sep: false, loop: false, n: 0, res: [], last: null, live: null, prog: 0, liq: 0 }); B.switch('catbox', true); },
       steps: [
-        toggle('valve', 'Mở / đóng van khí N₂ và H₂', 'feed', 'valve', { sw: (B) => B.data.valve, due: (B) => !B.data.valve }), // van đang đóng thì đây là việc kế tiếp: chưa mở van mà bấm Chạy thì không có gì xảy ra (thấy khi đi trọn bài bằng nút chính, 29/11)
-        { ...toggle('cut', 'Mở / đóng vỏ tháp để nhìn bên trong', 'tower', 'cut'), due: (B) => (B.opts && B.opts.step) === 4 && !B.data.cut && !B.data.noCat, apply(B) { B.data.cut = !B.data.cut; if (!B.data.cut) B.data.near = false; } }, // đóng vỏ thì kính soi cất đi, máy quay lùi ra
+        toggle('valve', 'Mở / đóng van khí N₂ và H₂', 'feed', 'valve', { sw: (B) => B.data.valve, due: (B) => !B.data.valve }), /* van đang đóng thì đây là việc kế tiếp: chưa mở van mà bấm Chạy thì không có gì xảy ra (thấy khi đi trọn bài bằng nút chính, 29/11) */
+        { ...toggle('cut', 'Mở / đóng vỏ tháp để nhìn bên trong', 'tower', 'cut'), due: (B) => (B.opts && B.opts.step) === 4 && !B.data.cut && !B.data.noCat, apply(B) { B.data.cut = !B.data.cut; if (!B.data.cut) B.data.near = false; } }, /* đóng vỏ thì kính soi cất đi, máy quay lùi ra */
         toggle('near', 'Nhìn gần kính soi hạt / lùi ra', 'lens', 'near', { guard: (B) => (B.data.cut ? null : 'Kính soi hạt hiện ra khi vỏ tháp mở: mở vỏ tháp trước.') }),
-        toggle('cat', 'Rút / đặt lại xúc tác Fe', 'catbox', 'cat', { sw: (B) => B.data.cat, due: (B) => (B.opts && B.opts.step) === 4 && B.data.cut && B.data.cat && B.data.ranFe && !B.data.noCat }), // màn Xúc tác Fe: mở vỏ, chạy lượt có Fe (đối chứng, ranFe), rút Fe, rồi chạy lại (noCat: đã có một lượt không Fe)
-        toggle('sep', 'Bật / tắt làm lạnh để tách NH₃ lỏng', 'cool', 'sep', { sw: (B) => B.data.sep, due: (B) => (B.opts && B.opts.step) === 5 && !B.data.sep }),
-        toggle('loop', 'Mở / đóng van tuần hoàn', 'loop', 'loop', { sw: (B) => B.data.loop, due: (B) => (B.opts && B.opts.step) === 5 && B.data.sep && B.data.ranTach && !B.data.loop }), // màn Tách và tuần hoàn: bật làm lạnh, chạy lượt chỉ tách (đối chứng, ranTach), mở van tuần hoàn, rồi chạy lại
+        toggle('cat', 'Rút / đặt lại xúc tác Fe', 'catbox', 'cat', { sw: (B) => B.data.cat, due: (B) => (B.opts && B.opts.step) === 4 && B.data.cut && B.data.cat && B.data.ranFe && !B.data.noCat }), /* màn Xúc tác Fe: mở vỏ, chạy lượt có Fe (đối chứng, ranFe), rút Fe, rồi chạy lại (noCat: đã có một lượt không Fe) */
+        toggle('sep', 'Bật / tắt làm lạnh để tách NH₃ lỏng', 'cool', 'sep', { sw: (B) => B.data.sep }),
+        toggle('loop', 'Mở / đóng van tuần hoàn', 'loop', 'loop', { sw: (B) => B.data.loop, due: (B) => (B.opts && B.opts.step) === 5 && B.data.sep && B.data.ranTach && !B.data.loop }), /* B4: làm lạnh đã bật; chạy đối chứng trước khi mở van hồi. */
         { id: 'run', role: 'start', label: 'Chạy tháp 60 giây', verb: 'press', item: 'panel', repeat: true,
-          guard(B) { return B.data.valve ? null : 'Chưa có khí vào: mở van khí N₂ và H₂ trước.'; },
-          apply(B) { const c = cfgOf(B); B.data.live = { c, r: run(c) }; B.data.prog = 0; } },
+          guard(B) { if (!B.data.valve) return 'Chưa có khí vào: mở van khí N₂ và H₂ trước.';
+            B.data.runCfg = { ...cfgOf(B), loop: B.data.loop, recDat: (B.opts.cfg || REF).rec, valve: B.data.valve, step: B.opts.step, man: B.opts.manHienTai?.() };
+            return null; },
+          apply(B) { const c = B.data.runCfg; B.data.live = { c, r: run(c) }; B.data.prog = 0; } },
       ],
       chem: {
         speed: 1,
@@ -118,7 +121,7 @@ export const lab = {
           D.prog = clamp(t / DUR);
           if (t < DUR) { this.show(B); return { done: false }; }
           const res = { n: ++D.n, kind: 'run', ...L.c, ...L.r }; D.res.push(res); D.last = res; D.live = null; D.prog = 0; D.liq = L.c.sep ? clamp(D.liq + 0.12 + 0.4 * L.r.use) : D.liq;
-          B.say(L.r.f < 0.05 ? `Sau ${RUN_S} giây gần như chưa có NH₃ (${pct(L.r.out, 1)}), dù lúc cân bằng có thể tới ${pct(L.r.eq)}. Phản ứng quá chậm.` : `Sau ${RUN_S} giây: ${pct(L.r.out)} NH₃ ở cửa ra tháp. Lúc cân bằng: ${pct(L.r.eq)}.`);
+          B.say(L.r.f < 0.05 ? `Sau ${RUN_S} giây gần như chưa có NH₃ (${pctSo(L.r.out)}), dù lúc cân bằng có thể tới ${pct(L.r.eq)}. Phản ứng quá chậm.` : `Sau ${RUN_S} giây: ${pctSo(L.r.out)} NH₃ ở cửa ra tháp. Lúc cân bằng: ${pct(L.r.eq)}.`);
           this.show(B); return { done: true, end: true };
         },
         show(B) {
@@ -148,30 +151,5 @@ export const MIX = {
     ['Chi phí năng lượng', 'Một chỉ số để so, không phải số tiền hay số điện. Mốc 100 là cấu hình 450 °C, 200 bar, tuần hoàn 90 %. Nó gộp năng lượng để nén khí (phần lớn nhất), để đun nóng và để bơm khí tuần hoàn. Số do mô hình của bài tính, chỉ để thấy chiều hướng.'],
     ['Sản lượng', 'Số tấn NH₃ mỗi ngày nếu nhà máy chạy đều ở cấu hình đang đặt. Số do mô hình của bài tính, chỉ để thấy chiều hướng.'],
   ],
-  parts: [
-    { name: 'Đặt vấn đề', sub: 'dây chuyền nhà máy', kind: 'rieng', sum: 'Khí đi một vòng: bình khí, máy nén, tháp tổng hợp, làm lạnh, bồn NH₃ lỏng.',
-      scenes: [{ n: 'Xem sa bàn', steps: [0], kq: 'đã xem' }] },
-    // CHUỖI theo logic bài giảng (define 3b.0): mỗi màn đứng trên kết luận của màn trước ("Nhiệt độ đã chọn xong. Còn áp suất…"; STEMLabs: chọn điều kiện tối ưu từng bước).
-    { name: 'Tiến hành thí nghiệm', sub: 'chọn điều kiện từng bước', kind: 'quytrinh', sum: 'Nhà máy chọn từng điều kiện: khoảng 450 °C để phản ứng đủ nhanh dù lượng NH₃ tối đa thấp đi; khoảng 200 bar để được thêm NH₃ mà chưa quá tốn năng lượng nén; xúc tác Fe để tới cân bằng nhanh, không đổi lượng tối đa; tách NH₃ lỏng và cho khí dư quay lại để dùng gần hết nguyên liệu.',
-      scenes: [
-        { n: 'Nhiệt độ', steps: [1, 2], luot: ['200 °C', '450 °C'], vals: [200, 450], bien: 'T', unit: '°C', cot: ['T', 'eq', 'out'], kq: '450 °C nhanh hơn' }, // bien: biến khảo sát, học sinh thử được giá trị bất kỳ trong RANGE; vals: giá trị của các lượt bài yêu cầu
-        { n: 'Áp suất', steps: [3], can: 'ket_luan', bien: 'p', unit: 'bar', vals: [100, 200], cot: ['p', 'eq', 'out', 'cost'], so: 'out', kq: 'thêm NH₃, tốn hơn' },
-        { n: 'Xúc tác Fe', steps: [4], can: 'ket_luan', luot: ['có Fe', 'không Fe'], dat: [{ cat: true }, { cat: false }], cot: ['cat', 'eq', 'out'], kq: 'chỉ làm nhanh' }, // dat: cài đặt của từng lượt của bài khi biến là công tắc (define 6b.3); lượt có Fe là đối chứng trong chính màn (define mục 11)
-        { n: 'Tách và tuần hoàn', steps: [5], can: 'ket_luan', luot: ['chỉ tách', 'tách + tuần hoàn'], dat: [{ sep: true, loop: false }, { sep: true, loop: true }], cot: ['rec', 'out', 'use', 'tpd'], kq: 'khí dư quay lại' }] }, // một màn (define 3b.4: tách và tuần hoàn cùng trả lời một câu hỏi), cặp đối chứng là van tuần hoàn đóng và mở // cot: các cột của bảng số liệu riêng cho màn này (biến khảo sát trước, kết quả sau); so: cột kết quả chính, hiện ở ô so thu gọn (mặc định cột cuối) // là một thí nghiệm có bằng chứng riêng nên thuộc phần Tiến hành (define 3b.5), không thuộc phần Giải thích
-    // Phần Giải thích: KHÔNG có thí nghiệm mới. Mỗi màn (giai) dùng bằng chứng đã có ở phần Tiến hành để trả lời "vì sao". hinh: thứ hiện trên sân khấu; buoc: bước của bài dùng làm cảnh nền.
-    { name: 'Giải thích', sub: 'vì sao lại như vậy', kind: 'rieng', sum: 'Lạnh thì mức NH₃ tối đa cao nhưng N₂ hầu như không tách kịp trên bề mặt sắt nên phản ứng quá chậm. Nóng thì nhanh nhưng mức tối đa thấp đi. Nhà máy chọn 400–450 °C là chỗ dung hoà hai điều đó, và dùng Fe để tới cân bằng nhanh hơn.',
-      scenes: [
-        { n: 'Nhìn bề mặt Fe', id: 'be-mat-fe', kq: 'N₂ tách chậm nhất', giai: { hinh: 'lens', buoc: 4,
-          q: 'Vì sao nóng lên thì phản ứng nhanh hơn, và vì sao Fe làm phản ứng nhanh mà không đổi lượng NH₃ tối đa?',
-          doc: [MECH, 'Nóng lên thì nhiều phân tử N₂ tách kịp hơn, nên phản ứng nhanh hơn. Sắt chỉ là chỗ để các phân tử bám vào và tách ra dễ hơn; nó giúp cả chiều tạo NH₃ lẫn chiều ngược lại, nên mức NH₃ tối đa lúc cân bằng không đổi.'],
-          luu: 'Kính soi là sơ đồ minh hoạ, không theo tỉ lệ. Nhịp nhanh chậm theo mô hình của bài.' } },
-        { n: 'Đọc đồ thị', id: 'doc-do-thi', kq: 'chọn chỗ dung hoà', giai: { hinh: 'chart',
-          q: 'Vì sao nhà máy chọn 400–450 °C, không lạnh hơn và cũng không nóng hơn?',
-          doc: ['Đường liền là lượng NH₃ tối đa lúc cân bằng: càng nóng, đường càng xuống thấp.', 'Đường đứt là lượng NH₃ thu được sau 60 giây; mỗi chấm là một lượt em đã chạy. Ở nhiệt độ thấp, đường đứt nằm rất xa phía dưới đường liền vì phản ứng quá chậm. Nóng lên thì hai đường tiến sát nhau.', 'Nóng quá thì chính đường liền đã xuống thấp, nên có tới cân bằng cũng được ít NH₃. Dải 400–450 °C (đánh dấu "sách") là chỗ hai đường gần chạm nhau trong khi đường liền chưa xuống quá thấp.'],
-          luu: 'Muốn có thêm chấm, quay lại màn Nhiệt độ và chạy thêm vài nhiệt độ. Đường liền tính từ hằng số cân bằng; đường đứt và các chấm theo mô hình tốc độ của bài, chỉ để thấy chiều hướng.' } }] },
-    { name: 'Vận dụng', sub: 'trưởng ca và thực tế', kind: 'rieng', sum: 'Điều kiện dung hoà: đủ nóng để nhanh, đủ nén để được nhiều, có Fe, có tuần hoàn.',
-      scenes: [
-        { n: 'Trưởng ca', steps: [6], cot: ['T', 'p', 'rec', 'tpd', 'cost'], so: 'tpd', kq: 'đạt mục tiêu' },
-        { n: 'Nhiệm vụ Thực tế', mode: 'thuc-te', sub: 'Một ngày ở Đạm Phú Mỹ' }] },
-  ],
+  parts: phanBaiHoc(MECH),
 };

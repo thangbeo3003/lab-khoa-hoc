@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA sa bàn</title>
+<script src="./src/free/ds_font.js"></script>
+<style>
+  :root { --bg:#f7f7fb; --card:#fff; --line:#e3e2ec; --ink:#090a2b; --muted:#666878; --ok:#14624f; --bad:#9a3412; --skip:#5b5f7a; --code:#eeecff; }
+  body { margin:0; padding:20px 16px 60px; background:var(--bg); color:var(--ink); font:15px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:600; }
+  h2 { font-size:17px; margin:22px 0 4px; font-weight:600; }
+  p { color:var(--muted); margin:0 0 14px; max-width:84ch; }
+  .scroll { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  table { border-collapse:collapse; width:100%; min-width:760px; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 12px; border-top:1px solid var(--line); }
+  th { font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); border-top:0; white-space:nowrap; }
+  td.n { font-family:"IBM Plex Mono", ui-monospace, monospace; white-space:nowrap; }
+  td.note { font-size:13px; color:var(--muted); max-width:460px; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; } .skip { color:var(--skip); }
+  .sum { font:600 16px/1.4 "IBM Plex Mono", ui-monospace, monospace; margin:10px 0; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; font-size:.9em; }
+  #buoc { font:13px/1.4 "IBM Plex Mono", ui-monospace, monospace; color:var(--muted); min-height:1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>QA sa bàn: tự đi hết bài như học sinh</h1>
+  <p>Địa chỉ: <code>qa_sa_ban.html?bai=CHEM11-04&amp;mode=2d&amp;w=1440&amp;h=900</code>. Có thể ghi nhiều: <code>mode=2d,3d&amp;kho=1440x900,850x900</code>. Thêm <code>max=80</code> (số lần bấm tối đa), <code>tt=bo</code> (không giả lập xong màn Thực tế). Bộ kiểm mở bài trong khung ẩn, đi từ phần 1 tới Tổng kết bài, rồi trả lại tiến độ đang lưu trên máy. Kết quả máy đọc: <code>window.__qa</code>.</p>
+  <div id="buoc"></div>
+  <div id="out"></div>
+</main>
+<script type="module">
+import { diBai, THU_MUC } from './src/kiem/qa_sa_ban.js';
+const q = new URLSearchParams(location.search), bai = q.get('bai') || 'CHEM11-04', modes = (q.get('mode') || '2d').split(',').map((s) => s.trim()).filter(Boolean);
+const kho = (q.get('kho') || `${q.get('w') || 1440}x${q.get('h') || 900}`).split(',').map((s) => s.trim().split('x').map(Number));
+const max = +(q.get('max') || 80), tt = q.get('tt') === 'bo' ? 'bo' : 'gia', dir = q.get('dir') || THU_MUC[bai];
+const out = document.getElementById('out'), buoc = document.getElementById('buoc');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const ngan = (s, n = 120) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+window.__qa = { done: false, dat: false, bai, ketQua: [] };
+let datHet = true;
+for (const mode of modes) for (const [w, h] of kho) {
+  const sec = el('section'), sum = el('div', 'sum', 'Đang chạy…');
+  sec.append(el('h2', null, `${bai} · ${mode} · ${w}×${h}`), sum); out.append(sec);
+  let r;
+  try { r = await diBai({ bai, mode, w, h, dir, max, tt, onBuoc: (t) => { buoc.textContent = ngan(t, 160); } }); }
+  catch (e) { sum.textContent = 'Không chạy được: ' + e.message; sum.className = 'sum bad'; datHet = false; window.__qa.ketQua.push({ bai, mode, w, h, loi: e.message }); continue; }
+  const wrap = el('div', 'scroll'), tb = el('table'), hd = el('tr');
+  ['Màn', 'Tới', 'Xong', 'Lỗi', 'Chữ đè', 'Kí hiệu', 'Ghi chú'].forEach((t) => hd.append(el('th', null, t))); tb.append(hd);
+  for (const m of r.mans) {
+    const tr = el('tr'), skip = !!m.boQua;
+    tr.append(el('td', null, m.ten));
+    tr.append(el('td', skip ? 'skip' : m.toi ? 'ok' : 'bad', skip ? 'bỏ qua' : m.toi ? 'Tới' : 'Chưa'));
+    tr.append(el('td', skip ? 'skip' : m.xong ? 'ok' : 'bad', skip ? (m.xong ? 'giả lập' : '–') : m.xong ? 'Xong' : 'Chưa'));
+    tr.append(el('td', 'n ' + ((m.loi || []).length ? 'bad' : ''), String((m.loi || []).length)));
+    tr.append(el('td', 'n ' + ((m.chuDe || []).length ? 'bad' : ''), mode === '2d' ? String((m.chuDe || []).length) : '–'));
+    tr.append(el('td', 'n ' + ((m.kiHieu || []).length ? 'bad' : ''), (m.kiHieu || []).length ? m.kiHieu.join(', ') : '0'));
+    const notes = [];
+    if (m.bam) notes.push(`${m.bam} lần bấm`);
+    if (m.ket) notes.push('KẸT NÚT CHÍNH');
+    if ((m.ngang || 0) > 1) notes.push(`tràn ngang ${m.ngang} px`);
+    notes.push(...(m.ghiChu || []), ...(m.loi || []).slice(0, 3), ...(m.chuDe || []).slice(0, 4).map((x) => 'chữ đè: ' + x));
+    if ((m.chuAn || []).length) notes.push('chip phụ ẩn vì chật: ' + m.chuAn.slice(0, 4).join(' · '));
+    if ((m.toast || []).length) notes.push('lời báo cuối: ' + ngan(m.toast[m.toast.length - 1]));
+    tr.append(el('td', 'note', notes.join(' · ')));
+    tb.append(tr);
+  }
+  wrap.append(tb); sec.append(wrap);
+  const T = r.tong;
+  sum.textContent = `${r.dat ? 'ĐẠT' : 'CHƯA ĐẠT'} · ${T.toi}/${T.man} màn tới · ${T.xong}/${T.man} xong · ${T.loi} lỗi · ${T.chuDe} chữ đè · ${T.tranNgang} màn tràn ngang · ${T.kiHieu} kí hiệu số thường · ${T.ket} màn kẹt nút chính · ${r.bam} lần bấm · dừng: ${r.dung}`;
+  sum.className = 'sum ' + (r.dat ? 'ok' : 'bad'); if (!r.dat) datHet = false;
+  window.__qa.ketQua.push(r);
+}
+buoc.textContent = '';
+Object.assign(window.__qa, { done: true, dat: datHet && window.__qa.ketQua.length > 0 });
+</script>
+</body>
+</html>

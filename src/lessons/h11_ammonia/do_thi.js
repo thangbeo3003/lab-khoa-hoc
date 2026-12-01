@@ -2,9 +2,9 @@
 // Hai đường cùng một trục phần trăm: "lúc cân bằng" (tính từ K(T), nét liền) và "sau 60 giây" (mô hình tốc độ của bài, nét đứt). Chấm = từng lần chạy của học sinh.
 // Đường "sau 60 giây" có một đỉnh ở khoảng giữa: đó là lời đáp cho câu hỏi của bài (lạnh thì lợi cân bằng nhưng chậm, nóng thì nhanh nhưng cân bằng kém).
 // Phần tính và phần vẽ ra chuỗi SVG không đụng trang (chạy được bằng Node); createChart mới gắn vào trang.
-import { run, Kp, RANGE, BOOK, RUN_S, pct } from './mo_hinh.js';
+import { run, Kp, RANGE, BOOK, RUN_S, pct, pctSo } from './mo_hinh.js';
 
-export const COLOR = { eq: '#6254f4', out: '#c2620a' }; // cặp màu đã qua bộ kiểm mù màu (nền trắng); đường thứ hai còn khác bằng nét đứt
+export const COLOR = { eq: '#6254f4', out: '#c2620a' }; /* cặp màu đã qua bộ kiểm mù màu (nền trắng); đường thứ hai còn khác bằng nét đứt */
 const INK = '#090a2b', MUTED = '#666878', GRID = '#e7e6ee';
 // Khung vẽ lấy đúng bề ngang thật của thẻ (một đơn vị = một điểm ảnh) để chữ không bị co nhỏ khi thẻ hẹp
 const H = 140, L = 37, R = 12, TOP = 12, BOT = 24, PH = H - TOP - BOT;
@@ -73,7 +73,7 @@ export function createChart(get) {
     const T = Math.max(T0, Math.min(T1, Math.round((T0 + ((x - L) / PW) * (T1 - T0)) / 10) * 10)), p = at(pts, T), cross = svg.querySelector('.sb-cross');
     cross.setAttribute('x1', n1(X(T))); cross.setAttribute('x2', n1(X(T))); cross.setAttribute('visibility', 'visible');
     const hit = st.rows.filter((r) => r.T === T).pop();
-    tip.replaceChildren(mk('b', '', `${T} °C`), mk('span', '', `cân bằng ${pct(p.eq)}`), st.rate ? mk('span', '', `sau ${RUN_S} giây ${pct(p.out, p.out < 0.02 ? 1 : 0)}`) : hit ? mk('span', '', `em đã chạy: ${pct(hit.out, hit.out < 0.02 ? 1 : 0)}`) : '');
+    tip.replaceChildren(mk('b', '', `${T} °C`), mk('span', '', `cân bằng ${pct(p.eq)}`), st.rate ? mk('span', '', `sau ${RUN_S} giây ${pctSo(p.out)}`) : hit ? mk('span', '', `em đã chạy: ${pctSo(hit.out)}`) : '');
     tip.hidden = false; const left = (X(T) / W) * b.width; tip.style.left = `${Math.max(4, Math.min(b.width - tip.offsetWidth - 4, left + (T > 480 ? -tip.offsetWidth - 8 : 8)))}px`;
   };
   const leave = () => { tip.hidden = true; const cross = svg && svg.querySelector('.sb-cross'); if (cross) cross.setAttribute('visibility', 'hidden'); };

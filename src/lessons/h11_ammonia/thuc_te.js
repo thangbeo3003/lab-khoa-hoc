@@ -101,7 +101,7 @@ const sim = {
       lab, bid: BID, canvas: lab.canvas,
       set({ cfg, tog, enable, hide, target, last }) {
         hold = true;
-        ALL.forEach((sid) => lab.enable(BID, sid, true)); // đặt sẵn công tắc trước khi khoá việc (việc đang khoá thì không đặt sẵn được)
+        ALL.forEach((sid) => lab.enable(BID, sid, true)); /* đặt sẵn công tắc trước khi khoá việc (việc đang khoá thì không đặt sẵn được) */
         lab.setup(BID, { step: 6, cfg: { ...cfg }, target, lastRow: last, hide });
         lab.preset(BID, [tog.valve && ['valve'], tog.sep && ['sep'], tog.loop && ['loop']].filter(Boolean));
         ALL.forEach((sid) => lab.enable(BID, sid, enable.includes(sid) && !(hide && sid === 'run')));

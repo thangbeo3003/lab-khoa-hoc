@@ -98,7 +98,7 @@ export function hangRao({ len = 10, h = 0.28, gap = 0.5 } = {}) { const g = new 
 // ---------- PHÔNG XA: tấm phông cong ôm sau đế. Trời nhạt, hai lớp núi thấp mờ dần, một dải nước; không nhận sương, không đổ bóng ----------
 export function phongXa({ R = 21, h = 11, y0 = -1.2, span = 3.9, seed = 9, water = true, base = '#ece8e1' } = {}) {
   const cv = document.createElement('canvas'); cv.width = 4096; cv.height = 768; const c = cv.getContext('2d'), W = cv.width, H = cv.height, rr = rng(seed), hz = H * 0.8; // đường chân trời
-  const sky = c.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#bfd9ff'); sky.addColorStop(0.55, '#dce9ff'); sky.addColorStop(1, '#f2f6ff'); // trời theo bảng 10.8 c.fillStyle = sky; c.fillRect(0, 0, W, hz);
+  const sky = c.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#bfd9ff'); sky.addColorStop(0.55, '#dce9ff'); sky.addColorStop(1, '#f2f6ff'); /* trời theo bảng 10.8 */ c.fillStyle = sky; c.fillRect(0, 0, W, hz);
   const ridge = (amp, y, col, n) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, hz); let x = 0, yy = y; while (x <= W) { c.lineTo(x, yy); x += W / n * (0.6 + rr() * 0.8); yy = y - amp * (0.25 + rr() * 0.75); } c.lineTo(W, hz); c.closePath(); c.fill(); };
   ridge(H * 0.2, hz - H * 0.04, '#d5dde6', 26); ridge(H * 0.12, hz - H * 0.015, '#c3cfc8', 34);
   if (water) { const wg = c.createLinearGradient(0, hz, 0, hz + H * 0.06); wg.addColorStop(0, '#c4d6dd'); wg.addColorStop(1, '#d6e2e3'); c.fillStyle = wg; c.fillRect(0, hz, W, H * 0.06); }
