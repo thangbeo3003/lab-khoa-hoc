@@ -24,7 +24,8 @@ export { meta, steps, MIX };
 
 const BID = 'haber';
 // Việc bật ở từng bước, và thanh kéo nào chỉnh được ở từng bước (các thanh khác chỉ hiện số)
-const ON = { 0: [], 1: ['valve', 'run'], 2: ['valve', 'run'], 3: ['valve', 'run'], 4: ['valve', 'cut', 'near', 'cat', 'run'], 5: ['valve', 'sep', 'loop', 'run'], 6: ['valve', 'cut', 'near', 'cat', 'sep', 'loop', 'run'] };
+/* Chủ 03/12 "Mở ở mọi màn": mở vỏ tháp (cut) và nhìn gần kính soi hạt (near) được ở MỌI bước Tiến hành; chỉ bước 4 bắt buộc mở (due trong giáo án). Mở vỏ không đổi kết quả chạy (cfgOf không đọc cut). */
+const ON = { 0: [], 1: ['valve', 'cut', 'near', 'run'], 2: ['valve', 'cut', 'near', 'run'], 3: ['valve', 'cut', 'near', 'run'], 4: ['valve', 'cut', 'near', 'cat', 'run'], 5: ['valve', 'cut', 'near', 'sep', 'loop', 'run'], 6:['valve', 'cut', 'near', 'cat', 'sep', 'loop', 'run'] };
 const SLIDE = { 0: [], 1: ['T'], 2: ['T'], 3: ['p'], 4: [], 5: ['rec'], 6: ['T', 'p', 'r', 'rec'] };
 const ALL = ['valve', 'cut', 'near', 'cat', 'sep', 'loop', 'run'];
 const NEAR = [['lens'], { az: -6, el: 10 }]; /* nhìn gần kính soi hạt: khung chỉ ôm quả cầu */
