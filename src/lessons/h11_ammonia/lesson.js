@@ -27,7 +27,7 @@ const NEAR = [['lens'], { az: -6, el: 10 }]; /* nhìn gần kính soi hạt: khu
 // Con số mà bước giữ nguyên (thanh kéo bị khoá): mỗi lần vào bước đều đặt lại đúng theo kịch bản, kể cả khi quay lại từ một bước sau đã đổi nó.
 const manBuoc = i => tienHanh.find(M => M.steps.includes(i));
 // MÁY QUAY THEO BƯỚC: vào bước nào khung chuẩn ôm khu mà bước đó nói tới (món phải ôm trọn + hướng nhìn). Bước không khai = cả sa bàn.
-// Bước 2 (lần chạy đầu) cần cả van khí bên trái lẫn tủ điều khiển bên phải nên giữ khung cả sa bàn. Việc nằm ngoài khung vẫn làm được bằng nút sinh đôi ở bảng phải.
+// Bước 2 (lần chạy đầu) cần cả van khí bên trái lẫn tủ điều khiển ở mép sau khu tách (dời ra đó 02/12, xem sa_ban.js) nên giữ khung cả sa bàn. Việc nằm ngoài khung vẫn làm được bằng nút sinh đôi ở bảng phải.
 const FRAME = {
   2: [['tower', 'panel'], { az: -4, el: 20 }],
   3: [['comp', 'panel'], { az: -4, el: 22 }],

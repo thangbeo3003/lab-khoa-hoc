@@ -840,8 +840,11 @@ export function createLab(host, decl) {
     const w = host.clientWidth, h = host.clientHeight, ra = []; if (!w || !h) return ra;
     Object.values(benches).forEach((B) => {
       if (active && B.id !== active) return;
+      /* Màn đang soi một cụm (cận cảnh hoặc khung theo bước) thì chỉ chấm các món của cụm đó: món khác là bối cảnh của màn này, máy quay cố ý để chúng ra ngoài rìa */
+      const cum = B.focus || B.frame;
       Object.values(B.items).forEach((it) => {
         if (!it.obj.visible || (!it.spec.tag && !it.touch)) return; /* không thẻ tên, không chạm được: nền sa bàn, nhà xưởng phông — không phải phần mang nghĩa */
+        if (cum && !cum.ids.includes(it.id)) return;
         const p = it.obj.getWorldPosition(V3()); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         partBoxes(it).forEach(([a, b]) => { const r = boxRect(p, a, b, w, h); if (!r) return; x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); });
         if (x1 > x0 && y1 > y0) ra.push({ id: it.id, ban: B.id, l: x0, t: y0, r: x1, b: y1 });
@@ -951,7 +954,9 @@ export function createLab(host, decl) {
   // Khung chuẩn của một bàn, đưa cho stage.focus: cùng hướng nhìn với giáo án, nhưng tâm và khoảng cách lấy từ lời giải ở trên.
   // Khung tự canh và cận cảnh chạy ở màn rộng (từ 900 px). Bàn khai closeup thì chạy cả ở màn hẹp: lúc nhỏ giọt, lúc phản ứng máy quay vẫn tới gần ống
   // (chủ 27/11 xem ở khung 850 px: "sao lúc xảy ra phản ứng k mô tả hay zoom gần vào nhỉ"). Bàn không khai closeup giữ nguyên cách cũ.
-  const fitOK = (B) => WIDE.matches || !!(B && (B.d.closeup || B.frame));
+  // 02/12: khung MIX có tấm nổi ở CẢ màn hẹp, nên hễ sân khấu có vùng chừa đo thật (shell/labui.js gắn stage.insets) thì phải tự canh.
+  // Trước đó chỉ canh từ 900 px, nên ở 850 px màn nào không khai khung riêng vẫn dùng khung đặt tay của giáo án và món chui xuống dưới thẻ phương trình.
+  const fitOK = (B) => WIDE.matches || !!stage.insets || !!(B && (B.d.closeup || B.frame));
   function fitView(B) {
     const base = fitBase(B), w = host.clientWidth, h = host.clientHeight, real = stage.insets, ins = insOf(B);
     if (!fitOK(B) || !ins || !w || !h) return base;

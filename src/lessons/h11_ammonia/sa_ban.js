@@ -12,7 +12,10 @@ import { vatLieu, CHUC_NANG } from '../../kit/chat_lieu.js';
 import { veMatDat, raiBoiCanh, phongXa } from '../../kit/boi_canh.js';
 
 export const PL = 0.3; /* chiều cao đế trưng bày; mọi khu đứng trên mặt đế */
-export const AT = { base: [0, 0, 0], feed: [-3.45, PL, 0.05], comp: [-1.9, PL, 0.55], tower: [0, PL, -0.05], catbox: [-0.95, PL, 1.15], cool: [1.7, PL, 0.55], sep: [3.25, PL, 0.05], loop: [1.0, PL, -1.2], panel: [2.55, PL, 1.3], pipes: [0, PL, 0], lens: [1.45, PL + 3.0, 1.45] };
+export const AT = { base: [0, 0, 0], feed: [-3.45, PL, 0.05], comp: [-1.9, PL, 0.55], tower: [0, PL, -0.05], catbox: [-0.95, PL, 1.15], cool: [1.7, PL, 0.55], sep: [3.25, PL, 0.05], loop: [1.0, PL, -1.2], panel: [2.9, PL, -1.6], pipes: [0, PL, 0], lens: [1.45, PL + 3.0, 1.45] };
+/* Tủ điều khiển đứng ở MÉP SAU khu tách (02/12), không còn ở mép trước bên phải: ô so các lượt bung ra đúng góc dưới phải và bộ máy không chừa chỗ cho tấm ở góc
+   (GUIDE_SA_BAN mục 3b luật 3). Đo trước khi dời: tủ bị che 43–57 % ở ba màn. Dời ra sau thì tủ chiếu lên nửa trên sân khấu, và khung của màn 5 không rộng thêm
+   vì vẫn nằm trong khoảng x của khu làm lạnh và khu tách. Phép thử: qa_sa_ban báo 0 món bị tấm che ở 2D/3D × 1440/850 (QA E12). */
 export const LENS = { R: 0.95, H: 3.0, bed: [0.12, 0.22 + 2.34 + 0.2, 0.14] }; /* kính soi hạt: bán kính quả cầu · tâm cao hơn mặt đế (cao hơn các thẻ tên của khu làm lạnh, tuần hoàn để không bị chữ đè) · điểm trên tầng xúc tác trên cùng (toạ độ của tháp) mà kính đang soi */
 const FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const COL = { N: '#3d6fe0', H: '#f4f6f9', A: '#19b89a' }; /* N₂ xanh dương, H₂ trắng (cùng bảng màu nguyên tử của Lab), NH₃ xanh ngọc */
