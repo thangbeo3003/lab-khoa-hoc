@@ -166,14 +166,16 @@ export function chonDapAn(hoiList, legend, nhan) {
 
 // ---------- Đi bài: tổng hợp ----------
 // mans: [{ sid, ten, boQua, toi, xong, loi: [], chuDe: [], ngang, kiHieu: [], ket }] → { tong, dat }
-export function tongHop(mans, { tongKet = false } = {}) {
+export function tongHop(mans, { tongKet = false, mau = null } = {}) {
   const tinh = mans.filter((m) => !m.boQua);
   const tong = { man: tinh.length, toi: tinh.filter((m) => m.toi).length, xong: tinh.filter((m) => m.xong).length, boQua: mans.length - tinh.length,
     loi: mans.reduce((s, m) => s + (m.loi || []).length, 0), chuDe: mans.reduce((s, m) => s + (m.chuDe || []).length, 0),
     tranNgang: mans.filter((m) => (m.ngang || 0) > 1).length, kiHieu: mans.reduce((s, m) => s + (m.kiHieu || []).length, 0),
     che: mans.reduce((s, m) => s + (m.che || []).length, 0), cheCanh: mans.reduce((s, m) => s + (m.cheCanh || []).length, 0), /* E12: món bị tấm nổi che */
     cheDaDo: mans.filter((m) => m.cheDaDo).length, /* số màn đo được E12; 0 = bài không dùng sân khấu chung, E12 chưa kiểm (02/12: trước đó báo "0 món bị che" dù không đo) */
-    ket: mans.filter((m) => m.ket).length, tongKet };
-  const dat = tong.man > 0 && tong.toi === tong.man && tong.xong === tong.man && !tong.loi && !tong.chuDe && !tong.tranNgang && !tong.che;
+    ket: mans.filter((m) => m.ket).length, tongKet,
+    /* E13 ngân sách màu và E14 thiết bị chiếm khung, đo ở khung vào bài bản 3D (chốt 02/12, mức D). E15 chấm bằng ảnh; E16 chỉ báo, chưa chặn vì ba bài đang chờ lên sân khấu chung */
+    mau: mau ? (mau.loi ? { loi: mau.loi } : { canSua: (mau.cham || []).filter((x) => x.dat === false && /^E1[34]/.test(x.ma)).map((x) => `${x.ma} ${x.ten}: ${x.gia} (mốc ${x.moc})`), chuaKiem: (mau.cham || []).filter((x) => x.dat === null).map((x) => x.ma), e16: !!mau.sanKhauChung, baoHoa: mau.baoHoaKhung }) : null };
+  const dat = tong.man > 0 && tong.toi === tong.man && tong.xong === tong.man && !tong.loi && !tong.chuDe && !tong.tranNgang && !tong.che && !(tong.mau && ((tong.mau.canSua || []).length || tong.mau.loi));
   return { tong, dat };
 }

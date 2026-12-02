@@ -71,7 +71,7 @@ for (const mode of modes) for (const [w, h] of kho) {
   }
   wrap.append(tb); sec.append(wrap);
   const T = r.tong;
-  sum.textContent = `${r.dat ? 'ĐẠT' : 'CHƯA ĐẠT'} · ${T.toi}/${T.man} màn tới · ${T.xong}/${T.man} xong · ${T.loi} lỗi · ${T.chuDe} chữ đè · ${T.tranNgang} màn tràn ngang · ${T.kiHieu} kí hiệu số thường · ${T.cheDaDo ? T.che + ' món bị tấm che (E12, đo ở ' + T.cheDaDo + ' màn)' : 'E12 CHƯA ĐO (bài không dùng sân khấu chung)'} · ${T.ket} màn kẹt nút chính · ${r.bam} lần bấm · dừng: ${r.dung}`;
+  sum.textContent = `${r.dat ? 'ĐẠT' : 'CHƯA ĐẠT'} · ${T.toi}/${T.man} màn tới · ${T.xong}/${T.man} xong · ${T.loi} lỗi · ${T.chuDe} chữ đè · ${T.tranNgang} màn tràn ngang · ${T.kiHieu} kí hiệu số thường · ${T.cheDaDo ? T.che + ' món bị tấm che (E12, đo ở ' + T.cheDaDo + ' màn)' : 'E12 CHƯA ĐO (bài không dùng sân khấu chung)'}${T.mau ? (T.mau.loi ? ' · E13 lỗi đo: ' + T.mau.loi : ' · màu khung vào bài ' + T.mau.baoHoa + (T.mau.canSua.length ? ' · CẦN SỬA ' + T.mau.canSua.join('; ') : ' · E13 đạt') + (T.mau.chuaKiem.length ? ' · chưa kiểm ' + T.mau.chuaKiem.join(', ') : '') + (T.mau.e16 ? '' : ' · E16 chưa lên sân khấu chung')) : ''} · ${T.ket} màn kẹt nút chính · ${r.bam} lần bấm · dừng: ${r.dung}`;
   sum.className = 'sum ' + (r.dat ? 'ok' : 'bad'); if (!r.dat) datHet = false;
   window.__qa.ketQua.push(r);
 }

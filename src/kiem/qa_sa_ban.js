@@ -183,6 +183,12 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
 
     // --- vòng đi bài ---
     await settle();
+    // E13–E16 (DEFINE_SA_BAN mục 14.4, 15.1): đo MỘT lần ở khung vào bài của bản 3D, trước khi học sinh chạm gì. Bản 2D màu đi theo ảnh kho: chưa đo.
+    if (mode === '3d' && win.__kiemMau) {
+      let r = null, xong = false; win.__kiemMau().then((v) => { r = v; xong = true; }).catch((e) => { r = { loi: String(e && e.message || e) }; xong = true; });
+      for (let k = 0; k < 40 && !xong; k++) await troi(6);
+      out.mau = !xong ? { loi: 'đo màu không xong' } : r;
+    }
     let lap = 0, vetCu = '', bam = 0, vong = 0;
     const ghi = (R, s) => { R.ghiChu.push(s); if (onBuoc) onBuoc(`${R.ten}: ${s}`); };
     for (;;) {
@@ -236,4 +242,4 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     return ket(out);
   } finally { if (P) P.close(); traTienDo(bak); }
 }
-function ket(out) { const { tong, dat } = tongHop(out.mans, { tongKet: out.tongKet }); return Object.assign(out, { tong, dat }); }
+function ket(out) { const { tong, dat } = tongHop(out.mans, { tongKet: out.tongKet, mau: out.mau }); return Object.assign(out, { tong, dat }); }

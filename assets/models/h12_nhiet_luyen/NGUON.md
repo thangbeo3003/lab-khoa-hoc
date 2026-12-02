@@ -43,3 +43,15 @@ Hai tập lệnh Blender trong `tools/` nhận đường dẫn đến thư mục
 | 5. Ảnh vân ≤ 2048 px | Đạt: ảnh vân lớn nhất 1024 px. Ảnh trời 360° là 4096 × 2048, đúng ngoại lệ của GUIDE_SA_BAN mục 3a.4. |
 
 **Bộ kiểm glTF (02/12).** `than_lo_cao.glb`: 0 lỗi, 2 cảnh báo. `boi_canh_lo_cao.glb`: 0 lỗi, 1 cảnh báo. Cảnh báo là loại không chặn: bộ kiểm chưa đọc được phần mở rộng `EXT_mesh_gpu_instancing`, và một chất liệu cần không gian tiếp tuyến do trình duyệt tự dựng. Kết quả đầy đủ ở SSD `12_38_du_chuan_0212/kiem_*.json`.
+
+## Chỉnh màu vai nền sau khi xuất · 02/12/2026 (chủ: "Dùng mức D")
+
+`boi_canh_lo_cao.glb` trong app = bản xuất gốc từ Blender (giữ ở SSD `truoc_mau_D_0212/boi_canh_lo_cao.glb`) chạy qua `tools/chinh_mau_glb.py --bai 12-38`. Chạy lại lệnh từ bản gốc ra đúng từng byte tệp trong app.
+
+| Vật liệu | Hệ số bão hoà | Áp lên |
+|---|---|---|
+| Cỏ và đất vùng trung du | × 0,50 | ảnh vân `co_mat` và màu đỉnh của lưới `Terrain` |
+| Tán lá · jacaranda_tree, Tán lá · tree_small_02 | × 0,75 | ảnh `leaves_rgba` |
+
+Đo bằng `__kiemMau()` ở khung vào bài: 1440 × 900 bão hoà khung 0,37 → **0,24**, màu đậm 60 → **10 %**, cỏ 0,52 → **0,28**; 850 × 820 0,39 → **0,25**, 66 → **9 %**, cỏ 0,52 → **0,28**. Qua hết E13 (DEFINE_SA_BAN 14.4). Vỏ cây, đường, bê tông, thân lò không đổi. Ảnh trước–sau: `lab_khoa_hoc_20261118/anh_define/12_38_truoc_sau_muc_D.jpg`.
+
