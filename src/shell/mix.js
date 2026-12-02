@@ -6,6 +6,7 @@ import { h } from './shell.js';
 import { procList } from './labui.js';
 import { banGhi, khop, luotXong, manXong, nhanDong, thuocMan } from './luot.js';
 import { icon } from '../free/icons.js';
+import { ganKiemMau } from '../kiem/do_mau.js';
 
 const lockIcon = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'; return s; };
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v8.5M3 6.8L6 9.8l3-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -15,6 +16,7 @@ const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v8.5M3 6
 export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false }) {
   if (!document.getElementById('mix-css')) document.head.append(h('link', { id: 'mix-css', rel: 'stylesheet', href: './src/shell/mix.css' }));
   root.classList.add('ux-mix');
+  ganKiemMau(shell.els.stage, () => lesson && lesson.lab); /* tự kiểm màu và khung của sân khấu: window.__kiemMau() (DEFINE_SA_BAN mục 14, QA E13–E16) */
   const main = root.querySelector('.lk-main'), appMain = root.querySelector('.app-main') || root, els = shell.els, lab = lesson.lab, hook = lesson.mix || {};
   const bidOf = () => (typeof hook.bid === 'function' ? hook.bid() : hook.bid); // bài nhiều bàn (12-38: lò ống và lò cao) trả bàn của bước đang mở
   const D = shell.state.data; D.mix = D.mix || { chot: {}, tk: false }; D.mix.giai = D.mix.giai || {}; D.mix.pin = D.mix.pin || {}; // giai: màn giải thích đã đánh dấu xong; pin: các lượt ghim để so, theo màn

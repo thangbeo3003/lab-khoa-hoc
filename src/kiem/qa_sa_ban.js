@@ -127,7 +127,8 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     // Đọc hai lần cách nhau một nhịp: máy quay còn đang lia tới khung của màn thì bỏ, chỉ ghi chỗ che còn nguyên khi cảnh đã đứng yên.
     const doChe = () => { try { return win.__kiemChe ? win.__kiemChe() : null; } catch (e) { return { loi: [], canh: [], cam: '', err: e.message }; } };
     async function soatChe(R) {
-      const a = doChe(); if (!a) return; if (a.err) { R.loi.push('__kiemChe: ' + a.err); return; }
+      const a = doChe(); if (!a) { R.cheKhongDo = true; return; } /* bài tự dựng sân khấu riêng: không có __kiemChe, E12 CHƯA ĐO chứ không phải đạt */ if (a.err) { R.loi.push('__kiemChe: ' + a.err); return; }
+      R.cheDaDo = true;
       await troi(60); const b = doChe(); if (!b || b.err || a.cam !== b.cam || String(a.tam) !== String(b.tam)) return; /* máy quay còn lia, hay tấm vừa hiện vừa tắt: chưa đo được */
       b.loi.forEach((e, i) => { if (a.loi.includes(e) && !R.che.includes(e)) { R.che.push(e); R.cheSo.push(b.chiTiet[i] || e); } });
       b.canh.forEach((e) => { if (a.canh.includes(e) && !R.cheCanh.includes(e)) R.cheCanh.push(e); });

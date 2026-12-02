@@ -172,6 +172,7 @@ export function tongHop(mans, { tongKet = false } = {}) {
     loi: mans.reduce((s, m) => s + (m.loi || []).length, 0), chuDe: mans.reduce((s, m) => s + (m.chuDe || []).length, 0),
     tranNgang: mans.filter((m) => (m.ngang || 0) > 1).length, kiHieu: mans.reduce((s, m) => s + (m.kiHieu || []).length, 0),
     che: mans.reduce((s, m) => s + (m.che || []).length, 0), cheCanh: mans.reduce((s, m) => s + (m.cheCanh || []).length, 0), /* E12: món bị tấm nổi che */
+    cheDaDo: mans.filter((m) => m.cheDaDo).length, /* số màn đo được E12; 0 = bài không dùng sân khấu chung, E12 chưa kiểm (02/12: trước đó báo "0 món bị che" dù không đo) */
     ket: mans.filter((m) => m.ket).length, tongKet };
   const dat = tong.man > 0 && tong.toi === tong.man && tong.xong === tong.man && !tong.loi && !tong.chuDe && !tong.tranNgang && !tong.che;
   return { tong, dat };
