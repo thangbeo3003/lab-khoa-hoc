@@ -15,14 +15,16 @@ const { createLab2d } = MODE2D ? await import('../../flat/labset2d.js') : {};
 const { declaration2d } = MODE2D ? await import('./so_do_2d.js') : {};
 const { itemsLoCao, phongLoCao, suongLoCao } = MODE2D ? {} : await import('./lo_cao_3d.js');
 const query = new URLSearchParams(location.search);
-const thuBlender = !MODE2D && query.get('vo-lo') === 'blender';
-const thuCanhNgoai = !MODE2D && query.get('canh-lo') === 'ngoai-troi';
+// Từ 02/12 (chủ: "Đặt mặc định") thân lò Blender và cảnh ngoài trời LÀ bản chạy của bài; trước đó phải xin bằng &vo-lo=blender và &canh-lo=ngoai-troi.
+// Xem lại bản dựng bằng mã: &vo-lo=cu, &canh-lo=cu. Tải GLB lỗi thì bài tự rơi về bản mã và báo bằng lời (xem toast ở dưới), không chặn bài.
+const dungBlender = !MODE2D && query.get('vo-lo') !== 'cu';
+const dungCanhNgoai = !MODE2D && query.get('canh-lo') !== 'cu';
 const [voBlender, [canhNgoai, datTroiNgoai]] = await Promise.all([
-  thuBlender ? import('./vo_lo_blender.js').then((m) => m.loadVoLoBlender()).catch((error) => {
+  dungBlender ? import('./vo_lo_blender.js').then((m) => m.loadVoLoBlender()).catch((error) => {
     console.warn('Thân lò Blender không tải được.', error);
     return null;
   }) : null,
-  thuCanhNgoai ? import('./boi_canh_lo_cao.js').then(async (m) => [await m.loadCanhLoCao(), m.datTroiNgoai]).catch((error) => {
+  dungCanhNgoai ? import('./boi_canh_lo_cao.js').then(async (m) => [await m.loadCanhLoCao(), m.datTroiNgoai]).catch((error) => {
     console.warn('Bối cảnh lò cao không tải được.', error);
     return [];
   }) : [],
@@ -308,8 +310,8 @@ export function createLesson(shell) {
       lab.setActive(bid); applyNames(); showEq(); syncInsets();
       if (!MODE2D) { const f = FRAME[i]; lab.frame(bid, f ? f[0] : null, f ? f[1] : null); }
       lab.view(bid);
-      if (thuCanhNgoai && !canhNgoai) toast('Bối cảnh ngoài trời tải lỗi. Đang hiển thị cảnh hiện tại.', 12);
-      else if (thuBlender && !voBlender) toast('Thân lò Blender tải lỗi. Đang hiển thị bản Three.js.', 12);
+      if (dungCanhNgoai && !canhNgoai) toast('Bối cảnh ngoài trời tải lỗi. Đang hiển thị cảnh dựng bằng mã.', 12);
+      else if (dungBlender && !voBlender) toast('Thân lò Blender tải lỗi. Đang hiển thị thân lò dựng bằng mã.', 12);
       else if (TIEN_HANH(i) && !D.rows.some((r) => r.step === i)) toast(SAFETY, 8);
     },
     renderCard, renderPanel, isDone,

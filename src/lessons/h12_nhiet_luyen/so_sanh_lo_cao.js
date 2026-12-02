@@ -57,13 +57,13 @@ function describeLandscape() {
   const openLesson = document.querySelector('#open-lesson');
   document.title = 'So sánh bối cảnh lò cao | Lab Khoa Học';
   document.querySelector('h1').textContent = 'So sánh bối cảnh lò cao';
-  document.querySelector('#baseline-title').textContent = 'Bối cảnh hiện tại';
-  document.querySelector('#blender-title').textContent = 'Bối cảnh ngoài trời · Bản thử';
+  document.querySelector('#baseline-title').textContent = 'Bối cảnh cũ · dựng bằng mã';
+  document.querySelector('#blender-title').textContent = 'Bối cảnh ngoài trời · Đang dùng';
   document.querySelector('#full').textContent = 'Toàn cảnh';
   document.querySelector('#yard').hidden = false;
-  document.querySelector('#open-baseline').href = './index.html?bai=CHEM12-38&mode=3d&vo-lo=blender&man=0.0';
-  openLesson.href = './index.html?bai=CHEM12-38&mode=3d&vo-lo=blender&canh-lo=ngoai-troi&man=0.0';
-  openLesson.firstChild.textContent = 'Mở bài với cảnh ngoài trời ';
+  document.querySelector('#open-baseline').href = './index.html?bai=CHEM12-38&mode=3d&vo-lo=cu&canh-lo=cu&man=0.0'; /* 02/12: bản ngoài trời là mặc định, nên đường này phải xin bản mã */
+  openLesson.href = './index.html?bai=CHEM12-38&mode=3d&man=0.0';
+  openLesson.firstChild.textContent = 'Mở bài ';
   const other = document.querySelector('#other-comparison');
   other.href = './so_sanh_lo_cao.html';
   other.textContent = 'So thân lò';

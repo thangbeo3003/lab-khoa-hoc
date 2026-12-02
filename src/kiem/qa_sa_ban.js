@@ -73,8 +73,8 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     [KEY + dir, KEY + dir + '_thuc_te'].forEach((k) => { try { localStorage.removeItem(k); } catch { /* bỏ qua */ } });
     const query = new URLSearchParams({ bai, mode });
     if (bai === 'CHEM12-38' && mode === '3d') {
-      if (voLo === 'blender') query.set('vo-lo', voLo);
-      if (canhLo === 'ngoai-troi') query.set('canh-lo', canhLo);
+      if (voLo) query.set('vo-lo', voLo); /* 02/12: bản Blender và cảnh ngoài trời là mặc định, nên cần truyền được cả 'cu' để đi bản dựng bằng mã */
+      if (canhLo) query.set('canh-lo', canhLo);
     }
     out.url = './index.html?' + query;
     P = await moTrang(out.url, w, h);
