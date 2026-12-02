@@ -10,7 +10,7 @@ import { moTrang, luuTienDo, traTienDo } from './tu_kiem.js';
 import { chonDapAn, timKiHieu, tongHop } from './qa_luat.js';
 
 const KEY = 'lab_khoa_hoc:';
-export const THU_MUC = { 'CHEM11-16':'h11_mua_acid', 'CHEM10-08': 'h10_khoi_pho_ke', 'CHEM11-04': 'h11_ammonia', 'CHEM12-38': 'h12_nhiet_luyen', 'CHEM10-05': 'h10_nhom_halogen' };
+export const THU_MUC = { 'CHEM12-03':'h12_an_mon', 'CHEM11-16':'h11_mua_acid', 'CHEM10-08': 'h10_khoi_pho_ke', 'CHEM11-04': 'h11_ammonia', 'CHEM12-38': 'h12_nhiet_luyen', 'CHEM10-05': 'h10_nhom_halogen' };
 const nhuong = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 
 // ---------- Phần thuần (thử được bằng Node: qa_sa_ban.test.mjs) ----------
@@ -64,14 +64,20 @@ export function gioAo(win, errs = []) {
 
 // ---------- Đi một bài ở một mode và một cỡ khung ----------
 // opts: { bai, mode, w, h, dir, max = 80, tt = 'gia', onMan(rec), onBuoc(text) } → { bai, mode, w, h, mans: [...], tong, dat, dung, tongKet }
-export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', onBuoc = null } = {}) {
+export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', voLo, canhLo, onBuoc = null } = {}) {
   if (!dir) throw new Error('Chưa biết thư mục của bài ' + bai + ' (thêm vào THU_MUC hoặc truyền &dir=)');
   const bak = luuTienDo(), out = { bai, mode, w, h, mans: [], dung: '', tongKet: false, bam: 0 };
   let P = null;
   try {
     // đi từ đầu: bỏ tiến độ của bài (đã sao lại ở bak)
     [KEY + dir, KEY + dir + '_thuc_te'].forEach((k) => { try { localStorage.removeItem(k); } catch { /* bỏ qua */ } });
-    P = await moTrang(`./index.html?bai=${bai}&mode=${mode}`, w, h);
+    const query = new URLSearchParams({ bai, mode });
+    if (bai === 'CHEM12-38' && mode === '3d') {
+      if (voLo === 'blender') query.set('vo-lo', voLo);
+      if (canhLo === 'ngoai-troi') query.set('canh-lo', canhLo);
+    }
+    out.url = './index.html?' + query;
+    P = await moTrang(out.url, w, h);
     if (!P.ready) { out.dung = 'TRANG KHÔNG MỞ ĐƯỢC'; out.mans.push({ sid: '-', ten: 'Mở trang', toi: false, xong: false, loi: P.errs.slice(), chuDe: [], kiHieu: [], ghiChu: [] }); return ket(out); }
     const win = P.win, doc = P.doc, T = gioAo(win, P.errs), L = () => P.lab(), lesson = win.__lab.lesson, hook = lesson.mix || {};
     const bidOf = () => (typeof hook.bid === 'function' ? hook.bid() : hook.bid);

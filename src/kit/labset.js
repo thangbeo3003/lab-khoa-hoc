@@ -786,7 +786,8 @@ export function createLab(host, decl) {
   // và của những món thuộc việc kế tiếp hoặc đang thao tác; các món khác ẩn thẻ cho bàn đỡ rối. Bàn không khai tagFocus thì như cũ.
   function focusSet(B) {
     if (!tagFocus || !B.d.tagFocus) return null;
-    const set = new Set(Object.keys(B.vessel)), n = nextStep(B);
+    const defaults = Array.isArray(B.d.tagFocus) ? B.d.tagFocus : Object.keys(B.vessel);
+    const set = new Set(defaults), n = nextStep(B);
     if (n) { [n.item].concat(n.into || []).forEach((id) => id && set.add(id)); (n.options || []).forEach((o) => o.item && set.add(o.item)); if (n.slot && B.items.shelf) set.add('shelf'); }
     if (B.focus) B.focus.ids.forEach((id) => set.add(id));
     if (B.run && B.run.done && B.d.rinse) ['sink', 'wash', 'waste'].forEach((id) => B.items[id] && set.add(id));

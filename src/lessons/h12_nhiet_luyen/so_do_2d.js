@@ -3,8 +3,7 @@
 // toa chở gang (kho LAB-016) là ẢNH. Mã chỉ vẽ phần sống: ống dẫn và chấm khí, mẫu đổi màu trong ống nung, nước vôi đục, lửa, lớp liệu, gió nóng, CO, giọt gang, gang và xỉ trong ô cắt.
 import { FLAT_IMG as IM, FLAT_META as META } from '../../flat/bench2d.js';
 import { boNhan } from '../../flat/nhan_so_do.js';
-import { OXIT, nung, KHU } from './mo_hinh.js';
-import { MAU_KHI } from './mo_hinh.js';
+import { OXIT, MAU_KHI, TIEP_XUC, TACH_SAN_PHAM, ROT_GANG, coGangLong } from './mo_hinh.js';
 
 const VW = 1000, VH = 600, FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
 const COL = { ink: '#14223a', muted: '#5d6675', rubber: '#7a3a30', steel: '#8b949c', bench: '#d9dde2', benchEdge: '#b9c0c8', ground: '#e4e1da', rail: '#7d8288' };
@@ -50,7 +49,7 @@ function sceneLoCao() {
     /* mở lò dần như 3D: vỏ thép phủ cửa cắt rút từ trên xuống trong khoảng 1,2 giây */
     const dich = D.cut ? 1 : 0; S.mo = S.mo ?? dich; if (S.mo !== dich) S.mo = dich > S.mo ? Math.min(1, S.mo + dt / 1.2) : Math.max(0, S.mo - dt / 1.2); const mo = S.mo;
     /* kết quả đang hiện do lesson.js tính (cùng với 3D): lượt đang chạy, lượt đã ghi khớp cài đặt, hoặc vòng chạy quặng sắt + than cốc ở Vận dụng */
-    const kq = run ? D.live.r : B.opts.kq2d || null, toi = !run || p > 0.35, coKL = !!(kq && kq.ran) && toi, coXi = !!(kq && kq.xi) && toi;
+    const kq = run ? D.live.r : B.opts.kq2d || null, toi = !run || p >= TACH_SAN_PHAM, coKL = !!(kq && kq.ran) && toi, coXi = !!(kq && kq.xi) && toi;
     const oxit = D.oxit || 'Fe2O3', khu = D.khu || 'none', TIM = '#5a3fbf';
     K.rr(0, 520, VW, 80, 0, COL.ground); K.rr(0, 520, VW, 2, 0, '#c9c3b8');
     // đường ray tháo gang
@@ -91,7 +90,7 @@ function sceneLoCao() {
       rows.forEach(([py, x0, x1]) => {
         const sy = Y(py), sx = X(x0), sw = (x1 - x0) * lo.k, rh = 3 * lo.k + 0.6;
         let col;
-        if (coKL && py > yGang) col = mKL; else if (coXi && py > yXi) col = '#d8a64a';
+        if (coKL && py > yGang) col = mKL; else if (coXi && py > yXi) col = '#b8985d';
         else if (py > yNong) col = mix('#3a2a22', '#a33a10', cl((py - yNong) / (yXi - yNong)) * (run ? 1 : 0.6));
         else col = coThan && Math.floor((py - y0 + off) / band) % 2 ? '#2e3033' : mLieu;
         if ((py - y0) / H > mo) col = Math.floor((py - y0) / (H * 0.12)) % 2 ? '#5a6168' : '#636b72'; /* phần cửa chưa mở: vỏ thép lò (các vành thép) */
@@ -103,11 +102,29 @@ function sceneLoCao() {
       // gió nóng ở mắt gió: hai đốm sáng
       const rG = rows.find((r) => r[0] >= y1 - H * 0.2) || rows.at(-1);
       if (run && moXong) { c.save(); c.globalAlpha = 0.75 + Math.sin(S.t * 17) * 0.1; [X(rG[1]) + 10, X(rG[2]) - 10].forEach((x) => { const g = c.createRadialGradient(x, Y(rG[0]), 2, x, Y(rG[0]), 18); g.addColorStop(0, '#fff2b0'); g.addColorStop(1, 'rgba(255,170,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, Y(rG[0]), 18, 0, 6.2832); c.fill(); }); c.restore(); }
-      // CO đi lên (tím), ra khỏi đỉnh thành CO₂ (xám nhạt); giọt gang rơi
-      /* khí đi lên: dưới là gió nóng; giữa là chất khử (CO tím, H₂ trắng) hoặc vẫn gió nóng khi không có chất khử; gần đỉnh là khí ra (CO₂, H₂O nếu oxide bị khử) */
-      const giua = khu === 'CO' ? MAU_KHI.CO : khu === 'H2' ? MAU_KHI.H2 : MAU_KHI.gio, ra = !(kq && kq.ran) ? giua : khu === 'CO' ? MAU_KHI.CO2 : MAU_KHI.H2O;
-      if (run && moXong) { for (let i = 0; i < 26; i++) { const u = (i / 26 + S.t * 0.22) % 1, py = rG[0] - u * (rG[0] - y0), r = rows.reduce((a, b) => (Math.abs(b[0] - py) < Math.abs(a[0] - py) ? b : a)), fx = ((i * 0.618) % 1) * 0.7 + 0.15; K.ball(X(r[1] + (r[2] - r[1]) * fx), Y(py), 3.4, py > rG[0] - H * 0.06 ? MAU_KHI.gio : py > y0 + H * 0.28 ? giua : ra); }
-        if (kq && kq.ran) for (let i = 0; i < 10; i++) { const u = (i / 10 + S.t * 0.6) % 1, py = yNong + u * (yXi - yNong), r = rows.reduce((a, b) => (Math.abs(b[0] - py) < Math.abs(a[0] - py) ? b : a)), fx = ((i * 0.41) % 1) * 0.6 + 0.2; K.ball(X(r[1] + (r[2] - r[1]) * fx), Y(py), 2.6, mKL); } }
+      const giua = MAU_KHI[khu] || MAU_KHI.gio;
+      const ra = !kq?.ran ? giua : khu === 'CO' ? MAU_KHI.CO2 : MAU_KHI.H2O;
+      if (run && moXong) {
+        const rowAt = (py) => rows.reduce((a,b) => Math.abs(b[0]-py) < Math.abs(a[0]-py) ? b : a);
+        for (let i=0;i<3;i++) {
+          const u = (i/3+p*1.45)%1;
+          for (const dir of [1,-1]) {
+            const py = y0 + H*(.11+.63*(dir===1?u:1-u)), row = rowAt(py);
+            const x = X(row[1]+(row[2]-row[1])*(dir===1?.25:.75)), y = Y(py);
+            const color = dir===1 ? '#ffca71' : p>=TACH_SAN_PHAM && py<y0+H*.49 ? ra : giua;
+            K.poly([[x,y-dir*8],[x,y+dir*8]],color,4.2);
+            K.poly([[x-6,y+dir*2],[x,y+dir*8],[x+6,y+dir*2]],color,4.2);
+          }
+        }
+        if (kq?.ran && p >= TIEP_XUC && p < TACH_SAN_PHAM) {
+          const py=y0+H*.45, row=rowAt(py), q=((p-TIEP_XUC)*7)%1;
+          K.ball(X(row[1]+(row[2]-row[1])*(.23+.55*q)),Y(py)-7*Math.sin(Math.PI*q),5,'#ff535c');
+        }
+        if (coKL && khu === 'CO') for (let i=0;i<8;i++) {
+          const u=(i/8+S.t*.6)%1, py=yNong+u*(yXi-yNong), row=rowAt(py);
+          K.ball(X(row[1]+(row[2]-row[1])*(((i*.41)%1)*.6+.2)),Y(py),3,mKL);
+        }
+      }
       const rX = rows.find((r) => r[0] >= yXi) || rows.at(-1), rGa = rows.find((r) => r[0] >= yGang) || rows.at(-1);
       S.box.xi = [X(rX[1]), Y(yXi), (rX[2] - rX[1]) * lo.k, Y(yGang) - Y(yXi)]; S.box.gang = [X(rGa[1]), Y(yGang), (rGa[2] - rGa[1]) * lo.k, Y(y1) - Y(yGang) + 3];
       /* nhãn hai lớp đặt bên TRÁI nồi lò (bên phải là máng tháo và toa chở gang), lớp gang luôn dưới lớp xỉ ít nhất một chiều cao chip */
@@ -120,8 +137,11 @@ function sceneLoCao() {
     }
     // toa chở gang + máng tháo gang
     const toa = K.pic('ladle_car', 800, 584, { w: 250 }); if (toa) { S.box.toa = [toa.x, toa.y, toa.w, toa.h]; const dT = K.chipDo('Toa chở gang'); K.chip('Toa chở gang', toa.x - 10 - dT.w / 2, toa.y + toa.h * 0.55, { huong: 1, moc: [toa.x + toa.w * 0.12, toa.y + toa.h * 0.55] }); } /* phía trên toa là chân lò gió nóng: nhãn đặt bên trái, gióng vào toa */
-    const pM = [[lo.x + lo.w * 0.5, lo.y + lo.h - 8], [640, 548], [toa ? toa.x + toa.w * 0.5 : 800, toa ? toa.y + 6 : 540]];
-    K.poly(pM, '#5a504a', 7); if (run && p > 0.72 && kq && kq.ran) K.poly(pM, kq.mauKL || '#ff9a3c', 3.5); /* chỉ tháo khi đáy lò có kim loại */
+    const mouth = [toa ? toa.x+toa.w*.5 : 800, toa ? toa.y+6 : 540];
+    const start = [lo.x+lo.w*.51, Math.min(lo.y+lo.h-14,mouth[1]-17)];
+    const pM = [start,[start[0]+(mouth[0]-start[0])*.51,start[1]+(mouth[1]-start[1])*.5],mouth];
+    K.poly(pM,'#504340',11); K.poly(pM,'#937661',7);
+    if (run && p >= ROT_GANG && coGangLong({ oxit,khu },kq)) K.poly(pM,kq.mauKL,3.5);
     K.end('12-38 lò cao');
   }
   return { attach, draw, hit: (sx, sy) => K.hitBox(sx, sy) };

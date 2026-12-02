@@ -111,7 +111,8 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   appMain.insertBefore(top, appMain.firstChild);
 
   // ---------- Vùng 2 · lộ trình ----------
-  const outBody = h('div', { class: 'mx-out-body' }), rail = h('div', { class: 'mx-rail' });
+  const outItems = h('div', { class: 'mx-out-items' }), rail = h('div', { class: 'mx-rail' });
+  const outBody = h('div', { class: 'mx-out-body' }, outItems, hook.outlineExtra?.());
   const out = h('aside', { class: 'mx-out', 'aria-label': 'Lộ trình bài học' },
     h('div', { class: 'mx-out-head' }, h('span', { text: 'Lộ trình bài học' }), h('button', { class: 'mx-mini', type: 'button', 'aria-label': 'Thu gọn lộ trình', onclick: () => { U.left = false; draw(); } }, 'Thu ‹')),
     outBody, rail);
@@ -200,7 +201,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   }
   function drawOutline(cur) {
     const all = parts.every(partDone);
-    outBody.replaceChildren(...(LOI.length ? [h('div', { class: 'mx-loi', role: 'alert' }, h('b', { text: 'Lộ trình sai luật xếp màn' }), ...LOI.map((t) => h('span', { text: t })))] : []), ...parts.map((P, pi) => partBox(P, pi, cur)), all
+    outItems.replaceChildren(...(LOI.length ? [h('div', { class: 'mx-loi', role: 'alert' }, h('b', { text: 'Lộ trình sai luật xếp màn' }), ...LOI.map((t) => h('span', { text: t })))] : []), ...parts.map((P, pi) => partBox(P, pi, cur)), all
       ? h('button', { class: 'mx-tk is-on', type: 'button', onclick: () => { D.mix.tk = true; shell.save(); showSum('Tổng kết bài', MIX.tongKet, meta.mainQuestion); } }, h('b', { text: 'Tổng kết bài' }), h('small', { text: 'Trả lời câu hỏi chính' }))
       : h('div', { class: 'mx-tk' }, lockIcon(), h('span', {}, h('b', { text: 'Tổng kết bài' }), h('small', { text: 'mở khi xong các phần' }))));
     rail.replaceChildren(h('button', { class: 'mx-rail-open', type: 'button', 'aria-label': 'Mở lộ trình bài học', onclick: () => { U.left = true; draw(); } }, icon('chevron-right')),
@@ -222,7 +223,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
       const sid = sidOf(M), ready = luotXong(kb.rows(), M).every(Boolean);
       const answers = D.mix.tl[sid] || {};
       const box = h('section', { class: 'mx-hoi' }, h('h3', { text: 'Trả lời' }));
-      if (!ready) box.append(h('p', { text: 'Chạy đủ hai lượt của bài để trả lời' }));
+      if (!ready) box.append(h('p', { text: 'Chạy đủ ' + M.luot.length + ' lượt của bài để trả lời' }));
       for (const q of M.hoi) {
         const group = h('fieldset', { disabled: ready ? null : true }, h('legend', { text: q.q }));
         for (const [i, c] of q.chon.entries()) {

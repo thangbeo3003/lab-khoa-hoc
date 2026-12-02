@@ -20,3 +20,9 @@ Dựng lại 30/11/2026 theo giáo án chủ duyệt ("Duyệt, dựng đi"). B�
 | Nạp CuO vào lò cao cho đồng lỏng | `bai_tu_dat` | Phép thử minh hoạ cho phản ứng CuO + CO; đồng ngoài đời không luyện trong lò cao | Ghi chú tại chỗ |
 | CaO nạp vào lò đi vào xỉ, không cho kim loại | `khoa_hoc` | Trong lò cao thật, đá vôi (CaCO₃ → CaO) là chất trợ dung, kết hợp tạp chất thành xỉ; steelUniversity, *Blast Furnace Process* | |
 | Chỉ thổi gió nóng, không có chất khử: oxide còn nguyên | `khoa_hoc` | Nhiệt độ một mình không tách oxygen khỏi Fe₂O₃, CuO trong điều kiện lò | Lượt đối chứng của bài |
+
+## Mô phỏng chuyển oxygen
+
+Mặt cắt và ô vi mô dùng chung cấu hình của lượt. Trong lò cao, phối liệu rắn đi xuống, khí khử đi lên và tiếp xúc với oxide. Ô vi mô đếm số nguyên tử theo phương trình tổng, vẽ một phần mạng oxide rắn và lược các oxide trung gian. Các nhịp trên màn hình để quan sát, thời gian và cách sắp hạt là quy ước. [Mô tả vùng phản ứng, giáo trình NPTEL](https://archive.nptel.ac.in/content/storage2/courses/113104060/lecture28/28_2.htm) · [Tổng quan luyện sắt bằng CO và H₂](https://doi.org/10.1038/s44296-024-00036-6)
+
+Lượt Fe₂O₃ + CO nối tới cảnh tháo gang theo máng và xỉ nổi trên gang. Lượt H₂ cho sắt và hơi nước trong phép thử của bài. Ba nhịp trong ô vi mô có thể xem riêng với sa bàn và không tính thành lượt thí nghiệm.

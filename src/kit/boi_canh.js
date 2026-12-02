@@ -18,23 +18,25 @@ const MAT = {
 
 // ---------- MẶT ĐẤT có vân: vẽ lên canvas (x: −w/2 → w/2 từ trái sang phải; z: −d/2 ở mép trên → d/2 ở mép dưới = phía người xem) ----------
 // zones: [{ x, z0, z1, w, fill, line, no }] viền khu đậm màu · roads: [{ z0, z1 }] · grass: [{ z0, z1 }] · badge(c, x, y, r, no, color): hàm vẽ huy hiệu số của bài
-export function veMatDat(c, W, H, { w, d, zones = [], roads = [], grass = [], badge = null, font = 'sans-serif', seed = 5 }) {
+export function veMatDat(c, W, H, { w, d, zones = [], roads = [], grass = [], badge = null, font = 'sans-serif', seed = 5, paintGround = true }) {
   const s = W / w, X = (x) => (x + w / 2) * s, Z = (z) => (z + d / 2) * s, R = rng(seed);
-  c.fillStyle = '#ece8e1'; c.fillRect(0, 0, W, H); // nền đất ấm (DEFINE_SA_BAN 10.8)
-  // tấm bê tông 1 đơn vị (8 m): mỗi tấm sáng tối hơi khác nhau, mạch ghép mảnh
-  for (let ix = 0; ix < Math.ceil(w); ix++) for (let iz = 0; iz < Math.ceil(d); iz++) { const k = (R() - 0.5) * 0.045; c.fillStyle = k > 0 ? `rgba(255,255,255,${k * 4})` : `rgba(60,70,80,${-k * 2.2})`; c.fillRect(ix * s, iz * s, s, s); }
-  c.strokeStyle = 'rgba(150,140,128,0.3)'; c.lineWidth = Math.max(1.5, s * 0.012);
-  for (let x = 0; x <= w; x++) { c.beginPath(); c.moveTo(x * s, 0); c.lineTo(x * s, H); c.stroke(); }
-  for (let z = 0; z <= d; z++) { c.beginPath(); c.moveTo(0, z * s); c.lineTo(W, z * s); c.stroke(); }
-  // vệt loang: nước mưa, dầu, vết bánh xe
-  for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * H, r = s * (0.15 + R() * 0.55), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(70,78,86,${0.05 + R() * 0.07})`); g.addColorStop(1, 'rgba(70,78,86,0)'); c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1 + R() * 1.6, 1); c.translate(-x, -y); c.fillRect(x - r * 3, y - r, r * 6, r * 2); c.restore(); }
-  // dải cỏ
-  grass.forEach(({ z0, z1 }) => { c.fillStyle = '#d2e3c6'; c.fillRect(0, Z(z0), W, Z(z1) - Z(z0)); for (let i = 0; i < 900; i++) { c.fillStyle = R() > 0.5 ? 'rgba(120,170,100,0.35)' : 'rgba(235,245,225,0.5)'; c.fillRect(R() * W, Z(z0) + R() * (Z(z1) - Z(z0)), s * 0.03, s * 0.015); } });
-  // đường nhựa: hai vạch mép liền, vạch tim đứt
-  roads.forEach(({ z0, z1 }) => { const y0 = Z(z0), y1 = Z(z1), hh = y1 - y0; c.fillStyle = '#7a8189'; c.fillRect(0, y0, W, hh);
-    for (let i = 0; i < 1600; i++) { c.fillStyle = R() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; c.fillRect(R() * W, y0 + R() * hh, s * 0.04, s * 0.012); }
-    c.fillStyle = '#eef1f2'; c.fillRect(0, y0 + hh * 0.07, W, hh * 0.025); c.fillRect(0, y1 - hh * 0.095, W, hh * 0.025);
-    c.fillStyle = '#f3e7b0'; for (let x = 0; x < W; x += s * 0.75) c.fillRect(x, y0 + hh * 0.49, s * 0.4, hh * 0.03); });
+  if (paintGround) {
+    c.fillStyle = '#ece8e1'; c.fillRect(0, 0, W, H); // nền đất ấm (DEFINE_SA_BAN 10.8)
+    // tấm bê tông 1 đơn vị (8 m): mỗi tấm sáng tối hơi khác nhau, mạch ghép mảnh
+    for (let ix = 0; ix < Math.ceil(w); ix++) for (let iz = 0; iz < Math.ceil(d); iz++) { const k = (R() - 0.5) * 0.045; c.fillStyle = k > 0 ? `rgba(255,255,255,${k * 4})` : `rgba(60,70,80,${-k * 2.2})`; c.fillRect(ix * s, iz * s, s, s); }
+    c.strokeStyle = 'rgba(150,140,128,0.3)'; c.lineWidth = Math.max(1.5, s * 0.012);
+    for (let x = 0; x <= w; x++) { c.beginPath(); c.moveTo(x * s, 0); c.lineTo(x * s, H); c.stroke(); }
+    for (let z = 0; z <= d; z++) { c.beginPath(); c.moveTo(0, z * s); c.lineTo(W, z * s); c.stroke(); }
+    // vệt loang: nước mưa, dầu, vết bánh xe
+    for (let i = 0; i < 70; i++) { const x = R() * W, y = R() * H, r = s * (0.15 + R() * 0.55), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(70,78,86,${0.05 + R() * 0.07})`); g.addColorStop(1, 'rgba(70,78,86,0)'); c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1 + R() * 1.6, 1); c.translate(-x, -y); c.fillRect(x - r * 3, y - r, r * 6, r * 2); c.restore(); }
+    // dải cỏ
+    grass.forEach(({ z0, z1 }) => { c.fillStyle = '#d2e3c6'; c.fillRect(0, Z(z0), W, Z(z1) - Z(z0)); for (let i = 0; i < 900; i++) { c.fillStyle = R() > 0.5 ? 'rgba(120,170,100,0.35)' : 'rgba(235,245,225,0.5)'; c.fillRect(R() * W, Z(z0) + R() * (Z(z1) - Z(z0)), s * 0.03, s * 0.015); } });
+    // đường nhựa: hai vạch mép liền, vạch tim đứt
+    roads.forEach(({ z0, z1 }) => { const y0 = Z(z0), y1 = Z(z1), hh = y1 - y0; c.fillStyle = '#7a8189'; c.fillRect(0, y0, W, hh);
+      for (let i = 0; i < 1600; i++) { c.fillStyle = R() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; c.fillRect(R() * W, y0 + R() * hh, s * 0.04, s * 0.012); }
+      c.fillStyle = '#eef1f2'; c.fillRect(0, y0 + hh * 0.07, W, hh * 0.025); c.fillRect(0, y1 - hh * 0.095, W, hh * 0.025);
+      c.fillStyle = '#f3e7b0'; for (let x = 0; x < W; x += s * 0.75) c.fillRect(x, y0 + hh * 0.49, s * 0.4, hh * 0.03); });
+  }
   // khu của bài: lòng sáng hơn nền, viền đậm màu khu
   // Tên khu: nhãn nhỏ nằm trên mặt đất ở góc trước bên trái của khu (huy hiệu số + tên, chữ cao 0,16 đơn vị), nền trắng mờ để đọc được trên vân đất
   zones.forEach(({ x, z0, z1, w: zw, fill = 'rgba(255,255,255,0.6)', line, no, name }) => { const x0 = X(x - zw / 2), y0 = Z(z0), ww = zw * s, hh = Z(z1) - y0, lw = s * 0.07;

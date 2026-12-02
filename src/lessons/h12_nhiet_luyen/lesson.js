@@ -8,16 +8,35 @@ import { createLab } from '../../kit/labset.js';
 import { khop, banGhi, luotXong, manXong, catBot, caiDatBuoc, thuocMan, datLaiMan } from '../../shell/luot.js';
 import { tienHanh } from './luot_bai.js';
 import { meta, steps, lab as DECL, SUMMARY, SAFETY, MIX, TEN_KHU } from './giao_an.js';
-import { OXIT, KHU, NHAN_KHI, NHAN_LO_CAO, nung } from './mo_hinh.js';
+import { OXIT, KHU, NHAN_KHI, NHAN_LO_CAO, nung, coGangLong, chuTrinhOxygen, mocLo, TACH_SAN_PHAM, ROT_GANG } from './mo_hinh.js';
+import { taoOxygenBox } from './chuyen_oxygen.js';
 const MODE2D = /[?&]mode=2d(?![\w])/.test(location.search);
 const { createLab2d } = MODE2D ? await import('../../flat/labset2d.js') : {};
 const { declaration2d } = MODE2D ? await import('./so_do_2d.js') : {};
-const { MAKE_LO_CAO, phongLoCao, suongLoCao } = MODE2D ? {} : await import('./lo_cao_3d.js');
+const { itemsLoCao, phongLoCao, suongLoCao } = MODE2D ? {} : await import('./lo_cao_3d.js');
+const query = new URLSearchParams(location.search);
+const thuBlender = !MODE2D && query.get('vo-lo') === 'blender';
+const thuCanhNgoai = !MODE2D && query.get('canh-lo') === 'ngoai-troi';
+const [voBlender, [canhNgoai, datTroiNgoai]] = await Promise.all([
+  thuBlender ? import('./vo_lo_blender.js').then((m) => m.loadVoLoBlender()).catch((error) => {
+    console.warn('Thân lò Blender không tải được.', error);
+    return null;
+  }) : null,
+  thuCanhNgoai ? import('./boi_canh_lo_cao.js').then(async (m) => [await m.loadCanhLoCao(), m.datTroiNgoai]).catch((error) => {
+    console.warn('Bối cảnh lò cao không tải được.', error);
+    return [];
+  }) : [],
+]);
 
 export { meta, steps, MIX };
 
 // Khai 3D: món nào dựng bằng hàm nào; sa bàn lò cao đặt trên nền trơn có phông xa (không phòng lab, không mặt bàn)
-const declaration3d = (decl) => ({ ...decl, benches: decl.benches.map((b) => ({ ...b, backdrop: 0xf2f6ff, island: false, items: b.items.map((it) => (MAKE_LO_CAO[it.id] ? { ...it, make3d: MAKE_LO_CAO[it.id] } : it)) })) });
+const declaration3d = (decl) => ({ ...decl, benches: decl.benches.map((b) => ({
+  ...b, backdrop: 0xf2f6ff, island: false,
+  tagFocus: canhNgoai ? ['lo', 'quang', 'bonh2', 'toa'] : b.tagFocus,
+  view: canhNgoai ? { ...b.view, target: [0, 1.95, 0], el: 13, fov: 37, h: 7.1, w: 13.9 } : b.view,
+  items: itemsLoCao(b.items, { voBlender, canhNgoai: canhNgoai?.landscape, stone: canhNgoai?.stone }),
+})) });
 
 const BID = (i) => steps[i].bench;
 const CUT = ['cut']; /* mở mặt cắt là việc thật ở cả 2D và 3D (chủ 30/11) */
@@ -33,6 +52,30 @@ const CSS = `
 .sb-note { margin:6px 0 0; font-size:11px; line-height:15px; color:var(--muted,#666878); }
 .sb-fixed { margin:0 0 10px; padding:7px 9px; border-radius:8px; background:var(--surface-2,#f4f4f8); font-size:12px; line-height:16px; color:var(--text,#090a2b); }
 .lk-panel .sb-read em { display:block; margin:0; }
+.nl-oxygen { flex:none; background:#fff; border:1px solid var(--border,#dddce7); border-radius:14px; }
+.nl-oxygen summary { cursor:pointer; padding:9px 10px; font-size:13px; color:var(--text,#15172c); }
+.nl-oxygen summary small { display:block; margin:2px 0 0 15px; color:var(--muted,#525b6e); font-size:11px; }
+.nl-oxy-tools { display:flex; justify-content:flex-end; padding:0 9px 5px; }
+.nl-oxy-zoom { border:1px solid #d9d8e3; border-radius:6px; background:#fff; color:#45408b; padding:3px 7px; cursor:pointer; font:600 11px/16px system-ui; }
+.nl-oxy-dialog { width:min(490px,calc(100% - 24px)); padding:13px 14px 15px; border:1px solid #d9d8e3; border-radius:16px; background:#fff; color:#181e32; }
+.nl-oxy-dialog::backdrop { background:#18213a75; }
+.nl-oxy-dialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 9px 10px; }
+.nl-oxy-dialog .nl-oxy-note { font-size:14px; min-height:0; }
+.nl-oxy-dialog .nl-oxy-eq { font-size:15px; }
+.nl-oxy-dialog .nl-oxy-steps button,.nl-oxy-dialog .nl-oxy-play { font-size:13px; min-height:33px; }
+.nl-oxy-content { display:grid; gap:7px; padding:0 9px 10px; }
+.nl-oxy-content canvas { display:block; background:#edf3f8; border-radius:8px; width:100%; height:auto; }
+.nl-oxy-eq { font-size:11px; text-align:center; min-height:15px; overflow-wrap:anywhere; }
+.nl-oxy-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; }
+.nl-oxy-steps button,.nl-oxy-play { background:#fff; border:1px solid #d9d8e3; border-radius:7px; min-height:27px; padding:1px 2px; font:600 11px/15px system-ui; color:var(--text,#15172c); cursor:pointer; }
+.nl-oxy-steps button[aria-pressed="true"],.nl-oxy-play { background:#efecff; border-color:#c4b9ff; color:#3930a3; }
+.nl-oxy-steps button:disabled,.nl-oxy-play:disabled { cursor:default; }
+.nl-oxy-note { margin:0; font-size:11.5px; line-height:1.32; color:var(--text,#15172c); min-height:30px; }
+.nl-oxy-help { font-size:10.5px; line-height:1.25; color:var(--muted,#525b6e); }
+.lk-eqcard.nl-flow b { font-size:15px; line-height:20px; white-space:normal; }
+.lk-eqcard.nl-flow em { font-size:11.5px; line-height:15px; color:#43506a; }
+.ds.is-v3 .lk-stage.is-zoomed .lk-eqcard.nl-flow.is-bottom { display:flex; flex-wrap:wrap; justify-content:center; border-radius:12px; gap:2px 8px; }
+.ds.is-v3 .lk-stage.is-zoomed .lk-eqcard.nl-flow.is-bottom em { display:block; }
 .nl-pt { font:600 13px/18px "IBM Plex Sans", system-ui, sans-serif; color:var(--text,#090a2b); }
 `;
 
@@ -42,15 +85,22 @@ export function createLesson(shell) {
   if (!document.getElementById('nl-css')) document.head.append(h('style', { id: 'nl-css', text: CSS }));
   // Sa bàn lò cao: phông xa, sương, độ sáng theo bảng 10.8 (cả bài một sa bàn)
   const LOCAO = DECL.benches.find((b) => b.id === 'locao');
-  const phong = !MODE2D && stage.scene ? phongLoCao(LOCAO.at) : null; if (phong) stage.scene.add(phong);
-  if (!MODE2D && stage.scene) stage.scene.fog = suongLoCao(); if (!MODE2D && stage.renderer) stage.renderer.toneMappingExposure = 0.98;
+  if (!MODE2D && stage.scene) {
+    if (canhNgoai) datTroiNgoai(stage, LOCAO.at, canhNgoai.sky);
+    else {
+      stage.scene.add(phongLoCao(LOCAO.at));
+      stage.scene.fog = suongLoCao();
+    }
+    stage.renderer.toneMappingExposure = 0.98;
+  }
+  const oxygenBox = taoOxygenBox();
   const D = shell.state.data;
   D.done = D.done || {}; D.reveal = D.reveal || {}; D.rows = D.rows || []; D.lc = { chay: 0, chon: null, ...(D.lc || {}) };
   D.lastRunId = Math.max(D.lastRunId || 0, ...D.rows.map((r) => r.id || 0));
   const S = { step: 0, ui: null, acc: 0, replaying: false, seen: 0, moved: false };
   const B = (id = BID(S.step)) => lab.benches[id], U = (id, bid) => B(bid).items[id].obj.userData;
 
-  const eqCard = h('div', { class: 'lk-eqcard is-bottom', hidden: true }), toastEl = h('div', { class: 'lk-toast', hidden: true, role: 'status' });
+  const eqCard = h('div', { class: 'lk-eqcard is-bottom', hidden: true, role: 'status' }), toastEl = h('div', { class: 'lk-toast', hidden: true, role: 'status' });
   const resetBtn = h('button', { class: 'lk-btn lk-reset', type: 'button', hidden: true, onclick: () => stage.resetView() }, '⟲ Về góc chuẩn');
   shell.els.stage.append(eqCard, toastEl, resetBtn);
   let cam0 = null, toastT = 0;
@@ -116,17 +166,22 @@ export function createLesson(shell) {
     const d = lc.data, live = d.live, run = !!live, th = TIEN_HANH(S.step), r = th ? lastRow() : null;
     /* kết quả đang hiện: lượt đang chạy; ở Tiến hành là lượt đã ghi khớp cài đặt; ở Vận dụng là vòng chạy quặng sắt + than cốc nếu đã chạy */
     const kq = live ? live.r : th ? kqOf(r) : S.step === 3 && D.lc.chay > 0 ? nung({ oxit: 'Fe2O3', khu: 'CO' }) : null;
+    const cfg = live?.c || { oxit: d.oxit || 'Fe2O3', khu: d.khu || 'none' };
+    oxygenBox.sync(cfg, run, d.prog || 0, !!kq && !run);
     lc.opts.lastRow2d = r; lc.opts.kq2d = kq; /* sơ đồ 2D đọc cùng kết quả với 3D */
-    U('lo', 'locao').set({ cut: !!d.cut, prog: d.prog || 0, chay: run, n: d.chay || 0, cfg: { oxit: d.oxit || 'Fe2O3', khu: d.khu || 'none' }, kq });
+    U('lo', 'locao').set({ cut: !!d.cut, prog: d.prog || 0, chay: run, n: d.chay || 0, cfg, kq });
     [['quang', 'Fe2O3'], ['cuo', 'CuO'], ['cao', 'CaO']].forEach(([id, ox]) => U(id, 'locao').set({ chon: th && d.oxit === ox }));
     U('than', 'locao').set({ chon: th && d.khu === 'CO' }); U('bonh2', 'locao').set({ mo: d.khu === 'H2', chay: run });
-    U('gio', 'locao').set({ chay: run }); U('cau', 'locao').set({ chay: run }); U('toa', 'locao').set({ hung: run && d.prog > 0.72 && !!(kq && kq.ran) });
-    const toi = !run || d.prog > 0.35, coKL = !!d.cut && !!(kq && kq.ran) && toi;
-    U('gang', 'locao').set({ hien: coKL }); U('xi', 'locao').set({ hien: !!d.cut });
-    if (lc.items.gang.obj) lc.items.gang.obj.visible = coKL; if (lc.items.xi.obj) lc.items.xi.obj.visible = !!d.cut;
+    U('gio', 'locao').set({ chay: run }); U('cau', 'locao').set({ chay: run }); U('toa', 'locao').set({ hung: run && d.prog >= ROT_GANG && coGangLong(cfg, kq) });
+    const toi = !run || d.prog >= TACH_SAN_PHAM;
+    const coKL = !!d.cut && !!kq?.ran && toi, coXi = !!d.cut && !!kq?.xi && toi;
+    U('gang', 'locao').set({ hien: coKL }); U('xi', 'locao').set({ hien: coXi });
+    if (lc.items.gang.obj) lc.items.gang.obj.visible = coKL;
+    if (lc.items.xi.obj) lc.items.xi.obj.visible = coXi;
     /* Tiến hành: thẻ ở đáy lò đọc kết quả lượt (kim loại lỏng, hay không có kim loại); Vận dụng giữ tên hai lớp để chạm */
     if (lc.tag) { const t = th && kq && toi ? `Đáy lò: ${kq.day}` : null;
       lc.tag('gang', t && kq.ran ? t : 'Lớp gang'); lc.tag('xi', t && !kq.ran ? t : 'Lớp xỉ'); }
+    showEq(live, cfg, kq, d.prog);
   }
   function tick(dt) {
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.hidden = true; }
@@ -197,9 +252,36 @@ export function createLesson(shell) {
         h('button', { class: 'lk-btn', type: 'button', onclick: () => resetStep(i) }, 'Đặt lại bước này')));
     requestAnimationFrame(syncInsets);
   }
-  function showEq() {
-    const b = DECL.benches.find((x) => x.id === BID(S.step)), r = TIEN_HANH(S.step) ? kqOf(lastRow()) : null; eqCard.hidden = false;
-    eqCard.replaceChildren(h('small', {}, h('i', { style: `background:${b.color}` }), MODE2D ? b.name.replace('Sa bàn', 'Sơ đồ') : b.name), h('b', { text: r && r.pt ? r.pt : b.eq }), h('em', { text: r ? `lượt gần nhất: ${OXIT[r.oxit].ten} · ${TEN_KHU[r.khu]} → ${r.day}` : b.cond }));
+  let eqKey = '';
+  function showEq(live, cfg, result, p = 0) {
+    const b = DECL.benches.find((x) => x.id === BID(S.step));
+    // Những lượt không khử được hiện kết quả của chính lượt đó, kể cả sau khi khí đã ngừng chạy.
+    if (!cfg) {
+      const d = lab.benches.locao.data;
+      if (d.live) return showEq(d.live,d.live.c,d.live.r,d.prog);
+      const r = kqOf(lastRow());
+      result = r || (S.step === 3 && D.lc.chay > 0 ? nung({ oxit: 'Fe2O3', khu: 'CO' }) : null);
+      cfg = r ? { oxit: r.oxit, khu: r.khu } : curSet();
+    }
+    let headline = b.eq, detail = b.cond, phase = '';
+    if (live) {
+      const i = mocLo(p), story = chuTrinhOxygen(cfg,result);
+      headline = [story.first, story.transfer, story.final][i];
+      phase = ['Dòng đi ngược chiều', 'Khí gặp oxide', 'Tách sản phẩm'][i];
+      detail = i === 2 ? result.pt || 'Oxide không bị khử' : '';
+    } else if (result) {
+      phase = 'Kết quả lượt';
+      headline = chuTrinhOxygen(cfg,result).final;
+      detail = result.pt || 'Oxide không bị khử';
+    }
+    if (result?.xi && coGangLong(cfg,result) && detail) detail += ' · Xỉ nổi trên gang.';
+    const key = phase + '|' + headline + '|' + detail;
+    if (eqKey === key) return;
+    eqKey = key;
+    eqCard.hidden = false;
+    eqCard.classList.toggle('nl-flow', !!phase);
+    eqCard.replaceChildren(h('small', {}, h('i', { style: `background:${b.color}` }), phase || (MODE2D ? b.name.replace('Sa bàn','Sơ đồ') : b.name)),
+      h('b', { text: headline }), detail && h('em', { text: detail }));
   }
 
   // Vào một bước: đặt lại bàn theo màn (biến giữ nguyên + lượt đầu chưa xong)
@@ -226,10 +308,13 @@ export function createLesson(shell) {
       lab.setActive(bid); applyNames(); showEq(); syncInsets();
       if (!MODE2D) { const f = FRAME[i]; lab.frame(bid, f ? f[0] : null, f ? f[1] : null); }
       lab.view(bid);
-      if (TIEN_HANH(i) && !D.rows.some((r) => r.step === i)) toast(SAFETY, 8);
+      if (thuCanhNgoai && !canhNgoai) toast('Bối cảnh ngoài trời tải lỗi. Đang hiển thị cảnh hiện tại.', 12);
+      else if (thuBlender && !voBlender) toast('Thân lò Blender tải lỗi. Đang hiển thị bản Three.js.', 12);
+      else if (TIEN_HANH(i) && !D.rows.some((r) => r.step === i)) toast(SAFETY, 8);
     },
     renderCard, renderPanel, isDone,
     mix: {
+      outlineExtra: () => oxygenBox.panel,
       chart(el){chartHosts.add(el);drawOutcomes(el,D.rows,S.step,kqOf);},
       bid: () => BID(S.step), bindScene: (read) => { S.manHienTai = read; }, reset: (i) => resetStep(i),
       knob: { get: (k) => curSet()[k], set: (k, v) => {

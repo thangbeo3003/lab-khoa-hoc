@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>So sánh thân lò cao | Lab Khoa Học</title>
+  <link rel="stylesheet" href="./src/free/ds_font.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+  <style>
+    :root { color-scheme: light; font-family: "IBM Plex Sans", system-ui, sans-serif; color: #20212b; background: #f5f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1600px; margin: 0 auto; padding: clamp(16px, 3vw, 42px); }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    header p { color: #57576a; font-size: 0.9rem; margin: 0 0 3px; }
+    nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    nav a:not(.open) { color: #4436a3; font-size: 0.9rem; text-underline-offset: 3px; }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); line-height: 1.12; letter-spacing: -0.035em; margin: 0; }
+    h2 { font-size: 1rem; line-height: 1.3; margin: 0; font-weight: 600; }
+    button, .open { appearance: none; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; line-height: 1.2; border: 1px solid #d9dbe3; background: #fff; color: #252534; padding: 10px 13px; border-radius: 8px; }
+    button[aria-pressed="true"] { background: #eeecfb; border-color: #c7bdf7; color: #4436a3; }
+    .open { background: #4b3eb3; color: #fff; border-color: transparent; display: inline-flex; align-items: center; gap: 8px; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #4b3eb3; outline-offset: 3px; }
+    button:disabled { cursor: wait; opacity: 0.55; }
+    .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 24px 0 12px; }
+    .view-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hint { margin: 0 0 0 auto; color: #57576a; font-size: 0.875rem; }
+    .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #d9dbe3; border-radius: 13px; overflow: hidden; background: #e9edf3; }
+    .pane + .pane { border-inline-start: 1px solid #d9dbe3; }
+    .pane header { background: #fff; align-items: center; padding: 11px 14px; }
+    .pane header a { color: #4436a3; font-size: 0.875rem; text-underline-offset: 3px; }
+    .stage { height: clamp(360px, 69svh, 720px); position: relative; }
+    .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    .stage canvas:active { cursor: grabbing; }
+    [role="status"] { font-size: 0.9rem; color: #57576a; }
+    @media (max-width: 620px) {
+      .views { grid-template-columns: 1fr; }
+      .pane + .pane { border-inline-start: 0; border-block-start: 1px solid #d9dbe3; }
+      .stage { height: clamp(330px, 54svh, 510px); }
+      .hint { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p>Lab Khoa Học · CHEM12-38</p>
+        <h1>So sánh thân lò cao</h1>
+      </div>
+      <nav aria-label="Bản thử lò cao">
+        <a id="other-comparison" href="?so=boi-canh">So bối cảnh</a>
+        <a class="open" id="open-lesson" href="./index.html?bai=CHEM12-38&amp;mode=3d&amp;vo-lo=blender&amp;man=1.0">Mở bài với bản Blender <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <div class="tools">
+      <button id="cut" type="button" aria-pressed="true" disabled>Mặt cắt</button>
+      <div class="view-tools" role="group" aria-label="Góc nhìn">
+        <button id="full" type="button" aria-pressed="true" disabled>Toàn thân</button>
+        <button id="hearth" type="button" aria-pressed="false" disabled>Cận đáy lò</button>
+        <button id="yard" type="button" aria-pressed="false" hidden disabled>Kho, bồn và toa</button>
+      </div>
+      <p class="hint">Kéo hoặc cuộn ở một khung để xoay hoặc phóng cả hai.</p>
+    </div>
+    <div class="views">
+      <section class="pane" aria-labelledby="baseline-title">
+        <header>
+          <h2 id="baseline-title">Three.js · Bản hiện tại</h2>
+          <a id="open-baseline" href="./index.html?bai=CHEM12-38&amp;mode=3d&amp;man=1.0">Mở bài gốc</a>
+        </header>
+        <div class="stage" id="baseline"></div>
+      </section>
+      <section class="pane" aria-labelledby="blender-title">
+        <header><h2 id="blender-title">Blender · Bản thử</h2></header>
+        <div class="stage" id="blender"></div>
+      </section>
+    </div>
+    <p id="status" role="status">Đang tải mô hình Blender…</p>
+  </main>
+  <script type="module" src="./src/lessons/h12_nhiet_luyen/so_sanh_lo_cao.js"></script>
+</body>
+</html>
