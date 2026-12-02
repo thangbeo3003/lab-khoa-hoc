@@ -45,7 +45,7 @@ for (const mode of modes) for (const [w, h] of kho) {
   const sec = el('section'), sum = el('div', 'sum', 'Đang chạy…');
   sec.append(el('h2', null, `${bai} · ${mode} · ${w}×${h}`), sum); out.append(sec);
   let r;
-  try { r = await diBai({ bai, mode, w, h, dir, max, tt, voLo: q.get('vo-lo'), canhLo: q.get('canh-lo'),
+  try { r = await diBai({ bai, mode, w, h, dir, max, tt, voLo: q.get('vo-lo'), canhLo: q.get('canh-lo'), canh: q.get('canh'),
     onBuoc: (t) => { buoc.textContent = ngan(t, 160); } }); }
   catch (e) { sum.textContent = 'Không chạy được: ' + e.message; sum.className = 'sum bad'; datHet = false; window.__qa.ketQua.push({ bai, mode, w, h, loi: e.message }); continue; }
   const wrap = el('div', 'scroll'), tb = el('table'), hd = el('tr');

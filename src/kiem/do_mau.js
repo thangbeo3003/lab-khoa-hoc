@@ -67,6 +67,25 @@ export function ganKiemMau(el, layLab = () => null) {
     }
     return { loi: 'khung vẽ trống ở cả 8 nhịp (bài không vẽ lại khi được gọi)' };
   }
+  // E17, E18 (DEFINE_CHAT_LIEU 2c): chất liệu thân thiết bị của các món có thẻ tên. Chỉ đo được trên sân khấu chung (bài khai món qua kit/labset.js).
+  window.__kiemChatLieu = () => {
+    const lab = layLab(); if (!lab || !lab.benches) return { loi: 'bài không dùng sân khấu chung: chưa đo được (E16)', dat: null };
+    const CHUC = ['vang', 'kinhToi', 'do', 'dong']; /* màu chức năng không gắn vân (2c luật 4); đồng thau là viền đồng hồ, khớp nhỏ: chi tiết, không tính */
+    let tong = 0, coVan = 0; const theoVai = {}, thieu = new Set();
+    Object.values(lab.benches).forEach((B) => Object.values(B.items).forEach((it) => {
+      if (!it.spec || !it.spec.tag || !it.obj) return;
+      it.obj.traverse((o) => {
+        if (!o.isMesh || !o.visible) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          const vai = m && m.userData && m.userData.vai; if (!vai || CHUC.includes(vai)) return;
+          tong++; if (m.userData.anhVan) coVan++; else thieu.add(vai);
+          (theoVai[vai] ??= new Set()).add(m.userData.anhVan || '(không vân)');
+        });
+      });
+    }));
+    const pc = tong ? Math.round((coVan / tong) * 100) : 0;
+    return { luoiThanThietBi: tong, coAnhVanThuVien: coVan, phanTram: pc, vaiChuaCoVan: [...thieu], anhTheoVai: Object.fromEntries(Object.entries(theoVai).map(([k, v]) => [k, [...v]])), datE18: tong > 0 && pc >= 90 };
+  };
   window.__kiemMau = async () => {
     const r = await chup(); if (r.loi) return { loi: r.loi, dat: null };
     const m = r.m, s = el.getBoundingClientRect(), lab = layLab(), st = lab && lab.stage;

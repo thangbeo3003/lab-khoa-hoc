@@ -64,7 +64,7 @@ export function gioAo(win, errs = []) {
 
 // ---------- Đi một bài ở một mode và một cỡ khung ----------
 // opts: { bai, mode, w, h, dir, max = 80, tt = 'gia', onMan(rec), onBuoc(text) } → { bai, mode, w, h, mans: [...], tong, dat, dung, tongKet }
-export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', voLo, canhLo, onBuoc = null } = {}) {
+export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', voLo, canhLo, canh, onBuoc = null } = {}) {
   if (!dir) throw new Error('Chưa biết thư mục của bài ' + bai + ' (thêm vào THU_MUC hoặc truyền &dir=)');
   const bak = luuTienDo(), out = { bai, mode, w, h, mans: [], dung: '', tongKet: false, bam: 0 };
   let P = null;
@@ -76,6 +76,7 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
       if (voLo) query.set('vo-lo', voLo); /* 02/12: bản Blender và cảnh ngoài trời là mặc định, nên cần truyền được cả 'cu' để đi bản dựng bằng mã */
       if (canhLo) query.set('canh-lo', canhLo);
     }
+    if (canh) query.set('canh', canh); /* 03/12: cảnh ngoài trời chung của bài dựng bằng mã (&canh=ngoai-troi), áp cho mọi bài; 2D bỏ qua tham số này */
     out.url = './index.html?' + query;
     P = await moTrang(out.url, w, h);
     if (!P.ready) { out.dung = 'TRANG KHÔNG MỞ ĐƯỢC'; out.mans.push({ sid: '-', ten: 'Mở trang', toi: false, xong: false, loi: P.errs.slice(), chuDe: [], kiHieu: [], che: [], cheSo: [], cheCanh: [], ghiChu: [] }); return ket(out); }
@@ -185,6 +186,8 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     await settle();
     // E13–E16 (DEFINE_SA_BAN mục 14.4, 15.1): đo MỘT lần ở khung vào bài của bản 3D, trước khi học sinh chạm gì. Bản 2D màu đi theo ảnh kho: chưa đo.
     if (mode === '3d' && win.__kiemMau) {
+      const st = L() && L().stage; /* bài nạp cảnh không đồng bộ (trời, cỏ) thì chờ tải xong rồi mới đo, tối đa 10 giây; trước 03/12 đo sớm ra số của nền trống */
+      if (st && st.dangTaiCanh) { let xongTai = false; st.dangTaiCanh.then(() => { xongTai = true; }, () => { xongTai = true; }); for (let k = 0; k < 50 && !xongTai; k++) { await new Promise((z) => setTimeout(z, 200)); await troi(3); } await troi(12); }
       let r = null, xong = false; win.__kiemMau().then((v) => { r = v; xong = true; }).catch((e) => { r = { loi: String(e && e.message || e) }; xong = true; });
       for (let k = 0; k < 40 && !xong; k++) await troi(6);
       out.mau = !xong ? { loi: 'đo màu không xong' } : r;

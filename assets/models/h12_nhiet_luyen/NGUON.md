@@ -5,7 +5,7 @@
 | Cây | [Tree Small 02](https://polyhaven.com/a/tree_small_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) | Giữ dải cây ven đường và các cụm cây lá rộng sau hàng rào trên cùng thước 8 m/đơn vị. Dùng chung lưới cho cây cùng mẫu. |
 | Địa hình | [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Lấy một vùng từ ô SRTM `N21E105`, nén cao độ tương đối, san sân và tạo cốt thấp ở tuyến ray nhận gang. Sa bàn minh hoạ, vị trí nhà máy là giả định. |
 | Cỏ và đất | [Leafy Grass](https://polyhaven.com/a/leafy_grass) | Chỉnh màu cỏ và dùng bản đồ pháp tuyến để giữ độ gồ ghề. |
-| Trời và mây | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Cân màu HDRI và nén ảnh toàn cảnh 360° dùng trên web. |
+| Trời và mây | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Cân màu HDRI và nén ảnh toàn cảnh 360° dùng trên web. **Từ 02/12 tệp nằm ở `assets/models/chung/` và nạp qua `src/kit/troi_ngoai.js`, dùng chung cho mọi sa bàn ngoài trời.** |
 | Toa nhận gang | [China Steel 300 Ton Torpedo Car](https://www.csmc.com.tw/en/Products/IronFactory/IronFactoryTorpedoCar) | Lấy mốc 20 m cho toàn toa, 16 m cho thân thùng. Dựng lại hình minh hoạ trên khổ ray của bài. |
 | Bãi liệu | [Gray Rocks](https://polyhaven.com/a/gray_rocks) | Dùng vân đá chung, phối màu riêng để phân biệt quặng, than cốc, CuO và CaO trên sa bàn. |
 | Thép thân lò | [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) | Cân màu thép xanh xám, gán bản đồ màu, pháp tuyến và độ nhám theo UV thân lò. |

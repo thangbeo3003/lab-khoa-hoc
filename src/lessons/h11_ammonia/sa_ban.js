@@ -10,6 +10,11 @@ import { pose, createUnit, mulberry, PATCHES, SLAB_R, RAD, YFE } from './be_mat_
 import { khoiTuAnh, coKhoi } from '../../kit/khoi_tu_anh.js';
 import { vatLieu, CHUC_NANG } from '../../kit/chat_lieu.js';
 import { veMatDat, raiBoiCanh, phongXa } from '../../kit/boi_canh.js';
+import { taiTroiNgoai, datTroiNgoai, taiMatCo, datMatCo } from '../../kit/troi_ngoai.js';
+
+// CẢNH NGOÀI TRỜI (02/12, DEFINE_SA_BAN 15.4: chủ "cơ bản điều chinh và sửa lại thôi"): giữ khối thiết bị dựng bằng mã; bỏ đế gỗ, vệt sáng và sương;
+// trời, nắng, bóng và mặt cỏ lấy từ bộ máy chung (kit/troi_ngoai.js, cùng 12-38). Bật bằng &canh=ngoai-troi cho tới khi chủ nghiệm thu (DỪNG 2).
+const NGOAI = typeof location !== 'undefined' && new URLSearchParams(location.search).get('canh') === 'ngoai-troi';
 
 export const PL = 0.3; /* chiều cao đế trưng bày; mọi khu đứng trên mặt đế */
 export const AT = { base: [0, 0, 0], feed: [-3.45, PL, 0.05], comp: [-1.9, PL, 0.55], tower: [0, PL, -0.05], catbox: [-0.95, PL, 1.15], cool: [1.7, PL, 0.55], sep: [3.25, PL, 0.05], loop: [1.0, PL, -1.2], panel: [2.9, PL, -1.6], pipes: [0, PL, 0], lens: [1.45, PL + 3.0, 1.45] };
@@ -24,7 +29,7 @@ export const LEGEND = [['N₂', COL.N], ['H₂', COL.H], ['NH₃', COL.A]];
 const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0, ...o });
 // CHẤT LIỆU: lấy từ CHUẨN CHUNG kit/chat_lieu.js (DEFINE_CHAT_LIEU.md, chủ 27/11: "define chuẩn kiểu chất liệu vậy liệu nhé"). Không dán ảnh chụp lên khối 3D.
 // Tên cũ của tệp này giữ làm bí danh để mã dựng máy không phải đổi.
-const V = vatLieu();
+const V = vatLieu({ banDo: NGOAI }); /* cảnh ngoài trời: vai thép sơn theo thư viện chất liệu chung (CHAT_LIEU 2c) */
 const M = { ...V, paint: V.son, paint2: V.son2, steel: V.thep, dark: V.toi, paintDark: V.sonToi, shell: V.vo, blue: V.xanh, white: V.son, red: V.do, green: V.luc, teal: V.luc, yellow: V.vang,
   concrete: V.betong, wood: V.betong, top: std('#ece8e1', { roughness: 0.85 }), brass: V.dong, sight: V.kinhToi,
   glass: new T.MeshStandardMaterial({ color: '#8fb4c6', roughness: 0.12, transparent: true, opacity: 0.46, depthWrite: false }) };
@@ -107,17 +112,17 @@ export function makeBase({ w = 14, d = 8.4, studio = true } = {}) {
   // ĐẾ CÓ CẢNH (define mục 10): tấm đế 14 × 8,4 đơn vị = khu đất 112 × 67 m. Khu của bài nằm giữa (z −1,75 → 1,85), đường nội bộ phía trước, dải cỏ hai mép.
   // Tên khu (10.8): nhãn nhỏ vẽ trên mặt đất ở góc trước của từng khu (huy hiệu số + tên), không dựng dải đứng.
   const RIM = 0.12, tw = w - 2 * RIM, td = d - 2 * RIM, Z0 = -1.75, Z1 = 1.85, ROAD = [2.75, 3.65];
-  add(g, new T.BoxGeometry(w, PL - 0.04, d), M.wood, 0, (PL - 0.04) / 2, 0);
+  if (!NGOAI) add(g, new T.BoxGeometry(w, PL - 0.04, d), M.wood, 0, (PL - 0.04) / 2, 0); /* cảnh ngoài trời: không đế gỗ, sân nằm trên mặt cỏ */
   const tex = textTexture(4096, Math.round((4096 * td) / tw), (c, W, H) => veMatDat(c, W, H, { w: tw, d: td, badge,
-    zones: zones.map(([no, name, x, zw, , acc]) => ({ x, w: zw, z0: Z0, z1: Z1, line: acc, no, name })), font: FONT, roads: [{ z0: ROAD[0], z1: ROAD[1] }], grass: [{ z0: -td / 2, z1: -3.25 }, { z0: 3.8, z1: td / 2 }] }));
+    zones: zones.map(([no, name, x, zw, , acc]) => ({ x, w: zw, z0: Z0, z1: Z1, line: acc, no, name })), font: FONT, roads: [{ z0: ROAD[0], z1: ROAD[1] }], grass: NGOAI ? [] : [{ z0: -td / 2, z1: -3.25 }, { z0: 3.8, z1: td / 2 }] })); /* ngoài trời: hai dải cỏ vẽ trên mặt đế bỏ, cỏ là mặt đất thật bao quanh sân */
   const top = add(g, new T.BoxGeometry(tw, 0.04, td), [M.top, M.top, new T.MeshStandardMaterial({ map: tex, roughness: 0.9 }), M.top, M.top, M.top], 0, PL - 0.015, 0); top.castShadow = false;
   // BỐI CẢNH GẦN (hạng B, đúng tỉ lệ 1 đơn vị = 8 m; đứng ngoài các khu của bài, không che thiết bị): hàng cây và hàng rào phía sau, nhà kho, cột đèn và xe bồn chở NH₃ lỏng trên đường, ba người làm thước
-  g.add(raiBoiCanh(CANH_AMMONIA, PL));
+  g.add(raiBoiCanh(CANH_AMMONIA, PL, { ngoaiTroi: NGOAI }));
   // giá đỡ ống tuần hoàn (ống chạy phía sau, cao 0,42 trên mặt đất): năm trụ chữ T
   [2.3, 1.0, -0.2, -1.2].forEach((x) => { add(g, cyl(0.022, 0.36, 6), M.dark, x, PL + 0.18, -1.2); add(g, new T.BoxGeometry(0.2, 0.025, 0.05), M.dark, x, PL + 0.355, -1.2); });
   // Vệt sáng tròn dưới đế: đế không lơ lửng và có chỗ đổ bóng
   const pool = canvasTexture(512, 512, (c) => { const gr = c.createRadialGradient(256, 256, 30, 256, 256, 254); gr.addColorStop(0, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 512, 512); });
-  const floor = new T.Mesh(new T.CircleGeometry(13.5, 64), new T.MeshStandardMaterial({ map: pool, transparent: true, roughness: 0.95, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.004; floor.receiveShadow = true; floor.renderOrder = -1; floor.raycast = () => {}; floor.visible = !!studio; g.add(floor);
+  const floor = new T.Mesh(new T.CircleGeometry(13.5, 64), new T.MeshStandardMaterial({ map: pool, transparent: true, roughness: 0.95, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.004; floor.receiveShadow = true; floor.renderOrder = -1; floor.raycast = () => {}; floor.visible = !!studio && !NGOAI; g.add(floor);
   // Khung máy quay chỉ canh theo thiết bị và dải tên: tấm đế, mặt đất, bối cảnh, vệt sáng không tính (define 10.3: đất chạy ra ngoài khung như sa bàn thật)
   g.children.forEach((ch) => { ch.userData.noFit = true; });
   // Mốc khung vô hình: kéo khung máy quay chừa cả dải nhãn khu ở mép trước các khu (z tới 1,95), vì nhãn nằm trên mặt đất, không có chiều cao
@@ -442,4 +447,12 @@ export function connectDials(lab, bid, { set, get, range }) {
 
 // SƯƠNG của sa bàn có cảnh: cùng màu phông xa, mép xa của đế và hàng cây sau tan nhẹ vào phông (define 10.3). Gọi một lần sau khi dựng bàn.
 // PHÔNG XA gắn thẳng vào cảnh (không thuộc món nào của bàn) để khung máy quay không tính nó vào kích thước sa bàn.
-export function datCanh(stage) { if (!STUDIO || !stage.scene) return; stage.scene.fog = new T.Fog('#f3f2f0', 18, 70); stage.scene.add(phongXa({ y0: -1.4 })); if (stage.renderer) stage.renderer.toneMappingExposure = 0.98; } /* độ sáng theo bảng 10.8 */
+export function datCanh(stage) {
+  if (!stage.scene) return;
+  const canhCu = () => { stage.scene.fog = new T.Fog('#f3f2f0', 18, 70); stage.scene.add(phongXa({ y0: -1.4 })); };
+  if (NGOAI) {
+    stage.dangTaiCanh = Promise.all([taiTroiNgoai(), taiMatCo()]).then(([troi, co]) => { datTroiNgoai(stage, [0, 0], troi); datMatCo(stage, co, { y: PL - 0.02 }); }) /* dangTaiCanh: bộ kiểm chờ cảnh tải xong mới đo màu (E13) */
+      .catch((error) => { console.warn('Cảnh ngoài trời tải lỗi, dùng nền cũ.', error); canhCu(); }); /* tải lỗi không để trống cảnh (QA G7) */
+  } else if (STUDIO) canhCu();
+  if ((NGOAI || STUDIO) && stage.renderer) stage.renderer.toneMappingExposure = 0.98; /* độ sáng theo bảng 10.8, CHAT_LIEU mục 5; &nen=phong giữ như cũ */
+}

@@ -115,8 +115,23 @@ export function phongXa({ R = 21, h = 11, y0 = -1.2, span = 3.9, seed = 9, water
 // Hộp kĩ thuật (tủ điện, hộp đấu dây) trên hai chân ngắn: chi tiết nhỏ của khu thiết bị, cao 1,5 m
 export function hopKT({ ry = 0 } = {}) { const g = new T.Group(); [-0.04, 0.04].forEach((x) => add(g, new T.BoxGeometry(0.012, 0.08, 0.012), MAT.steel, x, 0.04, 0)); add(g, new T.BoxGeometry(0.14, 0.14, 0.07), MAT.wall, 0, 0.15, 0); add(g, new T.BoxGeometry(0.1, 0.02, 0.005), MAT.dark, 0, 0.19, 0.036); g.rotation.y = ry; return g; }
 const MAKE = { 'hop-kt': hopKT, 'cay-tan': cayTan, 'cay-dua': cayDua, 'cay-non': cayNon, bui: buiCo, nguoi, 'xe-bon': xeBon, 'nha-kho': nhaKho, 'cot-den': cotDen, 'hang-rao': hangRao };
-export function raiBoiCanh(table, y = 0) {
+// Bảng màu cây cho CẢNH NGOÀI TRỜI (02/12, DEFINE_SA_BAN 14.5: tán cây #7f9670, sẫm hơn cỏ một nấc để tách khối nhưng không đậm hơn).
+// Bảng MAT ở trên (xanh xám nhạt) làm cho đế trưng bày nền sáng có sương; đặt lên mặt cỏ thì cây trông như nhựa. Bản cũ không đổi.
+const MAU_NGOAI = [['trunk', '#6e5e4c'], ['palm', '#7f9670'], ['bush', '#8a9f7c'], ['cone', '#748b67']], LA_NGOAI = ['#7f9670', '#788f6a', '#869c77'];
+let matNgoai = null;
+function doiMauNgoaiTroi(g) {
+  if (!matNgoai) {
+    matNgoai = new Map();
+    MAU_NGOAI.forEach(([k, c]) => { const m = MAT[k].clone(); m.color.set(c); matNgoai.set(MAT[k], m); });
+    MAT.leaf.forEach((l, i) => { const m = l.clone(); m.color.set(LA_NGOAI[i % LA_NGOAI.length]); matNgoai.set(l, m); });
+  }
+  g.traverse((o) => { if (o.isMesh && matNgoai.has(o.material)) o.material = matNgoai.get(o.material); });
+}
+
+// ngoaiTroi: true = cây theo bảng màu cảnh ngoài trời (bài bật cảnh ngoài trời của bộ máy chung, kit/troi_ngoai.js)
+export function raiBoiCanh(table, y = 0, { ngoaiTroi = false } = {}) {
   const g = new T.Group(); g.name = 'boi-canh';
   table.forEach(([kind, x, z, o = {}], i) => { const f = MAKE[kind]; if (!f) return; const m = f({ seed: i + 1, ...o }); m.position.set(x, y, z); g.add(m); });
+  if (ngoaiTroi) doiMauNgoaiTroi(g);
   return g;
 }
