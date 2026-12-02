@@ -15,6 +15,10 @@ import { MECH } from './be_mat_fe.js';
 const MODE2D = /[?&]mode=2d(?![\w])/.test(location.search);
 const { createLab2d } = MODE2D ? await import('../../flat/labset2d.js') : {};
 const { declaration2d } = MODE2D ? await import('./so_do_2d.js') : {};
+// NHÀ MÁY BLENDER (03/12/2026, cùng mẫu 12-38): bản 3D mặc định dùng thân thiết bị + bối cảnh dựng bằng Blender (nha_may_blender.js), nạp XONG trước khi dựng sân khấu.
+// Xem bản dựng bằng mã: &nha-may=cu. GLB tải lỗi thì rơi về bản mã và báo bằng lời (toast ở enter), không chặn bài.
+const dungBlender = !MODE2D && new URLSearchParams(location.search).get('nha-may') !== 'cu';
+const nhaMay = dungBlender ? await import('./nha_may_blender.js').then((m) => m.taiNhaMayBlender()).catch((error) => { console.warn('Nhà máy Blender không tải được.', error); return null; }) : null;
 
 export { meta, steps, MIX };
 
@@ -62,10 +66,10 @@ const CSS = `
 `;
 
 export function createLesson(shell) {
-  const lab = MODE2D ? createLab2d(shell.els.stage, declaration2d(DECL)) : createLab(shell.els.stage, declaration(DECL)), stage = lab.stage;
+  const lab = MODE2D ? createLab2d(shell.els.stage, declaration2d(DECL)) : createLab(shell.els.stage, declaration(DECL, { nhaMay })), stage = lab.stage;
   shell.els.stage.closest('.lk').classList.add('is-v3');
   let dials3d = null; /* núm kéo trên sa bàn 3D (gán ở dưới, sau khi có setKnob) */
-  if (!MODE2D) datCanh(stage); /* sa bàn có cảnh: phông xa, sương, độ sáng 0,98 // sa bàn: hạ độ sáng (mặc định 1,3) để mặt thép còn tương phản, không lì như nhựa (27/11) */
+  if (!MODE2D) datCanh(stage, { nhaMay }); /* bản Blender: trời, nắng chung (kit/troi_ngoai.js) · sa bàn có cảnh: phông xa, sương, độ sáng 0,98 // sa bàn: hạ độ sáng (mặc định 1,3) để mặt thép còn tương phản, không lì như nhựa (27/11) */
   if (!document.getElementById('sb-css')) document.head.append(h('style', { id: 'sb-css', text: CSS + CHART_CSS }));
   const D = shell.state.data; /* phần được lưu */
   D.done = D.done || {}; D.reveal = D.reveal || {}; D.rows = D.rows || []; D.entered = D.entered || {};
@@ -333,7 +337,8 @@ export function createLesson(shell) {
       lab.setHands(i !== 0, MODE2D ? 'Bước 1 chỉ xem sơ đồ. Sang bước 2 để tự tay vận hành.' : 'Bước 1 chỉ xem sa bàn. Sang bước 2 để tự tay vận hành.');
       setBench(i);
       lab.setActive(BID); applyNames(); showEq(); syncInsets(); applyFrame(); lab.view(BID);
-      if (i === 1 && !rowsOf(1).length) toast(SAFETY, 7);
+      if (dungBlender && !nhaMay) toast('Nhà máy Blender tải lỗi. Đang hiển thị bản dựng bằng mã.', 12);
+      else if (i === 1 && !rowsOf(1).length) toast(SAFETY, 7);
     },
     renderCard, renderPanel,
     isDone,

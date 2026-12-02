@@ -83,12 +83,12 @@ function valveWheel(parent, x, y, z, color, size = 0.62) { /* size: cỡ (0,62 =
 
 // ĐỒNG HỒ KIM dùng chung (áp suất ở máy nén, nhiệt độ ở tháp): mặt số vẽ bằng canvas, viền đồng, có VÒNG GỢI Ý màu nhấn (hiện khi bước cho chỉnh)
 // và một đĩa trong suốt rộng hơn mặt số để bắt chuột, ngón tay (27/11: kéo kim ngay trên máy để đặt số, xem connectDials).
-function makeGauge({ min, max, unit, zones, r = 0.2 }) {
+function makeGauge({ min, max, unit, zones, r = 0.2, khung = true }) { /* khung: false = vỏ và viền đã có ở thân GLB (bản Blender), web chỉ vẽ mặt số, kim, vòng gợi ý, vùng chạm */
   const g = new T.Group(), cv = document.createElement('canvas'); cv.width = cv.height = 256; const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
   const A = (v) => Math.PI * (0.8 + 1.4 * (v - min) / (max - min));
-  const back = add(g, cyl(r * 1.04, 0.05, 32), M.dark, 0, 0, -0.03); back.rotation.x = Math.PI / 2;
+  if (khung) { const back = add(g, cyl(r * 1.04, 0.05, 32), M.dark, 0, 0, -0.03); back.rotation.x = Math.PI / 2; }
   const face = add(g, new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.castShadow = false;
-  add(g, new T.TorusGeometry(r, r * 0.09, 8, 36), M.thep); /* viền thép, không viền đồng to */
+  if (khung) add(g, new T.TorusGeometry(r, r * 0.09, 8, 36), M.thep); /* viền thép, không viền đồng to */
   const ring = new T.Mesh(new T.TorusGeometry(r * 1.34, r * 0.06, 8, 44), new T.MeshBasicMaterial({ color: '#6254f4', toneMapped: false })); ring.visible = false; g.add(ring);
   const hit = new T.Mesh(new T.CircleGeometry(Math.max(r * 2.2, 0.2), 24), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.z = 0.014; g.add(hit); /* mặt nhỏ nhưng vùng bắt đủ cho ngón tay */
   let cur = null;
@@ -105,10 +105,12 @@ function makeGauge({ min, max, unit, zones, r = 0.2 }) {
 // ---------- ĐẾ TRƯNG BÀY: gỗ sẫm, mặt đế sáng có mảng màu và SỐ của từng khu; TÊN KHU nằm trên dải nghiêng ở mép trước ----------
 // Chủ 27/11 (chỉ vào chữ in trên mặt đế): "kiểu ghi tên ở nền thế này có hợp lý k" → không: chữ bị món che, bị dẹt theo góc nhìn và trùng với thẻ tên.
 // Sửa: mặt đế chỉ còn mảng màu + con số ở mép trước (chỗ không có món nào đứng); tên khu ra dải nghiêng quay về phía người xem, như bảng chú thích ở tủ trưng bày.
-export function makeBase({ w = 14, d = 8.4, studio = true } = {}) {
+// [số, tên, tâm x, bề rộng khu, màu nền nhạt (không còn dùng), màu nhấn của khu (viền khu, huy hiệu số, vạch dưới tên)]
+const KHU = [['1', 'Khí nguyên liệu', -3.45, 1.7, '#e3ecf7', '#3d6fe0'], ['2', 'Nén', -1.9, 1.25, '#e7eaee', '#6b7884'], ['3', 'Tháp tổng hợp', 0, 2.1, '#f7e8dc', '#e07b2a'], ['4', 'Làm lạnh', 1.7, 1.25, '#e0f1f6', '#2f8fd0'], ['5', 'Tách NH₃ lỏng', 3.25, 1.75, '#ddf4ec', '#139f86']];
+export function makeBase({ w = 14, d = 8.4, studio = true, nhaMay = null } = {}) {
+  if (nhaMay) return makeBaseBlender(nhaMay, { w, d });
   const g = new T.Group();
-  // [số, tên, tâm x, bề rộng khu, màu nền nhạt (không còn dùng), màu nhấn của khu (viền khu, huy hiệu số, vạch dưới tên)]
-  const zones = [['1', 'Khí nguyên liệu', -3.45, 1.7, '#e3ecf7', '#3d6fe0'], ['2', 'Nén', -1.9, 1.25, '#e7eaee', '#6b7884'], ['3', 'Tháp tổng hợp', 0, 2.1, '#f7e8dc', '#e07b2a'], ['4', 'Làm lạnh', 1.7, 1.25, '#e0f1f6', '#2f8fd0'], ['5', 'Tách NH₃ lỏng', 3.25, 1.75, '#ddf4ec', '#139f86']];
+  const zones = KHU;
   // ĐẾ CÓ CẢNH (define mục 10): tấm đế 14 × 8,4 đơn vị = khu đất 112 × 67 m. Khu của bài nằm giữa (z −1,75 → 1,85), đường nội bộ phía trước, dải cỏ hai mép.
   // Tên khu (10.8): nhãn nhỏ vẽ trên mặt đất ở góc trước của từng khu (huy hiệu số + tên), không dựng dải đứng.
   const RIM = 0.12, tw = w - 2 * RIM, td = d - 2 * RIM, Z0 = -1.75, Z1 = 1.85, ROAD = [2.75, 3.65];
@@ -302,8 +304,16 @@ export function makePanel() {
 }
 
 // ---------- ĐƯỜNG ỐNG trong suốt và các hạt khí chạy bên trong. Toạ độ theo bàn (đã trừ chiều cao đế ở chỗ đặt món). ----------
-export function makePipes() {
+export function makePipes({ nm = null } = {}) { /* nm: bản Blender — ống, khuỷu, bích, van con, giá đỡ là GLB (khớp từng điểm ROUTES, tools/kiem_glb_ammonia.py); web giữ hạt khí */
   const g = new T.Group(), y = (v) => v - PL, V = (x, yy, z) => new T.Vector3(x, y(yy), z);
+  if (nm) {
+    const than = thanGLB(nm, 'pipes'); g.add(than);
+    than.traverse((o) => { /* ống công nghệ và ống tuần hoàn hơi trong (như bản mã) để thấy hạt khí chạy bên trong */
+      if (!o.isMesh || !/ong_cong_nghe|ong_tuan_hoan/.test(o.material?.name || '')) return;
+      if (!o.material.userData.trong) { Object.assign(o.material, { transparent: true, opacity: 0.6, depthWrite: false }); o.material.userData.trong = true; }
+      o.renderOrder = 4;
+    });
+  }
   // ỐNG ĐẶC MẢNH chạy VUÔNG GÓC (DEFINE_SA_BAN 10.9, chủ 27/11: bớt kiểu hoạt hình): ống công nghệ xanh dương, ống tuần hoàn cam (kit/chat_lieu.js CHUC_NANG).
   // Ống hơi trong (đục 60 %) để vẫn thấy chấm khí nhỏ chạy bên trong. Toạ độ theo bàn, đúng đầu nối của thiết bị đã dựng đúng tỉ lệ.
   const ROUTES = {
@@ -320,17 +330,17 @@ export function makePipes() {
   Object.entries(ROUTES).forEach(([key, pts]) => {
     const mat = key === 'r' ? PM.loop : PM.proc, curve = new T.CurvePath();
     for (let i = 1; i < pts.length; i++) {
-      const A = pts[i - 1], B = pts[i], L = A.distanceTo(B); curve.add(new T.LineCurve3(A, B)); if (L < 1e-4) continue;
+      const A = pts[i - 1], B = pts[i], L = A.distanceTo(B); curve.add(new T.LineCurve3(A, B)); if (L < 1e-4 || nm) continue; /* bản Blender: đường cong cho hạt khí, ống là GLB */
       const seg = new T.Mesh(new T.CylinderGeometry(PR, PR, L, 12, 1, true), mat); seg.position.copy(A).add(B).multiplyScalar(0.5); seg.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); seg.renderOrder = 4; g.add(seg);
       if (i < pts.length - 1) { const e = new T.Mesh(elbowGeo, mat); e.position.copy(B); e.renderOrder = 4; g.add(e); } /* khuỷu ống */
     }
-    [0, pts.length - 1].forEach((i) => { const f = add(g, flangeGeo, M.thep); f.position.copy(pts[i]); f.lookAt(pts[i ? i - 1 : 1]); }); /* mặt bích ở hai đầu */
+    if (!nm) [0, pts.length - 1].forEach((i) => { const f = add(g, flangeGeo, M.thep); f.position.copy(pts[i]); f.lookAt(pts[i ? i - 1 : 1]); }); /* mặt bích ở hai đầu */
     const len = curve.getLength(), n = Math.max(4, Math.round(len / 0.16));
     const beads = []; for (let i = 0; i < n; i++) { const m = new T.Mesh(beadGeo, bm.H); m.visible = false; m.renderOrder = 3; g.add(m); beads.push(m); }
     P[key] = { curve, beads, n, t: 0 };
   });
   // van con trên ống (chi tiết nhỏ, không chạm được): giữa các đoạn công nghệ
-  [[-2.75, 0.72, 0.61], [0.8, 0.62, 0.25], [2.75, 0.78, 0.3], [-0.6, 0.72, -1.2]].forEach(([x, yy, z]) => { add(g, new T.SphereGeometry(PR * 1.5, 10, 8), M.thep, x, y(yy), z); add(g, cyl(0.008, 0.07, 6), M.thep, x, y(yy) + 0.06, z); const w = add(g, new T.TorusGeometry(0.03, 0.006, 6, 14), M.do, x, y(yy) + 0.095, z); w.rotation.x = Math.PI / 2; });
+  if (!nm) [[-2.75, 0.72, 0.61], [0.8, 0.62, 0.25], [2.75, 0.78, 0.3], [-0.6, 0.72, -1.2]].forEach(([x, yy, z]) => { add(g, new T.SphereGeometry(PR * 1.5, 10, 8), M.thep, x, y(yy), z); add(g, cyl(0.008, 0.07, 6), M.thep, x, y(yy) + 0.06, z); const w = add(g, new T.TorusGeometry(0.03, 0.006, 6, 14), M.do, x, y(yy) + 0.095, z); w.rotation.x = Math.PI / 2; });
   let S = { on: false, flow: 0, nh3: 0, rec: 0, sep: false, r: 3 };
   const kindOf = (i, frac, r) => (((i * 0.618034) % 1) < frac ? 'A' : i % (Math.max(1, Math.round(r)) + 1) === 0 ? 'N' : 'H');
   function paint() { ['a', 'b'].forEach((k) => P[k].beads.forEach((m, i) => { m.material = bm[kindOf(i, 0, S.r)]; })); ['c', 'd'].forEach((k) => P[k].beads.forEach((m, i) => { m.material = bm[kindOf(i, S.nh3, S.r)]; })); P.r.beads.forEach((m, i) => { m.material = bm[kindOf(i, S.sep ? 0 : S.nh3, S.r)]; }); }
@@ -410,13 +420,168 @@ export function makeLens() {
   return g;
 }
 
+// ==================== BẢN BLENDER (03/12/2026; chủ: "điều chỉnh" = làm đúng cách 12-38, KHÔNG giữ khối mã rồi dán vân) ====================
+// Thân tĩnh của từng món lấy từ GLB (nha_may_blender.js, dựng bằng tools/dung_nha_may_ammonia.py --chi-tiet). GIỮ NGUYÊN phần web chuyển động và điều khiển:
+// kim đồng hồ + vùng chạm (makeGauge), vô lăng van (gắn vào Feed_Van, Loop_Van), cửa tháp xoay quanh bản lề, tầng Fe phát sáng, puli quay, sương bộ làm lạnh,
+// mực lỏng bồn tách, nút + thanh tiến độ tủ điều khiển, ống trong + hạt khí, thẻ tên (giao_an.js), userData.top, dial. Kính soi hạt vẫn dựng bằng mã (sơ đồ, không theo tỉ lệ).
+// Trong GLB mỗi món là nút Mon_<món> tỉ lệ 1/8, phần con tính bằng MÉT; chất liệu thân mang userData.vai + anhVan (extras của GLB) để __kiemChatLieu đếm (E18).
+const KM = 1 / 8; /* 1 đơn vị sa bàn = 8 m (SA_BAN 10.2): số đo mét ghi trong GLB nhân KM ra đơn vị của bài */
+function thanGLB(nm, ten) { const o = nm.mon[ten].clone(true); o.position.set(0, 0, 0); o.updateMatrixWorld(true); return o; } /* labset đặt món vào chỗ AT của bài */
+function phanGLB(than, ten) { const p = than.getObjectByName(ten); if (!p) throw new Error('GLB nhà máy thiếu phần ' + ten); return p; }
+const diemGLB = (than, o) => { than.updateMatrixWorld(true); return o.getWorldPosition(new T.Vector3()); }; /* thân đang ở gốc, chưa xoay: ra toạ độ trong món (đơn vị bài) */
+const dinhGLB = (than) => new T.Box3().setFromObject(than).max.y;
+// Vô lăng van của GLB: web chỉ quay phần có tên quanh trục đứng của nó, thêm đèn báo, vòng gợi ý, vùng chạm (cùng ứng xử với valveWheel)
+function vanGLB(g, than, ten, Rm) {
+  const part = phanGLB(than, ten), p = diemGLB(than, part), R = Rm * KM, ry0 = part.rotation.y;
+  const lamp = add(g, new T.SphereGeometry(R * 0.3, 14, 10), new T.MeshStandardMaterial({ color: '#7b8a90', emissive: '#000000', roughness: 0.4 }), p.x + R * 1.4, p.y - R * 0.5, p.z);
+  const ring = new T.Mesh(new T.TorusGeometry(R * 1.6, R * 0.1, 8, 40), new T.MeshBasicMaterial({ color: '#6254f4', toneMapped: false })); ring.rotation.x = Math.PI / 2; ring.position.copy(p); ring.visible = false; g.add(ring);
+  const hit = new T.Mesh(new T.SphereGeometry(Math.max(R * 1.9, 0.15), 14, 10), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hit.position.copy(p); g.add(hit);
+  const diem = diemDieuKhien(g, p.clone().add(new T.Vector3(0, R * 2.6, 0)), 'van'); /* dấu điều khiển: đỏ đóng, xanh mở, đọc được ở khung toàn cảnh */
+  let k = 0, to = 0, turn = 1, a = 0;
+  return { hit, ring, setTurn(v) { turn = Math.max(0, Math.min(1, v)); }, set(open) { to = open ? 1 : 0; diem.dat(open); lamp.material.color.set(open ? '#6fb08a' : '#b86a60'); lamp.material.emissive.set(open ? '#1d6a42' : '#5a221c'); },
+    update(dt) { dt = safe(dt); diem.update(dt); k += (to - k) * Math.min(1, dt * 5); a += ((k * (1.2 + 4.2 * turn)) - a) * Math.min(1, dt * 10 || 1); part.rotation.y = ry0 + a; } };
+}
+// Đồng hồ của GLB: vỏ và viền là thân tĩnh; mặt số trong GLB ẩn đi, web vẽ mặt số + kim + vòng gợi ý + vùng chạm ở đúng tâm (đặt lùi ra 2 cm cho khỏi chồng mặt)
+function dongHoGLB(g, than, ten, opts) {
+  const mat = phanGLB(than, ten), p = diemGLB(than, mat); mat.visible = false;
+  const G = makeGauge({ ...opts, r: (mat.userData.mat_R_m || 0.8) * KM, khung: false }); G.g.position.set(p.x, p.y, p.z + 0.0025); g.add(G.g); return G;
+}
+// ĐIỂM ĐIỀU KHIỂN (chủ 03/12: "van mở đóng sao kiểu k rõ ràng và chưa có nút điều khiển"). Thiết bị dựng đúng thước nên vô lăng van (~1 m) và nút trên tủ (~0,7 m)
+// chỉ còn vài điểm ảnh ở khung toàn cảnh. Mỗi chỗ học sinh điều khiển có thêm một DẤU TRÒN giữ cỡ cố định trên màn hình (PX điểm ảnh, không theo khoảng cách),
+// nằm ngay trên chỗ điều khiển, luôn vẽ trên cùng: van đóng đỏ, van mở xanh (icon vô lăng); nút chạy xanh có ▶, nhấp nháy khi tháp đang chạy, vòng ngoài là tiến độ 60 s.
+// Dấu là một phần của món: chạm dấu = chạm món (stage.pickables lấy cả con).
+const DIEM_PX = 26, MAU_DIEM = { dong: '#c6463a', mo: '#2e9d5b', nut: '#2e9d5b', chay: '#e0a12a' };
+function diemDieuKhien(g, p, kieu) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: false, depthWrite: false, toneMapped: false })); sp.position.copy(p); sp.renderOrder = 30; sp.scale.set(0.01, 0.01, 1); sp.userData.noFit = true; g.add(sp); /* cỡ thật đặt lúc vẽ; không tính vào khung máy quay */
+  const sz = new T.Vector2();
+  sp.onBeforeRender = (r, s, cam) => { r.getSize(sz); const k = DIEM_PX / ((cam.projectionMatrix.elements[5] || 1) * sz.y * 0.5); sp.scale.set(k, k, 1); }; /* giữ đúng DIEM_PX điểm ảnh ở mọi cỡ khung, mọi mức phóng */
+  let trangThai = null, tienDo = 0;
+  function ve() {
+    c.clearRect(0, 0, 128, 128); const mau = kieu === 'van' ? (trangThai ? MAU_DIEM.mo : MAU_DIEM.dong) : trangThai ? MAU_DIEM.chay : MAU_DIEM.nut;
+    c.fillStyle = 'rgba(16,24,32,0.28)'; c.beginPath(); c.arc(64, 67, 58, 0, 6.2832); c.fill(); /* bóng nhẹ để tách khỏi nền sáng */
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(64, 64, 58, 0, 6.2832); c.fill(); c.fillStyle = mau; c.beginPath(); c.arc(64, 64, 49, 0, 6.2832); c.fill();
+    c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineCap = 'round';
+    if (kieu === 'van') { /* icon vô lăng: vành + 3 nan; van mở thì xoay 45° và có vạch dọc (dòng chảy), đóng thì vạch ngang (chắn) */
+      c.lineWidth = 7; c.beginPath(); c.arc(64, 64, 25, 0, 6.2832); c.stroke();
+      c.lineWidth = 6; [0, 1, 2].forEach((i) => { const a = (i / 3) * Math.PI + (trangThai ? Math.PI / 4 : 0); c.beginPath(); c.moveTo(64 - Math.cos(a) * 25, 64 - Math.sin(a) * 25); c.lineTo(64 + Math.cos(a) * 25, 64 + Math.sin(a) * 25); c.stroke(); });
+      c.beginPath(); c.arc(64, 64, 7, 0, 6.2832); c.fill();
+    } else { /* nút chạy: tam giác ▶; vòng tiến độ 60 s */
+      c.beginPath(); c.moveTo(52, 40); c.lineTo(52, 88); c.lineTo(91, 64); c.closePath(); c.fill();
+      if (tienDo > 0.005) { c.lineWidth = 8; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(64, 64, 54, -Math.PI / 2, -Math.PI / 2 + 6.2832 * tienDo); c.stroke(); }
+    }
+    tex.needsUpdate = true;
+  }
+  ve();
+  let t = 0;
+  return { sp, dat(v, tien = 0) { const tt = !!v, td = Math.round(tien * 40) / 40; if (tt === trangThai && td === tienDo) return; trangThai = tt; tienDo = td; ve(); },
+    update(dt) { t += dt; sp.material.opacity = kieu === 'nut' && trangThai ? 0.78 + 0.22 * Math.sin(t * 8) : 1; sp.material.transparent = true; } };
+}
+const ZONE_P = [[50, 150, '#8fb3d9'], [150, 200, '#49b675'], [200, 350, '#e0823a']], ZONE_T =[[200, 400, '#8fb3d9'], [400, 450, '#49b675'], [450, 700, '#e0823a']];
+
+function makeBaseBlender(nm, { w, d }) {
+  const g = new T.Group(), RIM = 0.12, tw = w - 2 * RIM, td = d - 2 * RIM, Z0 = -1.75, Z1 = 1.85;
+  const canh = nm.canh.clone(true); canh.position.y = PL; canh.traverse((o) => { if (o.isMesh) o.raycast = () => {}; }); g.add(canh); /* mặt sân GLB ở cao độ 0 → đặt lên PL, cùng mặt đứng của các món */
+  // Tên khu (10.8) vẫn vẽ trên mặt sân như bản mã: lớp chữ trong suốt, không vẽ nền (sân, đường là hình GLB)
+  const tex = textTexture(4096, Math.round((4096 * td) / tw), (c, W, H) => veMatDat(c, W, H, { w: tw, d: td, badge, font: FONT, paintGround: false,
+    zones: KHU.map(([no, name, x, zw, , acc]) => ({ x, w: zw, z0: Z0, z1: Z1, line: acc, no, name, fill: 'rgba(255,255,255,0.14)' })) }));
+  const marks = add(g, new T.PlaneGeometry(tw, td), new T.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.9 }), 0, PL + 0.005, 0);
+  marks.rotation.x = -Math.PI / 2; marks.raycast = () => {}; marks.castShadow = false; marks.receiveShadow = true;
+  g.children.forEach((ch) => { ch.userData.noFit = true; });
+  const fitMark = new T.Mesh(new T.BoxGeometry(12.4, 0.06, 6.0), new T.MeshBasicMaterial({ visible: false })); fitMark.position.set(-0.1, PL + 0.03, 0.15); fitMark.raycast = () => {}; g.add(fitMark); /* cùng mốc khung toàn cảnh của bản mã */
+  g.userData = { top: PL };
+  return g;
+}
+function makeFeedB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'feed'); g.add(than);
+  [['Moc_Feed_BienN2', 'N₂'], ['Moc_Feed_BienH2', 'H₂']].forEach(([moc, ten]) => { const p = diemGLB(than, phanGLB(than, moc)), lab = plate(ten, 0.13, 0.1, { bg: '#f4f2ec', fg: '#26323a', size: 0.66 }); lab.position.set(p.x, p.y, p.z + 0.004); g.add(lab); }); /* biển tên trên thân bồn */
+  const v = vanGLB(g, than, 'Feed_Van', than.userData.van_R_m || 0.55);
+  g.userData = { top: dinhGLB(than), setOn: (on) => v.set(on), update: (dt) => v.update(dt) };
+  g.userData.setOn(false);
+  return g;
+}
+function makeCompB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'comp'); g.add(than);
+  const G = dongHoGLB(g, than, 'Comp_Dongho', { min: 50, max: 350, unit: 'bar', zones: ZONE_P });
+  const puli = phanGLB(than, 'Comp_Puli'), rz0 = puli.rotation.z;
+  let p = -1, run = false, spin = 0;
+  g.userData = { top: dinhGLB(than), dial: { key: 'p', mode: 'abs', hit: G.hit, ring: G.ring }, set(s) { run = !!s.run; if (s.p !== p) { p = s.p; G.set(p); } }, update(dt) { dt = safe(dt); spin += dt * (run ? 4 + p / 40 : 0); puli.rotation.z = rz0 - spin; } };
+  g.userData.set({ p: 200, run: false });
+  return g;
+}
+function makeTowerB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'tower'); g.add(than);
+  const door = phanGLB(than, 'Tower_VoTruoc'), ry0 = door.rotation.y; /* gốc nửa vỏ trước ở bản lề mép trái (Blender đặt sẵn) */
+  const hot = new T.MeshStandardMaterial({ color: '#3a3f44', roughness: 0.95, emissive: '#ff5a12', emissiveIntensity: 0 });
+  const beds = [1, 2, 3].map((i) => { const b = phanGLB(than, 'Tower_TangXucTac' + i); b.traverse((o) => { if (o.isMesh) { o.material = hot; o.castShadow = false; } }); return b; }); /* tầng + hạt Fe rải trên mặt tầng cùng một lưới */
+  const TG = dongHoGLB(g, than, 'Tower_Dongho', { min: 200, max: 700, unit: '°C', zones: ZONE_T });
+  let cut = 0, to = 0, heat = 0, heatTo = 0, run = false, t = 0;
+  const tint = new T.Color();
+  g.userData = { top: dinhGLB(than) + 0.1, dial: { key: 'T', mode: 'abs', hit: TG.hit, ring: TG.ring },
+    set(s) { TG.set(s.T); to = s.cut ? 1 : 0; run = !!s.run; beds.forEach((b) => { b.visible = !!s.cat; }); heatTo = Math.max(0, Math.min(1, (s.T - 150) / 500)); tint.set('#7a1f08').lerp(new T.Color('#ffc46b'), heatTo); hot.emissive.copy(tint); },
+    update(dt) { dt = safe(dt); t += dt; cut += (to - cut) * Math.min(1, dt * 2.4); door.rotation.y = ry0 - cut * 1.95; heat += (heatTo - heat) * Math.min(1, dt * 2); hot.emissiveIntensity = (0.25 + 1.5 * heat) * (run ? 1 + 0.18 * Math.sin(t * 7) : 0.8); } };
+  g.userData.set({ T: 450, cat: true, cut: false, run: false });
+  return g;
+}
+function makeCatBoxB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'catbox'); g.add(than);
+  const hill = phanGLB(than, 'CatBox_DongHat'), p = diemGLB(than, phanGLB(than, 'Moc_Catbox_Bien'));
+  const lab = plate('Fe', 0.1, 0.047, { bg: '#f4f2ec', fg: '#26323a', size: 0.7 }); lab.position.set(p.x, p.y, p.z + 0.002); g.add(lab);
+  g.userData = { top: dinhGLB(than), setOn(inTower) { hill.visible = !inTower; } };
+  return g;
+}
+function makeCoolB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'cool'); g.add(than);
+  const u = than.userData, R = (u.suong_r_m || 2.35) * KM, L = (u.suong_dai_m || 8.2) * KM, Y = (u.suong_y_m || 5.2) * KM;
+  const frost = add(g, cyl(R * 1.05, L, 32), new T.MeshStandardMaterial({ color: '#eaf7ff', roughness: 0.9, transparent: true, opacity: 0, depthWrite: false }), 0, Y, 0); frost.rotation.z = Math.PI / 2;
+  let k = 0, to = 0;
+  g.userData = { top: dinhGLB(than), setOn(on) { to = on ? 1 : 0; }, update(dt) { dt = safe(dt); k += (to - k) * Math.min(1, dt * 1.5); frost.material.opacity = 0.62 * k; } };
+  return g;
+}
+function makeSepB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'sep'); g.add(than);
+  phanGLB(than, 'Sep_CuaKinh');
+  const u = than.userData, w = (u.kinh_rong_m || 0.6) * 0.8 * KM, y0 = (u.kinh_day_y_m || 3.3) * KM, hh = (u.kinh_cao_m || 6.1) * KM, x = (u.kinh_x_m || 1) * KM, z = ((u.kinh_z_m || 3.6) - 0.07) * KM; /* mực lỏng nằm sau khung, trước tấm kính tối */
+  const liq = add(g, new T.BoxGeometry(w, 1, 0.02 * KM), new T.MeshStandardMaterial({ color: '#7fd6f2', emissive: '#2aa9d6', emissiveIntensity: 0.5, roughness: 0.2 }), x, y0, z); liq.geometry.translate(0, 0.5, 0); liq.castShadow = false;
+  let k = 0, to = 0;
+  g.userData = { top: dinhGLB(than), setLevel(v) { to = Math.max(0, Math.min(1, v)); }, update(dt) { dt = safe(dt); k += (to - k) * Math.min(1, dt * 1.2); liq.scale.y = Math.max(0.001, hh * k); liq.visible = k > 0.01; } };
+  return g;
+}
+function makeLoopB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'loop'); g.add(than);
+  const v = vanGLB(g, than, 'Loop_Van', than.userData.van_R_m || 0.6);
+  g.userData = { top: dinhGLB(than), dial: { key: 'rec', mode: 'turn', hit: v.hit, ring: v.ring, tap: true }, setOn: (on) => v.set(on), setRec: (pc) => v.setTurn(pc / 95), update: (dt) => v.update(dt) };
+  g.userData.setOn(false);
+  return g;
+}
+function makePanelB(nm) {
+  const g = new T.Group(), than = thanGLB(nm, 'panel'); g.add(than);
+  const mat = phanGLB(than, 'Panel_MatBang'), W = mat.userData.mat_rong_m || 3.2, H = mat.userData.mat_cao_m || 2.3;
+  const f = new T.Group(); f.position.z = 0.05; mat.add(f); /* trong khung mặt bàn nghiêng của GLB: đơn vị MÉT, mặt trước ở z = +0,04 */
+  const btn = add(f, cyl(0.34, 0.16, 24), new T.MeshStandardMaterial({ color: '#5f9e7a', emissive: '#1d5a3a', emissiveIntensity: 0.4, roughness: 0.45 }), -W * 0.25, H * 0.1, 0.08); btn.rotation.x = Math.PI / 2;
+  const bw = W * 0.42, bx = W * 0.2;
+  add(f, new T.BoxGeometry(bw, 0.3, 0.04), std('#0f171c'), bx, H * 0.14, 0.02);
+  const bar = add(f, new T.BoxGeometry(bw, 0.3, 0.05), new T.MeshBasicMaterial({ color: '#49e08a' }), bx - bw / 2, H * 0.14, 0.04); bar.geometry.translate(bw / 2, 0, 0);
+  const txt = plate('CHẠY 60 s', W * 0.78, 0.55, { bg: '#2b363d', size: 0.6 }); txt.position.set(0, -H * 0.27, 0.03); f.add(txt);
+  const pm = diemGLB(than, mat), diem = diemDieuKhien(g, new T.Vector3(pm.x, pm.y + 0.16, pm.z + 0.04), 'nut'); /* nút CHẠY đọc được ở khung toàn cảnh (nút thật ~0,7 m) */
+  let run = false, t = 0;
+  g.userData = { top: dinhGLB(than), set(s) { run = !!s.run; diem.dat(run, s.prog || 0); bar.scale.x = Math.max(0.001, s.prog || 0); bar.visible = (s.prog || 0) > 0.005; }, update(dt) { dt = safe(dt); t += dt; diem.update(dt); btn.material.emissiveIntensity = run ? 0.9 + 0.4 * Math.sin(t * 9) : 0.4; } };
+  g.userData.set({ run: false, prog: 0 });
+  return g;
+}
+const MAKE_B = { base: (nm) => makeBase({ nhaMay: nm }), feed: makeFeedB, comp: makeCompB, tower: makeTowerB, catbox: makeCatBoxB, cool: makeCoolB, sep: makeSepB, loop: makeLoopB, panel: makePanelB, pipes: (nm) => makePipes({ nm }) };
+
 // Gắn hình dựng khối vào khai báo của giáo án (giáo án không biết gì về 3D): món nào dựng bằng hàm nào.
 const MAKE = { base: makeBase, feed: makeFeed, comp: makeComp, tower: makeTower, catbox: makeCatBox, cool: makeCool, sep: makeSep, loop: makeLoop, panel: makePanel, pipes: makePipes, lens: makeLens, lensfoot: makeLensFoot };
 // NỀN (chủ 27/11: "có cần để background bàn đằng sau thế kia k- sao k dựng 3d nền canvas như mẫu"): mặc định NỀN TRƠN, chỉ có sa bàn trên một vệt sáng,
 // không phòng lab, không mặt bàn phía sau (tủ và tay nắm tủ lẫn vào tháp, ống). Thêm &nen=phong vào địa chỉ để xem lại bản đặt trên bàn trong phòng.
 const STUDIO = typeof location === 'undefined' || new URLSearchParams(location.search).get('nen') !== 'phong';
-export const declaration = (decl) => ({ ...decl, benches: decl.benches.map((b) => ({ ...b, ...(STUDIO ? { backdrop: 0xf2f6ff, island: false } : {}),
-  items: b.items.map((it) => (MAKE[it.id] ? { ...it, make3d: MAKE[it.id], ...(it.id === 'base' ? { opts: { studio: STUDIO } } : {}) } : it)) })) });
+// nhaMay: hai GLB đã nạp (nha_may_blender.js) → các món có thân Blender dùng MAKE_B; không có (&nha-may=cu, mode 2D, GLB lỗi) → bản dựng bằng mã như cũ.
+export const declaration = (decl, { nhaMay = null } = {}) => ({ ...decl, benches: decl.benches.map((b) => ({ ...b, ...(STUDIO ? { backdrop: 0xf2f6ff, island: false } : {}),
+  items: b.items.map((it) => {
+    if (nhaMay && MAKE_B[it.id]) { const mk = MAKE_B[it.id]; return { ...it, make3d: () => mk(nhaMay) }; }
+    return MAKE[it.id] ? { ...it, make3d: MAKE[it.id], ...(it.id === 'base' ? { opts: { studio: STUDIO } } : {}) } : it;
+  }) })) });
 
 // ---------- KÉO NÚM NGAY TRÊN SA BÀN (27/11, chủ: "thao tác các nút ở màn hình chính chứ k phải panel") ----------
 // Món nào khai userData.dial = { key, mode, hit, ring, tap? } thì kéo được: 'abs' = kéo kim quanh tâm mặt đồng hồ (góc → số), 'turn' = vặn vô lăng (góc quay cộng dồn → số).
@@ -447,12 +612,15 @@ export function connectDials(lab, bid, { set, get, range }) {
 
 // SƯƠNG của sa bàn có cảnh: cùng màu phông xa, mép xa của đế và hàng cây sau tan nhẹ vào phông (define 10.3). Gọi một lần sau khi dựng bàn.
 // PHÔNG XA gắn thẳng vào cảnh (không thuộc món nào của bàn) để khung máy quay không tính nó vào kích thước sa bàn.
-export function datCanh(stage) {
+export function datCanh(stage, { nhaMay = null } = {}) {
   if (!stage.scene) return;
   const canhCu = () => { stage.scene.fog = new T.Fog('#f3f2f0', 18, 70); stage.scene.add(phongXa({ y0: -1.4 })); };
-  if (NGOAI) {
+  if (nhaMay) { /* bản Blender: đất, đồi, cây là GLB bối cảnh; trời, nắng, bóng lấy từ bộ máy chung (kit/troi_ngoai.js, cùng 12-38), không thêm mặt cỏ mã */
+    stage.dangTaiCanh = taiTroiNgoai().then((troi) => { datTroiNgoai(stage, [0, 0], troi); })
+      .catch((error) => { console.warn('Trời ngoài trời tải lỗi, dùng nền cũ.', error); canhCu(); });
+  } else if (NGOAI) {
     stage.dangTaiCanh = Promise.all([taiTroiNgoai(), taiMatCo()]).then(([troi, co]) => { datTroiNgoai(stage, [0, 0], troi); datMatCo(stage, co, { y: PL - 0.02 }); }) /* dangTaiCanh: bộ kiểm chờ cảnh tải xong mới đo màu (E13) */
       .catch((error) => { console.warn('Cảnh ngoài trời tải lỗi, dùng nền cũ.', error); canhCu(); }); /* tải lỗi không để trống cảnh (QA G7) */
   } else if (STUDIO) canhCu();
-  if ((NGOAI || STUDIO) && stage.renderer) stage.renderer.toneMappingExposure = 0.98; /* độ sáng theo bảng 10.8, CHAT_LIEU mục 5; &nen=phong giữ như cũ */
+  if ((nhaMay || NGOAI || STUDIO) && stage.renderer) stage.renderer.toneMappingExposure = 0.98; /* độ sáng theo bảng 10.8, CHAT_LIEU mục 5; &nen=phong giữ như cũ */
 }

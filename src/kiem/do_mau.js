@@ -10,7 +10,7 @@ export const MAU_CHUAN = {
   baoHoaKhung: 0.25, /* E13a: độ bão hoà trung bình cả khung không quá mức này */
   damPc: 15, /* E13b: phần khung có màu đậm (bão hoà từ 0,45) — để dành cho màu chức năng */
   baoHoaXanhLa: 0.35, /* E13c: mảng cỏ, cây, đồi */
-  troiPc: 25, baoHoaTroi: 0.40, /* E13d: trời ở khung toàn cảnh */
+  troiPc: 25, baoHoaTroi: 0.40, troiToiThieuPc: 3, /* E13d: trời ở khung toàn cảnh; dưới 3 % khung không coi là mảng trời */
   denPc: 1, /* E13e: trời không đen, bóng không bệt (độ sáng dưới 0,06) */
   thietBiNgang: 50, thietBiCao: 40, /* E14: hộp bao các món có thẻ tên so với sân khấu, đạt một trong hai. Đặt sao cho hai bài chủ đã duyệt đều qua ở cả hai khổ (12-38: 73×51 và 50×53; Ammonia: 57×34 và 44×42) */
 };
@@ -38,7 +38,9 @@ export function chamMau(m, C = MAU_CHUAN) {
     ['E13a', 'Bão hoà trung bình cả khung', m.baoHoaKhung, '≤ ' + C.baoHoaKhung, m.baoHoaKhung <= C.baoHoaKhung],
     ['E13b', 'Phần khung có màu đậm', m.damPc + ' %', '≤ ' + C.damPc + ' %', m.damPc <= C.damPc],
     ['E13c', 'Bão hoà của mảng xanh lá', m.xanhLaPc ? m.baoHoaXanhLa : 'không có', '≤ ' + C.baoHoaXanhLa, !m.xanhLaPc || m.baoHoaXanhLa <= C.baoHoaXanhLa],
-    ['E13d', 'Trời: phần khung và độ bão hoà', m.troiPc + ' % · ' + m.baoHoaTroi, '≤ ' + C.troiPc + ' % · ≤ ' + C.baoHoaTroi, m.troiPc <= C.troiPc && (!m.troiPc || m.baoHoaTroi <= C.baoHoaTroi)],
+    /* E13d: dưới 3 % khung thì nhóm "xanh trời" không phải mảng trời mà là chi tiết xanh dương nhỏ (ống công nghệ, viền khu, động cơ — màu chức năng, đã tính ở E13b),
+       nên không chấm bão hoà trời (03/12: Ammonia nhìn xuống 30° không thấy trời, 1 % xanh dương của ống bị chấm nhầm là trời 0,45) */
+    ['E13d', 'Trời: phần khung và độ bão hoà', m.troiPc + ' % · ' + m.baoHoaTroi, '≤ ' + C.troiPc + ' % · ≤ ' + C.baoHoaTroi + ' (chấm bão hoà khi trời từ ' + C.troiToiThieuPc + ' %)', m.troiPc <= C.troiPc && (m.troiPc < C.troiToiThieuPc || m.baoHoaTroi <= C.baoHoaTroi)],
     ['E13e', 'Không đen, không bệt', m.denPc + ' %', '≤ ' + C.denPc + ' %', m.denPc <= C.denPc],
   ];
   const t = m.thietBi;

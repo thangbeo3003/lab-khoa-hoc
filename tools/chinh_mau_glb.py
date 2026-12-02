@@ -29,6 +29,13 @@ QUY_TAC = {
         'Cỏ và đất vùng trung du': 0.50,  # ảnh vân cỏ + màu đỉnh của địa hình
         'Tán lá ·': 0.75,  # ảnh lá của hai loại cây
     },
+    '11-04': {  # Ammonia bản Blender (03/12): CÙNG hệ số mức D như 12-38, theo tên vật liệu của tools/ammonia_canh.py
+        # Chủ 03/12 "màu sắc đừng tối đấy nhé": trên web cỏ ô liu sẫm hơn hẳn ảnh Blender → thêm hệ số sáng 1,45 (nhân trên giá trị TUYẾN TÍNH của ảnh vân).
+        # Dò trên trình duyệt 03/12 khung vào bài 940 px: sáng khung 0,63 → 0,70 (12-38: 0,63), bão hoà khung 0,23 → 0,22, cỏ 0,29 → 0,28.
+        'Cỏ và đất vùng đồng bằng': (0.50, 1.45),  # (bão hoà, sáng): ảnh vân cỏ + màu đỉnh của địa hình (cùng ảnh co_mat.jpg của 12-38)
+        'Tán lá ·': 0.75,  # ảnh lá hai loại cây Poly Haven (cùng tập lệnh tree_parts của 12-38)
+        # Bụi cây là màu phẳng: đã hạ bão hoà ngay trong ammonia_canh.py (hệ số màu không đi qua bước này)
+    },
 }
 
 
@@ -77,12 +84,27 @@ def ha_bao_hoa_rgb(rgb, k):
     return mx - (mx - rgb) * k
 
 
+def tach_he_so(v):
+    """Quy tắc là số (chỉ bão hoà) hoặc (bão hoà, sáng)."""
+    return (float(v[0]), float(v[1])) if isinstance(v, (tuple, list)) else (float(v), 1.0)
+
+
+def nang_sang_srgb(rgb, sang):
+    """Nhân độ sáng trên giá trị tuyến tính (đúng như nhân hệ số màu trong trình duyệt), rồi trả về sRGB."""
+    if sang == 1.0:
+        return rgb
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4) * sang
+    lin = np.clip(lin, 0, 1)
+    return np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055)
+
+
 def chinh_anh(byte_anh, mime, k):
+    k, sang = tach_he_so(k)
     im = Image.open(io.BytesIO(bytes(byte_anh)))
     co_alpha = im.mode in ('RGBA', 'LA') or 'transparency' in im.info
     im = im.convert('RGBA' if co_alpha else 'RGB')
     a = np.asarray(im).astype(np.float32) / 255.0
-    a[..., :3] = ha_bao_hoa_rgb(a[..., :3], k)
+    a[..., :3] = nang_sang_srgb(ha_bao_hoa_rgb(a[..., :3], k), sang)
     im2 = Image.fromarray(np.clip(a * 255.0 + 0.5, 0, 255).astype(np.uint8))
     buf = io.BytesIO()
     if mime == 'image/png':
@@ -106,7 +128,7 @@ def chinh_mau_dinh(j, views, acc_idx, k):
     s = a.get('byteOffset', 0)
     raw = views[a['bufferView']]
     arr = np.frombuffer(bytes(raw[s:s + a['count'] * so * np.dtype(dt).itemsize]), dtype=dt).reshape(-1, so).astype(np.float32) / mx
-    arr[:, :3] = ha_bao_hoa_rgb(arr[:, :3], k)
+    arr[:, :3] = ha_bao_hoa_rgb(arr[:, :3], tach_he_so(k)[0])  # màu đỉnh: chỉ bão hoà (sáng đã nhân ở ảnh vân)
     moi = (np.clip(arr * mx + (0.5 if mx > 1 else 0), 0, mx)).astype(dt).tobytes()
     raw[s:s + len(moi)] = moi
 
