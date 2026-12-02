@@ -99,18 +99,55 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
     el.style.setProperty('--safe-l', (l * 100).toFixed(2) + '%'); el.style.setProperty('--safe-r', (r * 100).toFixed(2) + '%');
     // Đang phóng to (lớp is-zoomed do zoomBox đặt) thì thẻ ở đáy thu gọn: giữ nguyên phần đáy đã dành, để khung hình không giật khi thẻ đổi cỡ
     const zoomed = !eqOut && el.classList.contains('is-zoomed') && last.b, px = zoomed || eqOut ? 0 : bottom();
-    const e = zoomed ? last.b : px ? Math.min(0.26, Math.ceil(((px + 22) / el.clientHeight) * 25) / 25) : 0.03; // làm tròn lên theo nấc 4%: thẻ ở đáy đổi cao vài điểm ảnh thì khung hình không nhúc nhích
     // Lề bên cạnh bảng nổi: SIDE điểm ảnh (tay nắm thu gọn thò ra 13 px + khoảng thở), để món ở mép bàn (lọ hoá chất phải chạm đầu tiên) không nằm sát hay chui dưới bảng.
-    // Đỉnh: dải TOP điểm ảnh dành cho cụm zoom và dòng báo; nhãn dụng cụ không lên dải này.
-    const side = SIDE / s.width, TOP = !wide.matches && el.classList.contains('has-modes') ? (el.clientWidth < 360 ? 96 : 58) : TOP0; // màn hẹp có nút mode: nhãn dụng cụ đứng dưới cụm nút (màn rất hẹp thì nút xuống hàng, nhường thêm chỗ)
-    last = { l: l ? l + side : 0, r: r ? r + side : 0, t: Math.max(0.07, TOP / el.clientHeight), b: e };
+    // Đỉnh và đáy: băng tấm nổi ĐO THẬT (bangNoi) cộng 8 px thở, rồi lấy phần lớn hơn so với các mức cũ. Không dùng con số cố định theo bề rộng màn nữa:
+    // khung MIX xếp hai tấm chồng nhau ở đỉnh (chip câu hỏi + dải lượt) nên mức cũ 48/58 px thiếu, nhãn dụng cụ chui dưới dải lượt (GUIDE_SA_BAN mục 3b).
+    const bang = bangNoi(s), hh = el.clientHeight;
+    const bPx = Math.max(zoomed ? last.b * hh : px ? px + 22 : 0.03 * hh, bang.b + 8);
+    const e = Math.min(0.26, nac(bPx) / hh); // làm tròn lên theo nấc 8 px: thẻ ở đáy đổi cao vài điểm ảnh thì khung hình không nhúc nhích
+    const side = SIDE / s.width, TOP = Math.max(TOP0, nac(bang.t + 8));
+    last = { l: l ? l + side : 0, r: r ? r + side : 0, t: Math.max(0.07, TOP / hh), b: e };
     stage.insets = last; // kit/labset.js đọc để xếp nhãn dụng cụ trong đúng phần cảnh không bị che
     stage.setInsets(last);
   }
-  const SIDE = 28, TOP0 = 48;
+  const SIDE = 28, TOP0 = 48, DAY = 72, nac = (v) => Math.ceil(v / 8) * 8; // DAY: tấm nổi là một dải chữ mỏng; cao hơn thế là bảng mở ra, không tính vào băng
+  // BĂNG TẤM NỔI (02/12): các tấm dán vào mép trên hoặc mép dưới sân khấu — chip câu hỏi, dải lượt, cụm nút chế độ và phóng, thẻ phương trình, bảng so.
+  // Bỏ qua lớp phủ kín sân khấu (canvas, nhãn dụng cụ, lớp vẽ thêm), tấm nằm giữa cảnh (bảng tổng kết) và lời nhắc chạy qua: lời nhắc hiện lên không được làm khung hình nhảy.
+  // Vùng chừa là một con số cho cả bề ngang, nên chỉ tính tấm phủ qua DẢI GIỮA sân khấu (giữa ± 10% bề rộng) — chỗ bộ máy canh món chính.
+  // Tấm nằm hẳn ở góc (dải lượt bên trái, cụm nút bên phải) không đẩy khung hình ra; đổi lại, bài không được đặt món cao ở đúng góc có tấm (GUIDE_SA_BAN mục 3b, phép thử E12).
+  const QUA = (e) => e.classList.contains('lk-toast') || e.classList.contains('lk-hud');
+  /* Tấm nổi là con của sân khấu; cụm nút chế độ và phóng nằm trong một lớp bọc tĩnh nên phải vào sâu thêm một tầng. */
+  function tamNoi(node, sau, ra) {
+    for (const c of node.children) {
+      if (QUA(c)) continue;
+      const cs = getComputedStyle(c); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.position === 'absolute' || cs.position === 'fixed') ra.push(c); else if (sau > 0) tamNoi(c, sau - 1, ra);
+    }
+    return ra;
+  }
+  function bangNoi(s) {
+    const tren = [], duoi = [];
+    for (const c of tamNoi(el, 1, [])) {
+      const r = c.getBoundingClientRect(); if (!r.width || !r.height || r.height > DAY) continue; /* cao hơn DAY: bảng người dùng tự mở (bảng so các lượt), khung hình không chạy theo — mở ra đóng vào máy quay sẽ nhảy */
+      const gx = s.left + s.width / 2, bg = s.width * 0.1;
+      if (!c.matches('.lk-modes, .lk-zm') && (r.right < gx - bg || r.left > gx + bg)) continue; /* tấm chữ nằm hẳn ở góc: khung hình không phải tránh (xem dưới). Cụm nút của sân khấu thì luôn tính: bài nào cũng có, lúc nào cũng hiện */
+      const dt = r.top - s.top, db = s.bottom - r.bottom;
+      (dt <= db ? tren : duoi).push(dt <= db ? { xa: dt, het: r.bottom - s.top } : { xa: db, het: s.bottom - r.top });
+    }
+    /* Băng lớn dần: tấm nào bắt đầu trong vòng 24 px kể từ mép băng đang có thì thuộc cùng băng (các tấm xếp chồng, như bảng so nằm trên thẻ phương trình). */
+    const day = (ds) => { let v = 0; for (let i = 0; i < ds.length; i++) { const t = ds.filter((c) => c.xa <= v + 24).reduce((m, c) => Math.max(m, c.het), v); if (t === v) break; v = t; } return v; };
+    return { t: Math.max(0, day(tren)), b: Math.max(0, day(duoi)) };
+  }
   let last = { l: 0, r: 0, t: 0, b: 0 }; sync.insets = () => ({ ...last }); // vùng an toàn hiện tại, để cắt ảnh chụp cảnh cho đúng phần không bị thẻ che
   const ro = new ResizeObserver(sync); [el, shell.els.card, shell.els.panel].forEach((x) => ro.observe(x));
+  const theo = () => { for (const c of el.children) if (!QUA(c)) ro.observe(c); }; // tấm nổi do khung bài thêm vào sau: theo dõi luôn, đổi cỡ thì tính lại băng
+  theo(); new MutationObserver(theo).observe(el, { childList: true });
   wide.addEventListener('change', sync); cols.addEventListener('change', sync);
+  // Tự kiểm: vùng chừa phải phủ hết băng tấm nổi (không tấm nào đè lên phần cảnh dành cho món và nhãn).
+  window.__kiemKhung = () => {
+    const s = el.getBoundingClientRect(), g = bangNoi(s), ct = Math.round(last.t * s.height), cb = Math.round(last.b * s.height);
+    return { sanKhau: [Math.round(s.width), Math.round(s.height)], bang: { t: Math.round(g.t), b: Math.round(g.b) }, chua: { t: ct, b: cb }, dat: ct >= g.t && cb >= g.b };
+  };
   return sync;
 }
 

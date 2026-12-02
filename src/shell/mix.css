@@ -1,6 +1,6 @@
 /* KHUNG MIX (&ux=mix, 29/11/2026) · kiểu dáng của src/shell/mix.js. Luật: DEFINE_UX_BAI_HOC.md (5 vùng mục 2, lộ trình mục 3, cỡ chữ và nút mục 8b).
    Mọi luật mở đầu bằng .ds.ux-mix.ux-mix để thắng các luật bố cục của vỏ cũ (shell_ds.css) mà không sửa vỏ cũ. Màu lấy từ biến của ds.css. */
-.ds.ux-mix.ux-mix { display:block; --mx-l:268px; --mx-r:308px; }
+.ds.ux-mix.ux-mix { display:block; --mx-l:268px; --mx-r:308px; --mx-duoi:clamp(168px, 23vh, 240px); }
 .ds.ux-mix.ux-mix .app-sidebar, .ds.ux-mix.ux-mix .menu-backdrop, .ds.ux-mix.ux-mix .app-header, .ds.ux-mix.ux-mix .lk-top, .ds.ux-mix.ux-mix .lk-foot, .ds.ux-mix.ux-mix .lk-tuck { display:none !important; }
 .ds.ux-mix.ux-mix .app-main { height:100%; display:flex; flex-direction:column; min-height:0; }
 .ds.ux-mix.ux-mix.mx-left-off { --mx-l:56px; }
@@ -146,7 +146,9 @@
 /* ---------- Khung hẹp (dưới 1000 px): lộ trình là dải 56 px, bấm mở thì nổi lên trên sân khấu; bảng phải nằm dưới sân khấu ---------- */
 @media (max-width:1199px) { .ds.ux-mix.ux-mix { --mx-l:232px; --mx-r:280px; } .ds.ux-mix.ux-mix.mx-left-off { --mx-l:56px; } .ux-mix .mx-top .lk-actions { display:none; } }
 @media (max-width:999px) {
-  .ds.ux-mix.ux-mix .lk-main { grid-template-columns:56px minmax(0, 1fr) !important; grid-template-rows:minmax(0, 1.15fr) 56px 48px minmax(0, 1fr) !important; padding:8px 10px 10px !important; gap:8px !important; }
+  /* Sân khấu lấy phần còn lại, bảng dưới cao vừa đủ đọc rồi cuộn (--mx-duoi). Trước 02/12 chia 1,15fr : 1fr nên ở 850×820 sân khấu chỉ cao 330 px,
+     thân lò cao hơn 100 px, dòng gang và điểm oxygen không đọc được. Luật: GUIDE_SA_BAN mục 3b. Phép thử: ở 850×820 sân khấu cao ≥ 400 px. */
+  .ds.ux-mix.ux-mix .lk-main { grid-template-columns:56px minmax(0, 1fr) !important; grid-template-rows:minmax(min(46vh, 300px), 1fr) 56px 48px minmax(0, var(--mx-duoi)) !important; padding:8px 10px 10px !important; gap:8px !important; }
   .ds.ux-mix.ux-mix .lk-stage { grid-column:2 !important; grid-row:1 !important; }
   .ux-mix .mx-run { grid-column:2; grid-row:2; } .ux-mix .mx-tabs { grid-column:2; grid-row:3; }
   .ds.ux-mix.ux-mix .lk-card, .ds.ux-mix.ux-mix .lk-panel, .ux-mix .mx-pane { grid-column:2 !important; grid-row:4 !important; }
@@ -226,7 +228,10 @@
 .ux-mix .mx-so tr.is-on td { color:var(--accent-hover); } .ux-mix .mx-so tr.is-on td:first-child::before { content:"▸ "; }
 .ux-mix .mx-so tr.is-chua td { color:var(--muted); font-family:inherit; font-weight:400; }
 .ux-mix.mx-present .mx-so { font-size:15px; } .ux-mix.mx-present .mx-so td { font-size:15px; }
-@media (max-width:999px) { .ux-mix .mx-so { max-width:calc(100% - 24px); } .ux-mix .mx-so td, .ux-mix .mx-so th { padding-right:6px; } }
+@media (max-width:999px) { .ux-mix .mx-so { max-width:calc(100% - 24px); } .ux-mix .mx-so td, .ux-mix .mx-so th { padding-right:6px; }
+  /* Bảng so và thẻ phương trình cùng dán đáy sân khấu: màn hẹp phải chia đôi bề ngang, không thì chữ đè chữ (trước 02/12 thẻ căn giữa, bảng so bên phải, hai tấm chồng chữ lên nhau). */
+  .ux-mix .lk-stage:has(> .lk-eqcard:not([hidden])) .mx-so { max-width:calc(38% - 12px); }
+  .ux-mix .lk-stage:has(> .mx-so:not([hidden])) .lk-eqcard.is-bottom { right:auto; margin-inline:0; max-width:calc(60% - 12px); } }
 .ux-mix .mx-so.is-gon { padding:0; border-radius:999px; }
 .ux-mix .mx-so-line { display:flex; align-items:center; flex-wrap:wrap; gap:2px 10px; min-height:36px; padding:4px 12px; border:0; background:transparent; color:var(--text); font:500 13px/18px var(--font, inherit); text-align:left; cursor:pointer; }
 .ux-mix .mx-so-line b { font-weight:600; color:var(--muted); } .ux-mix .mx-so-line em { font-style:normal; font-weight:600; }
