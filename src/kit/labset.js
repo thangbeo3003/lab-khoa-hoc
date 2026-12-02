@@ -834,6 +834,21 @@ export function createLab(host, decl) {
     return [x0, y0, x1, y1];
   };
   const overlap = (l, t, r, b, o) => Math.max(0, Math.min(r, o[2]) - Math.max(l, o[0])) * Math.max(0, Math.min(b, o[3]) - Math.max(t, o[1]));
+  /* Tự kiểm E12 (GUIDE_SA_BAN mục 3b luật 3): hộp trên màn của phần mang nghĩa từng món đang thấy, tính bằng điểm ảnh CSS, gốc ở góc trên trái sân khấu.
+     shell/labui.js lấy về rồi so với các tấm nổi — bộ máy chỉ chừa chỗ cho tấm phủ dải giữa, nên bài không được đặt món cao ở đúng góc có tấm. */
+  stage.monRect = () => {
+    const w = host.clientWidth, h = host.clientHeight, ra = []; if (!w || !h) return ra;
+    Object.values(benches).forEach((B) => {
+      if (active && B.id !== active) return;
+      Object.values(B.items).forEach((it) => {
+        if (!it.obj.visible || (!it.spec.tag && !it.touch)) return; /* không thẻ tên, không chạm được: nền sa bàn, nhà xưởng phông — không phải phần mang nghĩa */
+        const p = it.obj.getWorldPosition(V3()); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        partBoxes(it).forEach(([a, b]) => { const r = boxRect(p, a, b, w, h); if (!r) return; x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); });
+        if (x1 > x0 && y1 > y0) ra.push({ id: it.id, ban: B.id, l: x0, t: y0, r: x1, b: y1 });
+      });
+    });
+    return ra;
+  };
   function avoidTags(dt) {
     const B = active && benches[active], on = !!B && names && WIDE.matches && B.tags.length > 0;
     if (!on) { if (AV.on) { AV.on = false; list.forEach((b) => Object.values(b.tagEls).forEach((el) => el.classList.remove('is-av'))); } return; }

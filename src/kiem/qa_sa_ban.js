@@ -78,7 +78,7 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     }
     out.url = './index.html?' + query;
     P = await moTrang(out.url, w, h);
-    if (!P.ready) { out.dung = 'TRANG KHÔNG MỞ ĐƯỢC'; out.mans.push({ sid: '-', ten: 'Mở trang', toi: false, xong: false, loi: P.errs.slice(), chuDe: [], kiHieu: [], ghiChu: [] }); return ket(out); }
+    if (!P.ready) { out.dung = 'TRANG KHÔNG MỞ ĐƯỢC'; out.mans.push({ sid: '-', ten: 'Mở trang', toi: false, xong: false, loi: P.errs.slice(), chuDe: [], kiHieu: [], che: [], cheSo: [], cheCanh: [], ghiChu: [] }); return ket(out); }
     const win = P.win, doc = P.doc, T = gioAo(win, P.errs), L = () => P.lab(), lesson = win.__lab.lesson, hook = lesson.mix || {};
     const bidOf = () => (typeof hook.bid === 'function' ? hook.bid() : hook.bid);
     // MIX của bài: nạp ngay trong khung bài (cùng importmap, cùng bản module đang chạy)
@@ -86,8 +86,8 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
     const MIX = GA.MIX; if (!MIX) { out.dung = 'Bài không khai MIX (chưa dùng khung 5 vùng)'; return ket(out); }
     const KH = await import(new URL(`../lessons/${dir}/qa.js`, import.meta.url).href).then((m) => m.QA || {}, () => ({})); /* kế hoạch phụ của bài, có thì dùng */
     const DS = dsMan(MIX), rec = {};
-    DS.forEach((m) => { rec[m.sid] = { sid: m.sid, ten: m.ten, boQua: m.boQua, toi: false, xong: false, bam: 0, loi: [], chuDe: [], chuAn: [], kiHieu: [], toast: [], ghiChu: [], ngang: 0, ket: false }; });
-    const TK = { sid: 'tk', ten: 'Tổng kết bài', toi: false, xong: false, bam: 0, loi: [], chuDe: [], chuAn: [], kiHieu: [], toast: [], ghiChu: [], ngang: 0 };
+    DS.forEach((m) => { rec[m.sid] = { sid: m.sid, ten: m.ten, boQua: m.boQua, toi: false, xong: false, bam: 0, loi: [], chuDe: [], chuAn: [], kiHieu: [], che: [], cheSo: [], cheCanh: [], toast: [], ghiChu: [], ngang: 0, ket: false }; });
+    const TK = { sid: 'tk', ten: 'Tổng kết bài', toi: false, xong: false, bam: 0, loi: [], chuDe: [], chuAn: [], kiHieu: [], che: [], cheSo: [], cheCanh: [], toast: [], ghiChu: [], ngang: 0 };
     // Thực tế coi như xong (trang kia đọc D.mix.xong của trang này và ngược lại, mix.js otherKey)
     const ttSid = DS.find((m) => m.boQua);
     if (ttSid) { if (tt === 'gia') { try { localStorage.setItem(KEY + dir + '_thuc_te', JSON.stringify({ step: 0, revealed: [], data: { mix: { xong: { [ttSid.sid]: true } } } })); } catch { /* bỏ qua */ } rec[ttSid.sid].ghiChu.push('Màn Thực tế mở trang khác: không đi ở đây, coi như xong (tiến độ giả, tt=gia). Kiểm riêng: kiem.html?bai=' + bai + '&mode=thuc-te'); } else rec[ttSid.sid].ghiChu.push('Màn Thực tế mở trang khác: không đi ở đây (tt=bo), nên không tới được Tổng kết bài.'); }
@@ -122,6 +122,15 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
         try { Object.values(win.__kiemChuCanh || {}).forEach((g) => (g.nhan || []).forEach((n) => chu.push(n.s))); } catch { /* bỏ qua */ }
       }
       for (const k of timKiHieu(chu.join('\n'))) if (!R.kiHieu.includes(k.tok)) R.kiHieu.push(k.tok);
+    }
+    // E12 (GUIDE_SA_BAN mục 3b luật 3): tấm nổi ở góc không đẩy khung hình ra, nên bài không được đặt món cao ngay dưới tấm.
+    // Đọc hai lần cách nhau một nhịp: máy quay còn đang lia tới khung của màn thì bỏ, chỉ ghi chỗ che còn nguyên khi cảnh đã đứng yên.
+    const doChe = () => { try { return win.__kiemChe ? win.__kiemChe() : null; } catch (e) { return { loi: [], canh: [], cam: '', err: e.message }; } };
+    async function soatChe(R) {
+      const a = doChe(); if (!a) return; if (a.err) { R.loi.push('__kiemChe: ' + a.err); return; }
+      await troi(60); const b = doChe(); if (!b || b.err || a.cam !== b.cam || String(a.tam) !== String(b.tam)) return; /* máy quay còn lia, hay tấm vừa hiện vừa tắt: chưa đo được */
+      b.loi.forEach((e, i) => { if (a.loi.includes(e) && !R.che.includes(e)) { R.che.push(e); R.cheSo.push(b.chiTiet[i] || e); } });
+      b.canh.forEach((e) => { if (a.canh.includes(e) && !R.cheCanh.includes(e)) R.cheCanh.push(e); });
     }
     // trạng thái để biết một lần bấm có làm bài tiến lên không
     const dauVet = (v) => { let d = ''; try { d = JSON.stringify(win.__lab.shell.state.data).length + '|' + JSON.stringify((L().proc(bidOf()) || { steps: [] }).steps.map((s) => s.done)); } catch { /* bỏ qua */ } const b = nut(); return [v && v.sid, b && b.textContent.trim(), b && b.disabled, xongNay(), d].join('#'); };
@@ -179,7 +188,7 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
       if (++vong > max * 3) { out.dung = `quá ${max * 3} vòng mà chưa xong (nút chính đứng ở "Đang chạy…"?)`; break; }
       if (win.document !== doc) { out.dung = 'trang đã chuyển sang địa chỉ khác: ' + win.location.href; break; }
       const v = viTriNay(); if (!v) { out.dung = 'không đọc được màn đang mở (chip ngữ cảnh)'; break; }
-      const R = rec[v.sid]; R.toi = true; thuThap(R); if (xongNay()) R.xong = true;
+      const R = rec[v.sid]; R.toi = true; thuThap(R); await soatChe(R); if (xongNay()) R.xong = true;
       if (bam >= max) { out.dung = `quá ${max} lần bấm`; break; }
       const b = nut(); if (!b) { out.dung = 'không thấy nút chính .mx-run-main'; break; }
       const nhan = b.textContent.trim(), y = dichNut(MIX, nhan);
@@ -191,14 +200,14 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
       // 3. Tổng kết bài
       if (!lam && y.kieu === 'tong_ket') {
         b.click(); bam++; TK.bam++; await settle(); TK.toi = true;
-        const sum = doc.querySelector('.mx-sum'); TK.xong = !!sum && !sum.hidden && /Tổng kết bài/.test(sum.textContent); out.tongKet = TK.xong; thuThap(TK);
+        const sum = doc.querySelector('.mx-sum'); TK.xong = !!sum && !sum.hidden && /Tổng kết bài/.test(sum.textContent); out.tongKet = TK.xong; thuThap(TK); await soatChe(TK);
         out.dung = TK.xong ? 'tới Tổng kết bài' : 'bấm Tổng kết bài nhưng không thấy ô tổng kết'; break;
       }
       // 4. nút chính dẫn sang màn Thực tế (mở trang khác): nhảy qua
       if (!lam && (y.kieu === 'sang_phan' || y.kieu === 'tiep_man') && y.sc && y.sc.mode) {
         const tk = doc.querySelector('.mx-tk.is-on'), ke = DS.find((m) => m.pi > y.pi && !m.boQua && !rec[m.sid].xong);
         if (ke) { const pb = doc.querySelectorAll('.mx-part-btn')[ke.pi]; if (pb) { pb.click(); lam = 'bỏ qua màn Thực tế, sang ' + ke.ten; } }
-        else if (tk) { tk.click(); bam++; TK.bam++; await settle(); TK.toi = true; const sum = doc.querySelector('.mx-sum'); TK.xong = !!sum && !sum.hidden && /Tổng kết bài/.test(sum.textContent); out.tongKet = TK.xong; thuThap(TK); ghi(TK, 'mở từ lộ trình (bỏ qua màn Thực tế)'); out.dung = TK.xong ? 'tới Tổng kết bài' : 'không mở được ô tổng kết'; break; }
+        else if (tk) { tk.click(); bam++; TK.bam++; await settle(); TK.toi = true; const sum = doc.querySelector('.mx-sum'); TK.xong = !!sum && !sum.hidden && /Tổng kết bài/.test(sum.textContent); out.tongKet = TK.xong; thuThap(TK); await soatChe(TK); ghi(TK, 'mở từ lộ trình (bỏ qua màn Thực tế)'); out.dung = TK.xong ? 'tới Tổng kết bài' : 'không mở được ô tổng kết'; break; }
         else { out.dung = 'Tổng kết bài còn khoá: màn Thực tế chưa xong (tt=bo, hoặc tiến độ giả không được nhận)'; break; }
       }
       // 5. nút chính
@@ -206,7 +215,7 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
       else if (!lam && y.kieu === 'dang_chay') { await settle(); continue; }
       else if (!lam) { const g = thaoTacChung(); if (g) { lam = g; ghi(R, `nút chính "${nhan}" không bấm được: ${g}`); } }
       if (!lam) { ghi(R, `nút chính "${nhan}" không bấm được, không có thao tác nào khác`); R.ket = true; if (!(await moManKe(v))) { out.dung = 'kẹt ở ' + R.ten; break; } continue; }
-      bam++; R.bam++; await settle(); thuThap(R); if (xongNay()) R.xong = true;
+      bam++; R.bam++; await settle(); thuThap(R); await soatChe(R); if (xongNay()) R.xong = true;
       // không tiến sau 3 lần cùng trạng thái: nâng nấc
       const vet = dauVet(v); if (vet === vetCu) lap++; else { lap = 0; vetCu = vet; }
       if (lap >= 2 && !xongNay()) {

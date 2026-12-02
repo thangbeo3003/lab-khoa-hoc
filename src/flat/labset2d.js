@@ -1311,5 +1311,15 @@ export function createLab2d(host, decl, opts = {}) {
     },
     destroy() { cancelAnimationFrame(raf); cv.remove(); },
   };
+  /* Tự kiểm E12 (GUIDE_SA_BAN mục 3b luật 3): hộp trên màn của từng món đang thấy, điểm ảnh CSS, gốc ở góc trên trái sân khấu — cùng tên với 3D.
+     Bàn vẽ bằng ảnh đồ vật: mỗi món một hộp. Sa bàn tự vẽ (scene2d): cả cảnh là một hộp, vì mã cảnh tự lo chỗ đặt bên trong. */
+  stage.monRect = () => {
+    const B = active && benches[active], V = B && B.view, ra = []; if (!V) return ra;
+    const hr = host.getBoundingClientRect(), cr = cv.getBoundingClientRect(), k = cr.width / Math.max(1, cv.width), dx = cr.left - hr.left, dy = cr.top - hr.top;
+    const dua = (id, x0, y0, x1, y1) => ra.push({ id, ban: B.id, l: dx + x0 * k, t: dy + y0 * k, r: dx + x1 * k, b: dy + y1 * k });
+    if (B.d.scene2d) { dua('canh', V.rx, V.ry, V.rx + V.rw, V.ry + V.rh); return ra; }
+    Object.values(B.items).forEach((it) => { if (!it.visible || it.out || it.K.backdrop || (!it.spec.tag && !it.touch)) return; /* phông và nền không phải phần mang nghĩa */ dua(it.id, V.OX + (it.pos.x - it.L) * V.SC, V.OY + (it.pos.y - it.h) * V.SC, V.OX + (it.pos.x + it.R) * V.SC, V.OY + it.pos.y * V.SC); });
+    return ra;
+  };
   return api;
 }

@@ -116,6 +116,9 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
   // Vùng chừa là một con số cho cả bề ngang, nên chỉ tính tấm phủ qua DẢI GIỮA sân khấu (giữa ± 10% bề rộng) — chỗ bộ máy canh món chính.
   // Tấm nằm hẳn ở góc (dải lượt bên trái, cụm nút bên phải) không đẩy khung hình ra; đổi lại, bài không được đặt món cao ở đúng góc có tấm (GUIDE_SA_BAN mục 3b, phép thử E12).
   const QUA = (e) => e.classList.contains('lk-toast') || e.classList.contains('lk-hud');
+  const CHE = 12; /* tấm che quá 12 % hộp của một món là lỗi E12 */
+  const TEN = { 'mx-chip': 'chip câu hỏi', 'mx-luot': 'dải lượt', 'lk-modes': 'cụm nút chế độ', 'lk-zm': 'thanh phóng', 'lk-eqcard': 'thẻ phương trình', 'mx-so': 'ô so các lượt' };
+  const TEN_TAM = (c) => { for (const k of Object.keys(TEN)) if (c.classList.contains(k)) return TEN[k]; return ''; }; /* '' = không phải tấm nổi của E12 (bảng tổng kết bài, lớp phủ…) */
   /* Tấm nổi là con của sân khấu; cụm nút chế độ và phóng nằm trong một lớp bọc tĩnh nên phải vào sâu thêm một tầng. */
   function tamNoi(node, sau, ra) {
     for (const c of node.children) {
@@ -147,6 +150,32 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
   window.__kiemKhung = () => {
     const s = el.getBoundingClientRect(), g = bangNoi(s), ct = Math.round(last.t * s.height), cb = Math.round(last.b * s.height);
     return { sanKhau: [Math.round(s.width), Math.round(s.height)], bang: { t: Math.round(g.t), b: Math.round(g.b) }, chua: { t: ct, b: cb }, dat: ct >= g.t && cb >= g.b };
+  };
+  // Tự kiểm E12: bộ máy chỉ chừa chỗ cho tấm phủ dải giữa, nên bài không được đặt món cao ở đúng góc có tấm. Đo phần hộp của từng món bị tấm nổi phủ.
+  // Sa bàn 2D tự vẽ cả cảnh trong một hộp nên không tách được từng món: những tấm chồng lên cảnh ghi riêng ở "canh", không tính là lỗi, soát bằng ảnh.
+  window.__kiemChe = () => {
+    const s = el.getBoundingClientRect(), tam = [];
+    for (const c of tamNoi(el, 1, [])) {
+      const ten = TEN_TAM(c), r = c.getBoundingClientRect(); if (!ten || !r.width || !r.height) continue; /* chỉ đúng năm tấm nổi mà E12 kể: bảng tổng kết bài hay lớp phủ cả sân khấu là màn riêng, không phải tấm nổi */
+      if (+getComputedStyle(c).opacity < 0.9) continue; /* tấm của màn trước đang mờ dần đi: chưa phải chỗ che thật */
+      tam.push({ ten, l: r.left - s.left, t: r.top - s.top, r: r.right - s.left, b: r.bottom - s.top });
+    }
+    /* Chỉ tính món nằm trọn trong sân khấu: món đã bị khung hình của màn cắt mất một phần là chủ ý của bài (máy quay đang soi chỗ khác), không phải tấm che */
+    const mon = (stage.monRect ? stage.monRect() : []).filter((m) => m.l >= -1 && m.t >= -1 && m.r <= s.width + 1 && m.b <= s.height + 1);
+    const loi = [], canh = [], chiTiet = [];
+    for (const m of mon) {
+      const dt = Math.max(1, (Math.min(m.r, s.width) - Math.max(m.l, 0)) * (Math.min(m.b, s.height) - Math.max(m.t, 0)));
+      for (const c of tam) {
+        const g = Math.max(0, Math.min(m.r, c.r) - Math.max(m.l, c.l)) * Math.max(0, Math.min(m.b, c.b) - Math.max(m.t, c.t)); if (!g) continue;
+        const pc = Math.round((g / dt) * 100), s2 = `"${m.id}" bị ${c.ten} che ${pc} %`;
+        if (m.id === 'canh') { if (pc >= 1 && !canh.includes(s2)) canh.push(s2); } else if (pc >= CHE && !loi.includes(s2)) {
+          loi.push(s2);
+          chiTiet.push(s2 + ' · món ' + [m.l, m.t, m.r, m.b].map(Math.round).join(',') + ' · tấm ' + [c.l, c.t, c.r, c.b].map(Math.round).join(',') + ' · sân khấu ' + Math.round(s.width) + '×' + Math.round(s.height)); /* số đo để soát lại bằng ảnh */
+        }
+      }
+    }
+    const p = stage.camera && stage.camera.position; /* chỗ đứng của máy quay: bên đọc so hai lần để biết cảnh đã đứng yên chưa (đang lia thì số đo không tính) */
+    return { mon: mon.length, tam: tam.map((c) => c.ten), loi, canh, chiTiet, dat: !loi.length, cam: p ? [p.x, p.y, p.z].map((v) => Math.round(v * 100) / 100).join(',') : '' };
   };
   return sync;
 }

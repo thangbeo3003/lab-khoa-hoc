@@ -63,6 +63,7 @@ for (const mode of modes) for (const [w, h] of kho) {
     if (m.ket) notes.push('KẸT NÚT CHÍNH');
     if ((m.ngang || 0) > 1) notes.push(`tràn ngang ${m.ngang} px`);
     notes.push(...(m.ghiChu || []), ...(m.loi || []).slice(0, 3), ...(m.chuDe || []).slice(0, 4).map((x) => 'chữ đè: ' + x));
+    notes.push(...(m.che || []).map((x) => 'E12 che: ' + x), ...(m.cheCanh || []).map((x) => 'tấm chồng lên cảnh 2D: ' + x));
     if ((m.chuAn || []).length) notes.push('chip phụ ẩn vì chật: ' + m.chuAn.slice(0, 4).join(' · '));
     if ((m.toast || []).length) notes.push('lời báo cuối: ' + ngan(m.toast[m.toast.length - 1]));
     tr.append(el('td', 'note', notes.join(' · ')));
@@ -70,7 +71,7 @@ for (const mode of modes) for (const [w, h] of kho) {
   }
   wrap.append(tb); sec.append(wrap);
   const T = r.tong;
-  sum.textContent = `${r.dat ? 'ĐẠT' : 'CHƯA ĐẠT'} · ${T.toi}/${T.man} màn tới · ${T.xong}/${T.man} xong · ${T.loi} lỗi · ${T.chuDe} chữ đè · ${T.tranNgang} màn tràn ngang · ${T.kiHieu} kí hiệu số thường · ${T.ket} màn kẹt nút chính · ${r.bam} lần bấm · dừng: ${r.dung}`;
+  sum.textContent = `${r.dat ? 'ĐẠT' : 'CHƯA ĐẠT'} · ${T.toi}/${T.man} màn tới · ${T.xong}/${T.man} xong · ${T.loi} lỗi · ${T.chuDe} chữ đè · ${T.tranNgang} màn tràn ngang · ${T.kiHieu} kí hiệu số thường · ${T.che} món bị tấm che (E12) · ${T.ket} màn kẹt nút chính · ${r.bam} lần bấm · dừng: ${r.dung}`;
   sum.className = 'sum ' + (r.dat ? 'ok' : 'bad'); if (!r.dat) datHet = false;
   window.__qa.ketQua.push(r);
 }

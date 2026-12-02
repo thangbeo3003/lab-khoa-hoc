@@ -171,7 +171,8 @@ export function tongHop(mans, { tongKet = false } = {}) {
   const tong = { man: tinh.length, toi: tinh.filter((m) => m.toi).length, xong: tinh.filter((m) => m.xong).length, boQua: mans.length - tinh.length,
     loi: mans.reduce((s, m) => s + (m.loi || []).length, 0), chuDe: mans.reduce((s, m) => s + (m.chuDe || []).length, 0),
     tranNgang: mans.filter((m) => (m.ngang || 0) > 1).length, kiHieu: mans.reduce((s, m) => s + (m.kiHieu || []).length, 0),
+    che: mans.reduce((s, m) => s + (m.che || []).length, 0), cheCanh: mans.reduce((s, m) => s + (m.cheCanh || []).length, 0), /* E12: món bị tấm nổi che */
     ket: mans.filter((m) => m.ket).length, tongKet };
-  const dat = tong.man > 0 && tong.toi === tong.man && tong.xong === tong.man && !tong.loi && !tong.chuDe && !tong.tranNgang;
+  const dat = tong.man > 0 && tong.toi === tong.man && tong.xong === tong.man && !tong.loi && !tong.chuDe && !tong.tranNgang && !tong.che;
   return { tong, dat };
 }
