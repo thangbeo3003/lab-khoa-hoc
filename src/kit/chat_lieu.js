@@ -19,7 +19,25 @@ export const BANG = {
   do:       ['#b3473c', 0.60, 0.00, false], // nhấn đỏ trầm: tay van, chỏm bình H₂, nút dừng
   dong:     ['#b08d48', 0.40, 0.70, false], // đồng thau: viền đồng hồ, khớp nối nhỏ
   kinhToi:  ['#33454f', 0.15, 0.30, false], // kính quan sát tối (ống thuỷ, cửa sổ máy)
+  matBan:   ['#24282d', 0.62, 0.05, false], // mặt bàn thí nghiệm epoxy đen mờ (03/12, bàn 3D theo lớp; thêm vai, các vai cũ không đổi)
 };
+// BÀN THÍ NGHIỆM 3D DỰNG BẰNG MÃ (03/12, DEFINE_CHAT_LIEU mục 7: bàn 3D Tốc độ phản ứng): các hàm dựng món dùng chung (kit/room.js, labware*.js) vẫn tô màu PAL như cũ;
+// bàn bật chuẩn chất liệu thì bộ máy (kit/labset.js) đổi từng khối đặc sang vai dưới đây theo đúng màu PAL nó đang mang. Màu không có trong bảng (cao su, nắp lọ màu nhấn,
+// sứ, bấc, nhãn, thuỷ tinh, chất lỏng, lửa, mô hình Blender) giữ nguyên. Halogen, Lab 2 không bật nên không đổi.
+export const VAI_THEO_MAU = {
+  '1b1e21': 'matBan', 'f5f6f7': 'son', 'dde1e4': 'son2', '2a2d31': 'toi', 'b9c0c7': 'thep', '30343a': 'toi', 'f1f2f3': 'son', /* PAL: mặt bàn, thân tủ, cánh tủ, chân bệ, inox, thép sẫm, nhựa trắng */
+  '565d66': 'sonToi', '6f777f': 'sonToi', '3a3f45': 'toi', /* lòng chậu, giá ống nhựa xám đậm */
+  'd9bd8f': 'thep', /* kẹp ống nghiệm gỗ của giá kẹp → kẹp thép (giá kẹp là khối thép, bảng chưa có vai gỗ) */
+};
+export function doiChatLieu(root, M, bo = () => false) {
+  let n = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || bo(o)) return;
+    const doi = (m) => { if (!m || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || m.map || (m.emissive && m.emissive.getHex())) return m; const vai = VAI_THEO_MAU[m.color.getHexString()]; if (!vai || !M[vai]) return m; n++; return M[vai]; };
+    o.material = Array.isArray(o.material) ? o.material.map(doi) : doi(o.material);
+  });
+  return n;
+}
 // Ánh sáng và không khí của sân khấu có cảnh (sa bàn): đọc ở kit/boi_canh.js và lessons/*/sa_ban.js
 export const ANH_SANG = { phoiSang: 0.98, moiTruong: 0.75, suong: '#f3f2f0', dat: '#ece8e1', troi: ['#bfd9ff', '#dce9ff', '#f2f6ff'] };
 // Màu theo chức năng (không dùng cho thân máy): ống công nghệ, ống phụ trợ, ống tuần hoàn, núm đang cho chỉnh

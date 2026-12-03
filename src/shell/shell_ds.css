@@ -350,6 +350,9 @@ html[data-ui="ds"] { --card:#fff; --good:#14624f; --good-soft:#e6f4ea; --bad:#b4
   .ds.is-v3 .lk-knob-h > span { white-space:normal; overflow:visible; }
   .ds.is-v3 .lk-note { display:block; -webkit-line-clamp:unset; overflow:visible; }
 }
+/* bàn theo lớp (03/12, DEFINE_SAP_XEP_BAN mục 8): nhãn né ở MỌI khung (chủ xem ở khung 850); dưới 900 px kit/labset.js chỉ đặt is-av cho bàn theo lớp */
+.ds.is-v3 .lk-tag.is-av { translate:var(--ox, 0px) var(--oy, 0px); }
+.ds.is-v3 .lk-tag.is-av .lk-lead { left:var(--lx, 50%); top:var(--ly, 100%); height:var(--len, 0px); transform:rotate(var(--rot, 0rad)); transform-origin:0 0; }
 @media (min-width:900px) and (max-width:1279px) { .ds.is-v3 .lk-zmbar .lk-zm-hint { display:none; } } /* màn hẹp: cụm chỉ còn nút và thanh zoom, lời nhắc vẫn có ở chú thích khi rê chuột */
 
 /* ===== BẢN 3, BỐ CỤC BA CỘT (chủ duyệt mockup 21/11, nguyên văn: "Duyệt, làm ba cột"). Từ 1200 px: cảnh 3D chỉ nằm ở CỘT GIỮA, hai bảng là hai cột riêng,

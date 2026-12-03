@@ -41,6 +41,7 @@ export function createLesson(shell) {
   // Xem lại kiểu khác: &kinh=a (kính 3D cũ), b (ánh sáng viền), c (khúc xạ), d (b + c).
   { const k = /[?&]kinh=([a-e])(?![\w])/.exec(location.search), g = k ? k[1] : 'e'; if (g !== 'a') DECL.glass = g; }
   const lab = (flat ? createLab2d : createLab)(shell.els.stage, DECL), stage = lab.stage;
+  import('../../kiem/kiem_bo_cuc.js').then((m) => m.ganKiemBoCuc(lab)); /* __kiemBoCuc(): sáu phép thử B1–B6 của bố cục theo lớp (DEFINE_SAP_XEP_BAN 8.4) */
   shell.els.stage.closest('.lk').classList.add('is-v3'); // để khoanh kiểu dáng riêng của bản 3 (màu "xong" dùng xanh lime của logo)
   const D = shell.state.data; // phần được lưu: bước đã làm, kết luận đã mở, bảng kết quả của từng bước, bàn đã xem
   D.done = D.done || {}; D.reveal = D.reveal || {}; D.picks = D.picks || []; D.rows = D.rows || {};
