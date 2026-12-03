@@ -14,7 +14,7 @@ import { MECH } from './be_mat_fe.js';
 // Mode 2D (?mode=2d): cùng giáo án, phần giữa là SƠ ĐỒ NHÀ MÁY PHẲNG do so_do_2d.js vẽ trên bộ máy 2D (DEFINE_SA_BAN.md mục 9.1). Không có thì là sa bàn 3D.
 const MODE2D = /[?&]mode=2d(?![\w])/.test(location.search);
 const { createLab2d } = MODE2D ? await import('../../flat/labset2d.js') : {};
-const { declaration2d } = MODE2D ? await import('./so_do_2d.js') : {};
+const { declaration2d, HONG_2D } = MODE2D ? await import('./so_do_2d.js') : {}; /* 04/12: 2D là ảnh render từ cảnh 3D (LOGIC_FINAL_SA_BAN 3b); &so-do=cu xem bản ghép ảnh kho cũ */
 // NHÀ MÁY BLENDER (03/12/2026, cùng mẫu 12-38): bản 3D mặc định dùng thân thiết bị + bối cảnh dựng bằng Blender (nha_may_blender.js), nạp XONG trước khi dựng sân khấu.
 // Xem bản dựng bằng mã: &nha-may=cu. GLB tải lỗi thì rơi về bản mã và báo bằng lời (toast ở enter), không chặn bài.
 const dungBlender = !MODE2D && new URLSearchParams(location.search).get('nha-may') !== 'cu';
@@ -339,6 +339,7 @@ export function createLesson(shell) {
       setBench(i);
       lab.setActive(BID); applyNames(); showEq(); syncInsets(); applyFrame(); lab.view(BID);
       if (dungBlender && !nhaMay) toast('Nhà máy Blender tải lỗi. Đang hiển thị bản dựng bằng mã.', 12);
+      else if (HONG_2D) toast('Ảnh sơ đồ 2D tải lỗi. Đang hiển thị bản ghép ảnh cũ.', 12);
       else if (i === 1 && !rowsOf(1).length) toast(SAFETY, 7);
     },
     renderCard, renderPanel,
