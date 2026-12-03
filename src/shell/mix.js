@@ -22,7 +22,11 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   const D = shell.state.data; D.mix = D.mix || { chot: {}, tk: false }; D.mix.giai = D.mix.giai || {}; D.mix.pin = D.mix.pin || {}; // giai: màn giải thích đã đánh dấu xong; pin: các lượt ghim để so, theo màn
   D.mix.tl ||= {};
   const kb = hook.knob; // biến của thí nghiệm và các lượt đã chạy (bài khai trong móc mix)
-  const U = { tab: 'guide', left: innerWidth >= 1000, present: false, next: null, sig: '' };
+  /* KHUNG HẸP THEO SÂN KHẤU (03/12, LOGIC_FINAL_BAN_THI_NGHIEM mục 7): bàn thí nghiệm theo lớp dài ~150–160 cm, cần sân khấu ngang. Dưới 1200 px ba cột chỉ chừa cho sân khấu ~450 px
+     (1024 × 768: 2,8 px/cm, cụm dụng cụ 27 % chiều cao, B4/B6 trượt), nên bài có bàn theo lớp coi khung dưới 1200 px là khung hẹp: lộ trình về dải 56 px, mở ra thì nổi trên sân khấu.
+     Bài khác giữ mốc 1000 px như cũ. */
+  const HEP = Object.values(lab?.benches || {}).some((B) => B && B.lop) ? 1200 : 1000;
+  const U = { tab: 'guide', left: innerWidth >= HEP, present: false, next: null, sig: '' };
   const parts = MIX.parts;
   // Hai trang (bài và nhiệm vụ Thực tế) lưu riêng; mỗi trang ghi màn nào đã xong vào D.mix.xong và đọc của trang kia (khoá lưu: shell.js, 'lab_khoa_hoc:' + id).
   const TT = thucTe, ttSid = (() => { for (let pi = 0; pi < parts.length; pi++) { const mi = parts[pi].scenes.findIndex((sc) => sc.mode === 'thuc-te'); if (mi >= 0) return pi + '.' + mi; } return null; })();
@@ -81,7 +85,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   }
   function openScene(sc) {
     { const ix = idxOf(sc); /* kiểm khoá trước khi thu lộ trình: khung hẹp vẫn thấy lời báo */ if (ix && locked(parts[ix.pi], ix.mi)) { U.lockMsg = { pi: ix.pi, text: ((k) => `Làm xong B${k + 1} · ${parts[ix.pi].scenes[k].n} trước: ${k === ix.mi - 1 ? 'bước này dùng kết luận của bước đó' : 'các bước sau dùng kết luận của nó'}.`)(parts[ix.pi].scenes.findIndex((s, k) => k < ix.mi && !sceneDone(s))) }; draw(); return; } }
-    if (innerWidth < 1000) U.left = false; // khung hẹp: lộ trình mở ra thì nổi trên sân khấu, chọn xong màn là thu lại
+    if (innerWidth < HEP) U.left = false; // khung hẹp: lộ trình mở ra thì nổi trên sân khấu, chọn xong màn là thu lại
     if (TT && !sc.mode) { const u = new URL(location.href); u.searchParams.set('mode', other().mode || '3d'); u.searchParams.set('man', sidOf(sc)); u.searchParams.delete('buoc'); location.href = u.toString(); return; } // từ trang Thực tế về đúng màn của bài
     if (sc.mode) { if (TT) { draw(); return; } const u = new URL(location.href); D.mix.mode = u.searchParams.get('mode') === '2d' ? '2d' : '3d'; shell.save(); u.searchParams.set('mode', sc.mode); u.searchParams.delete('buoc'); u.searchParams.delete('man'); location.href = u.toString(); return; } // nhiệm vụ Thực tế: mở mode của nó, nhớ mode đang dùng để quay về
     hideSum();
@@ -263,7 +267,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     mo.disconnect();
     { const xong = {}; parts.forEach((P, pi) => P.scenes.forEach((sc, mi) => { if (TT ? sc.mode : !sc.mode && (sc.steps || sc.giai)) xong[pi + '.' + mi] = sceneDone(sc); }));
       if (JSON.stringify(xong) !== JSON.stringify(D.mix.xong || {})) { D.mix.xong = xong; shell.save(); } } // trang kia đọc tiến độ này
-    const hep = innerWidth < 1000; if (hep !== U.hep) { U.hep = hep; if (hep) U.left = false; } // vừa sang khung hẹp: lộ trình về dải 56 px
+    const hep = innerWidth < HEP; if (hep !== U.hep) { U.hep = hep; if (hep) U.left = false; } root.classList.toggle('mx-hep', hep && innerWidth >= 1000); /* mx-hep: khung 1000–1199 của bài bàn theo lớp, lộ trình mở thì nổi (mix.css) */ // vừa sang khung hẹp: lộ trình về dải 56 px
     const cur = where(), P = parts[cur.pi], M = P.scenes[cur.mi], st = shell.state.step, G = M.giai || null, done = G ? !!D.mix.giai[M.id] : lesson.isDone(st);
     root.classList.toggle('mx-tt', TT);
     root.dataset.mxtab = G && U.tab === 'guide' ? 'giai' : U.tab; /* màn giải thích: tab Hướng dẫn hiện lời giải thích thay cho thẻ bước */

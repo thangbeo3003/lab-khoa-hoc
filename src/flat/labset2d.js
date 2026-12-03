@@ -1248,6 +1248,7 @@ export function createLab2d(host, decl, opts = {}) {
     const island = B.d.island !== false, extraHeight = Math.max(0, R.h - bd.top * SC0 - FRONT - TOP);
     const OY0 = island ? R.y + TOP + bd.top * SC0 + extraHeight * (B.d.mode2d?.topAlign ?? .5) : R.y + (R.h + bd.top * SC0) / 2;
     const { SC, OX, OY } = tags ? closeView(B, R, SC0, OX0, OY0, TOP, FRONT, dpr) : { SC: SC0, OX: OX0, OY: OY0 };
+    if (![SC, OX, OY].every(Number.isFinite) || SC <= 0) return []; /* sân khấu chưa có cỡ (đang tải, khung ẩn) hoặc bàn chưa có món hiện: bỏ khung này, không làm vỡ vòng vẽ (03/12: createLinearGradient non-finite) */
     const V = { SC, OX, OY, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; B.view = V;
     const table = B.d.mode2d?.drawTable;
     const area = table && tags ? { x: 0, y: 0, w: cv.width, h: cv.height } : R;

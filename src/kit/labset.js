@@ -69,6 +69,9 @@ import { coLop, xepLop, monDung, coDinh } from './bo_cuc_ban.js';
 import { vatLieu, doiChatLieu } from './chat_lieu.js';
 import { makeKeHoaChat, KE3 } from './ke_hoa_chat.js';
 const Z_LOP = { sau: -2.0, giua: 0.1, truoc: 1.75 }; // đơn vị bàn: tâm mỗi lớp theo chiều sâu (bàn sâu 6, mép trước ở z = 3)
+/* đồ đo khai trạm (lớp trước, tram là tên trạm hoặc mảng trạm, trừ cụm rửa) đứng sát mép trước lớp giữa, không ở giữa lớp trước: nhìn chếch 25° thì lớp trước tụt xuống màn,
+   đồng hồ cách bình nó đo quá 1,5 bề rộng bình (B3, bàn 2 ở 3D: 30 px > 28,5). 03/12, LOGIC_FINAL_BAN_THI_NGHIEM mục 4 */
+const Z_DO = 1.25;
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const put = (o, x, y, z) => { o.position.set(x, y, z); return o; };
@@ -307,7 +310,7 @@ export function createLab(host, decl) {
     const ke = L.ke && B.items[L.ke.id]; if (ke) ke.obj.userData.dung(L.ke.w, cao + 0.55, L.ke.tru || 0);
     its.forEach((it) => {
       const sp = it.spec; if (!sp.lop || L.x[it.id] == null || sp.in) return;
-      const T3 = L.tang[it.id] === 'T3', y = T3 ? KE3.seat : sp.at.length === 3 ? sp.at[1] : 0, z = Z_LOP[sp.lop] + (T3 ? 0 : zOf(sp) - (z0[L.cot[it.id]] ?? zOf(sp)));
+      const T3 = L.tang[it.id] === 'T3', y = T3 ? KE3.seat : sp.at.length === 3 ? sp.at[1] : 0, z = (sp.lop === 'truoc' && sp.tram != null && sp.tram !== 'rua' ? Z_DO : Z_LOP[sp.lop]) + (T3 ? 0 : zOf(sp) - (z0[L.cot[it.id]] ?? zOf(sp)));
       it.tang = L.tang[it.id]; it.home.set(L.x[it.id] + dx, y, z);
       if (it.cup) { it.cup.position.copy(it.home).addScaledVector(it.dir, 0.13); it.home.y = 0.045; it.up = it.home.clone().setY(0.95); }
       it.obj.position.copy(it.home);
@@ -923,7 +926,14 @@ export function createLab(host, decl) {
       const el = B.tagEls[itemId], it = B.items[itemId]; if (el.style.display === 'none') return;
       const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el.style.transform); if (!m) return;
       const p = it.obj.getWorldPosition(V3()), base = toScreen(p, w, h), top = toScreen(p.add(it.tagOff), w, h);
-      todo.push({ el, id: itemId, X: +m[1], Y: +m[2], bw: el.offsetWidth, th: el.offsetHeight, ax: top[0], ay: top[1], bx: base[0], by: base[1] });
+      todo.push({ el, id: itemId, ids: [itemId], X: +m[1], Y: +m[2], bw: el.offsetWidth, th: el.offsetHeight, ax: top[0], ay: top[1], bx: base[0], by: base[1] });
+    });
+    /* chip nhóm chai trên kệ (bàn theo lớp) cũng né và bám hộp thật của nhóm chai: trước 03/12 chỉ xếp chồng theo stage.layoutTags nên bàn 4 bị đẩy lên trên tấm kệ trên, cách chai 40–60 px (B4) */
+    (B.keTags || []).forEach(([kid, ids, el]) => {
+      if (el.style.display === 'none') return; const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el.style.transform); if (!m) return;
+      const hb = obs.filter((o) => ids.includes(o[4])); if (!hb.length) return;
+      const l = Math.min(...hb.map((o) => o[0])), t = Math.min(...hb.map((o) => o[1])), r = Math.max(...hb.map((o) => o[2])), b = Math.max(...hb.map((o) => o[3]));
+      todo.push({ el, id: kid, ids, X: +m[1], Y: +m[2], bw: el.offsetWidth, th: el.offsetHeight, ax: (l + r) / 2, ay: t, bx: (l + r) / 2, by: b });
     });
     const placed = [], giua = todo.length ? todo.reduce((a, t) => a + t.ax, 0) / todo.length : 0; /* bàn theo lớp: giữa cụm món có chip */
     todo.sort((a, b) => b.ay - a.ay).forEach((t) => {
@@ -937,10 +947,16 @@ export function createLab(host, decl) {
       add(bx - sx, by + 20, [bx, by], 500); add(bx + sx, by + 20, [bx, by], 500); // 9, 10: chếch dưới
       add(ax - sx, up - (th + 8), [ax, ay], 600); add(ax + sx, up - (th + 8), [ax, ay], 600); // 11, 12: chếch trên, cao hơn
       if (phia) add(ax, up, [ax, ay], 600); // 13 (bàn theo lớp): canh giữa ngay trên món, chỉ khi chỗ lệch ra ngoài bị che nhiều (canh giữa chiếm chỗ của chip trạm bên cạnh)
+      /* bàn theo lớp: chip phải cách món của nó ≤ 1 chiều cao chip (B4). Neo của giáo án (tagAt) có thể nằm cao hơn món nhiều (bình có xi-lanh, nút), nên thêm chỗ ngay trên
+         HỘP THẬT của món, và mọi chỗ đặt xa món hơn 1 chiều cao chip bị phạt nặng (nặng hơn lấn món lớp sau, nhẹ hơn đè chip khác). 03/12, LOGIC_FINAL_BAN_THI_NGHIEM mục 6 */
+      const hm = B.lop ? obs.filter((o) => t.ids.includes(o[4])).reduce((a, o) => (a ? [Math.min(a[0], o[0]), Math.min(a[1], o[1]), Math.max(a[2], o[2]), Math.max(a[3], o[3])] : o.slice(0, 4)), null) : null;
+      if (hm) { const mx = (hm[0] + hm[2]) / 2, mt = hm[1] - th - 6; add(phia ? mx + phia * (bw / 2 - 14) : mx, mt, [mx, hm[1]], 40); add(mx, mt, [mx, hm[1]], 120); add(hm[0] - bw / 2 - 6, (hm[1] + hm[3]) / 2 - th / 2, [hm[0], (hm[1] + hm[3]) / 2], 340); add(hm[2] + bw / 2 + 6, (hm[1] + hm[3]) / 2 - th / 2, [hm[2], (hm[1] + hm[3]) / 2], 340); }
+      const xaMon = (l, tp, r, b) => (hm ? Math.hypot(Math.max(0, hm[0] - r, l - hm[2]), Math.max(0, hm[1] - b, tp - hm[3])) : 0);
       const key = B.id + '/' + t.id, prev = AV.keep[key]; let best = 0, bk = Infinity;
       cs.forEach((c, i) => {
         const l = c.l, tp = c.t, r = l + bw, b = tp + th; let k = c.pen - (i === prev ? 260 : 0);
         if (b > Y1) k += 1e6;
+        if (hm) { const g = xaMon(l, tp, r, b); k += g > th ? 6e4 + g * 200 : g * 4; }
         placed.forEach((q) => { const a = overlap(l - 4, tp - 4, r + 4, b + 4, q); if (a) k += 2e5 + a; });
         if (eq) { const a = overlap(l, tp, r, b, eq); if (a) k += 1e5 + a; }
         const per = {}; obs.forEach((o) => { const a = overlap(l + 2, tp + 2, r - 2, b - 2, o); if (a > (per[o[4]] || 0)) per[o[4]] = a; }); // mỗi món tính phần bị che lớn nhất
@@ -991,7 +1007,7 @@ export function createLab(host, decl) {
     if (F) F.extra.forEach((p) => pts.push(p.clone()));
     pts.forEach((p) => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
     const v = fitBase(B), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; FIT.ctr.set(cx, v.target[1], cz);
-    FIT.ext = F || FR ? [] : [V3(cx, v.target[1] - v.h / 2, cz), V3(cx, v.target[1] + v.h / 2, cz)]; // chiều cao khung theo giáo án: chỉ tính cho chiều dọc (cận cảnh thì chỉ theo cụm món)
+    FIT.ext = F || FR || B.lop ? [] : [V3(cx, v.target[1] - v.h / 2, cz), V3(cx, v.target[1] + v.h / 2, cz)]; /* bàn theo lớp: khung theo đúng hộp các món, không theo chiều cao khung đặt tay (B6) */ // chiều cao khung theo giáo án: chỉ tính cho chiều dọc (cận cảnh thì chỉ theo cụm món)
   }
   // Giải vị trí máy quay cho hướng nhìn và ống kính của cam: gần nhất mà mọi điểm vẫn nằm trong phần cảnh không bị che, bộ dụng cụ nằm giữa phần đó.
   function fitSolve(cam) {
@@ -1003,7 +1019,9 @@ export function createLab(host, decl) {
     let MA = Infinity, MB = -Infinity, MC = Infinity, MD = -Infinity;
     const each = (p, side) => { const xr = p.dot(r), xu = p.dot(u), xf = p.dot(f); if (side) { MA = Math.min(MA, xr - A * xf); MB = Math.max(MB, xr - Bq * xf); } MC = Math.min(MC, xu - C * xf); MD = Math.max(MD, xu - D * xf); };
     FIT.pts.forEach((p) => each(p, true)); FIT.ext.forEach((p) => each(p, false));
-    const pf = Math.min((MA - MB) / (Bq - A), (MC - MD) / (D - C)), pr = (MB + Bq * pf + MA + A * pf) / 2, pu = (MD + D * pf + MC + C * pf) / 2;
+    const pf = Math.min((MA - MB) / (Bq - A), (MC - MD) / (D - C)), pr = (MB + Bq * pf + MA + A * pf) / 2, uLo = MD + D * pf, uHi = MC + C * pf;
+    /* bàn theo lớp: chỗ dư theo chiều dọc dồn 70 % xuống mặt bàn phía trước như 2D (drawBenchLop), phía trên không trống quá 30 % (B6; bàn 1 rộng nhất trống 30–31 % khi canh giữa). 03/12 */
+    const pu = active && benches[active] && benches[active].lop ? uLo + 0.3 * (uHi - uLo) : (uLo + uHi) / 2;
     const pos = r.multiplyScalar(pr).addScaledVector(u, pu).addScaledVector(f, pf);
     return { pos, f, depth: FIT.ctr.dot(f) - pf }; // depth: từ máy quay tới giữa bộ dụng cụ, dọc theo hướng nhìn (tâm xoay đặt ở đó)
   }
