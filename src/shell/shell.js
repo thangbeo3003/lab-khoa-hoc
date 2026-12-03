@@ -77,7 +77,10 @@ export function createShell(root, { meta, steps }) {
         const u = new URL(location.href);
         u.searchParams.set('mode', m);
         if (cur === 'thuc-te' || m === 'thuc-te') u.searchParams.delete('buoc');
-        else u.searchParams.set('buoc', String(state.step + 1));
+        else {
+          u.searchParams.set('buoc', String(state.step + 1));
+          if (shell.currentMixScene) u.searchParams.set('man', shell.currentMixScene());
+        }
         location.href = u.toString();
       });
       return b;

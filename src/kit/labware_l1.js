@@ -46,29 +46,57 @@ export function makeXPaper({ s = 1.15 } = {}) {
 }
 
 // ---------- Đồng hồ bấm giây để bàn: hộp đen, mặt số tinh thể lỏng nghiêng về phía người nhìn ----------
-export function makeTimer() {
+export function makeTimer(model = null) {
   const g = new THREE.Group(), W = 0.72, H = 0.5, D = 0.34;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), solidMat(0x202428, 0.5)); body.position.y = H / 2; body.castShadow = true;
-  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192;
+  const cv = document.createElement('canvas'); cv.width = model ? 732 : 384; cv.height = 192;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.12, H - 0.16), new THREE.MeshBasicMaterial({ map: tex }));
+  face.name = 'TimerReadout';
   face.position.set(0, H / 2 + 0.02, D / 2 + 0.004);
-  const btn = new THREE.Mesh(cyl(0.05, 0.05, 0.05, 16), solidMat(0xc0392b, 0.5)); btn.position.set(W / 2 - 0.14, H + 0.02, 0);
   let shown = null;
   const setTime = (sec) => {
     const t = Number(sec).toFixed(1).replace('.', ','); if (t === shown) return; shown = t;
     const c = cv.getContext('2d');
-    c.fillStyle = '#dfe8dc'; c.fillRect(0, 0, 384, 192);
-    c.fillStyle = '#14181c'; c.textAlign = 'right'; c.textBaseline = 'middle';
-    // Số dài (từ 100,0 s: lần đo dài nhất của bàn Bề mặt là 260,0 s) rộng hơn mặt số: thu cỡ chữ cho vừa, chừa 14 px ở mép trái. Số ngắn vẫn cỡ 124 như trước.
-    let fs = 124; c.font = `700 ${fs}px ${FONT}`; const wd = c.measureText(t).width; if (wd > 286) { fs = Math.floor((fs * 286) / wd); c.font = `700 ${fs}px ${FONT}`; }
-    c.fillText(t, 300, 104);
-    c.font = `600 56px ${FONT}`; c.textAlign = 'left'; c.fillText('s', 312, 122);
+    if (model) {
+      const lcd = c.createLinearGradient(0, 0, 0, cv.height);
+      lcd.addColorStop(0, '#9ea99d');
+      lcd.addColorStop(.35, '#cdd6c8');
+      lcd.addColorStop(1, '#b6c1b4');
+      c.fillStyle = lcd;
+    } else {
+      c.fillStyle = '#dfe8dc';
+    }
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = '#14181c';
+    c.textAlign = 'right';
+    c.textBaseline = 'middle';
+    const right = Math.round(cv.width * .78);
+    let fs = model ? 158 : 124;
+    c.font = `700 ${fs}px ${FONT}`;
+    const width = c.measureText(t).width;
+    if (width > right - 14) {
+      fs = Math.floor(fs * (right - 14) / width);
+      c.font = `700 ${fs}px ${FONT}`;
+    }
+    c.fillText(t, right, 104);
+    c.font = `600 56px ${FONT}`;
+    c.textAlign = 'left';
+    c.fillText('s', right + 12, 122);
     tex.needsUpdate = true;
   };
   setTime(0);
-  g.add(contactShadow(0.55), body, face, btn);
-  g.rotation.x = -0.12; // hơi ngửa cho dễ đọc
+  g.add(contactShadow(0.55), face);
+  if (model) {
+    face.scale.set(.61 / (W - .12), .16 / (H - .16), 1);
+    face.position.set(0, .286, .226);
+    g.add(model);
+  } else {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(W,H,D), solidMat(0x202428,.5));
+    body.position.y = H / 2; body.castShadow = true;
+    const btn = new THREE.Mesh(cyl(0.05, 0.05, 0.05, 16), solidMat(0xc0392b, 0.5)); btn.position.set(W / 2 - 0.14, H + 0.02, 0);
+    g.add(body, btn);
+    g.rotation.x = -.12; // hơi ngửa cho dễ đọc
+  }
   g.userData = { setTime };
   return g;
 }

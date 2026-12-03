@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="168" viewBox="0 0 640 168">
+  <!-- Two scales, with the piston seal read from the inlet at either end. -->
+  <defs>
+    <path id="ticks" fill="none" stroke="#233238" stroke-width="4"
+      d="M40 2v38 m28-38v17 m28-17v22 m28-22v17 m28-17v22 m28-22v31 m28-31v22 m28-22v17 m28-17v22 m28-22v17 m28-17v38 m28-38v17 m28-17v22 m28-22v17 m28-17v22 m28-22v31 m28-31v22 m28-22v17 m28-17v22 m28-22v17 m28-17v38"/>
+  </defs>
+  <g fill="#16252c" font-family="Arial,sans-serif" font-weight="bold" font-size="40" text-anchor="middle">
+    <use href="#ticks"/>
+    <text x="40" y="76">0</text><text x="320" y="76">50</text><text x="600" y="76">100</text>
+    <g transform="translate(0 84)">
+      <use href="#ticks"/>
+      <text x="40" y="76">100</text><text x="320" y="76">50</text><text x="600" y="76">0</text>
+    </g>
+  </g>
+</svg>

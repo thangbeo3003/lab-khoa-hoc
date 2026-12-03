@@ -19,6 +19,7 @@
 // lọ 'dropper' khai opts.pip có ống hút rời (lọ đứng yên, ống hút thẳng đứng tới trên miệng ống, từng giọt, bộ đếm, trả về đúng lọ), opts.clear = lọ trong;
 // rinse.waste = cốc thải (Làm lại: đổ vào cốc thải → vòi nước chảy, hứng đổ 2 lần → bình tia tráng nước cất → về giá); bàn khai closeup = cận cảnh tự phóng
 // tới cụm đang dùng (cả màn hẹp), xong thì lùi ra.
+import { veBanGo } from './ban_go.js';
 import { cachXep, xepBan2d } from '../kit/bo_cuc_ban.js';
 import { FLAT_META as META, FLAT_IMG as IM, drawFlatImg, flatInner, drawFlatLiquid, drawFlatPiece, flatRgba as rgba, FLAT_FONT as FONT, FLAT_SOLID, PPT_HEX, isGlassImg } from './bench2d.js';
 
@@ -140,6 +141,17 @@ export function createLab2d(host, decl, opts = {}) {
 
   // ---------- Dựng món ----------
   function sizeOf(it) {
+    const tool = it.B.d.mode2d?.tools?.[it.kind];
+    if (tool) {
+      const { image, meta: m, scale: s } = tool;
+      const w = m.w * s;
+      return { img: it.K.img, m, s, w, h: (m.bottom - m.top) * s, L: w / 2, R: w / 2, toolImage: image };
+    }
+    const sprite = it.kind === 'flask' && it.B.d.mode2d?.flaskSprite;
+    if (sprite) {
+      const m = sprite.meta, h = sprite.height, s = h / (m.bottom - m.top), w = m.w * s;
+      return { img: it.K.img, m, s, w, h, L: w / 2, R: w / 2, glassImage: sprite.image };
+    }
     const K = it.K, o = it.spec.opts || {}, key = K.img === 'bottle' && o.amber ? 'bottle_amber' : it.kind === 'dropper' && o.clear ? 'dropbottle' : K.img === 'rack' && it.B.d.bo_cuc && META.rack_grey && IM.rack_grey ? 'rack_grey' : K.img, m = key && META[key];
     if (m && IM[key]) {
       const ch = m.bottom - (m.top || 0), cw = 'left' in m ? m.right - m.left : m.w, hcm = it.kind === 'stand' && o.h ? o.h * 12 : it.kind === 'beaker' && o.h ? o.h * 13 : K.h, wcm = it.kind === 'sink' && o.w ? o.w * 13 : K.w, s = hcm ? hcm / ch : (wcm || 10) / cw; // cốc (opts.h) và chậu (opts.w) theo cỡ khai của 3D
@@ -308,6 +320,10 @@ export function createLab2d(host, decl, opts = {}) {
       else { it.home.x = it.host.home.x + 0.3; it.home.y = it.host.home.y - 1; }
     });
     Object.values(B.items).forEach((it) => { if (!B.seq.busy()) { it.pos.x = it.home.x; it.pos.y = it.home.y; } });
+    B.bounds = boundsOf(B);
+  }
+
+  function boundsOf(B) {
     let x0 = Infinity, x1 = -Infinity, top = 0;
     Object.values(B.items).forEach((it) => {
       if (!it.visible) return;
@@ -315,7 +331,7 @@ export function createLab2d(host, decl, opts = {}) {
       x0 = Math.min(x0, a); x1 = Math.max(x1, b); top = Math.max(top, it.kind === 'gasrig' ? -it.axisY + 3 : it.elev + it.h);
     });
     if (B.pipes.length) top += 3;
-    B.bounds = { x0: x0 - 3, x1: x1 + 3, top: top + 4 };
+    return { x0: x0 - 3, x1: x1 + 3, top: top + 4 };
   }
 
   // ---------- Trạng thái một bàn (như reset của 3D) ----------
@@ -342,6 +358,7 @@ export function createLab2d(host, decl, opts = {}) {
     B.data = {}; if (d.init) d.init(B);
     // món chỉ dùng ở bước khác thì cất đi (show(B) theo B.opts.step của bài); món khai of thì theo chế độ một bình
     let moved = false;
+    B.frameKey = null;
     Object.values(B.items).forEach((it) => { const vis = (!it.spec.show || !!it.spec.show(B)) && (!it.spec.of || !B.solo || it.spec.of === B.solo); if (vis !== it.visible) { it.visible = vis; moved = true; } });
     if (moved || d.bo_cuc) { layout(B); Object.values(B.items).forEach((it) => { it.pos.x = it.home.x; it.pos.y = it.home.y; }); }
   }
@@ -431,6 +448,9 @@ export function createLab2d(host, decl, opts = {}) {
   }
   function pieces(B, S, form) {
     const size = typeof S.size === 'function' ? S.size(B) : S.size ?? 1, col = S.color != null ? hex(S.color) : S.chem && FLAT_SOLID[S.chem] ? FLAT_SOLID[S.chem][0] : STONE, kind = S.chem && FLAT_SOLID[S.chem] ? FLAT_SOLID[S.chem][1] : 'pebble';
+    if (B.d.mode2d?.sample && form === 'vun') return Array.from({ length: 8 }, (_, i) => ({
+      kind, col, r: .475 * size, dx: (i - 3.5) * .42 * size, seed: i + 1,
+    }));
     if (!S.chem && (form || S.form) === 'vun') return Array.from({ length: 9 }, (_, i) => ({ kind: 'pebble', col, r: 0.34 * size * (0.8 + 0.35 * ((i * 37) % 7) / 7), dx: (i - 4) * 0.42 * size, seed: i + 2 }));
     return [{ kind, col, r: (S.chem ? 0.55 : 0.95) * size, dx: 0, seed: 1 }];
   }
@@ -651,7 +671,9 @@ export function createLab2d(host, decl, opts = {}) {
     warm(B, s, o) {
       const v = B.vessel[s.vessel], plate = B.items[s.item], it = v.item, home = { ...it.home }, ref = (B.d.ref || {})[s.var] ?? 25, from = B.st[s.id] ? B.level[s.var] : ref, to = o.v;
       if (to <= from) return [{ dur: 0.05, fn: () => { if (s.show) s.show(B, to); } }];
-      const on = { x: plate.pos.x, y: plate.pos.y - plate.h * 0.42 };
+      const deck = plate.m?.deck;
+      const on = deck ? { x: plate.pos.x + (deck[0] - plate.m.cx) * plate.s, y: plate.pos.y + (deck[1] - plate.m.bottom) * plate.s }
+        : { x: plate.pos.x, y: plate.pos.y - plate.h * .42 };
       return [
         { dur: 0.8, fn: hop(it, home, on, 5) },
         { dur: 1.0, ease: lin, start() { plate.temp = to; }, fn: (k) => { if (s.show) s.show(B, from + (to - from) * k); } },
@@ -709,16 +731,26 @@ export function createLab2d(host, decl, opts = {}) {
     c.restore();
   }
   function lcdText(it, text, unit) {
-    const [a, b, cc, e] = it.K.lcd, m = it.m, s = it.s, x0 = (m.w * a - m.cx) * s, x1 = (m.w * cc - m.cx) * s, y0 = (m.h * b - m.bottom) * s, y1 = (m.h * e - m.bottom) * s, h = y1 - y0;
-    c.fillStyle = LCD; c.beginPath(); c.roundRect(x0, y0, x1 - x0, h, h * 0.12); c.fill();
-    c.fillStyle = INK; c.textBaseline = 'middle'; c.textAlign = 'right'; let fs = h * 0.62; c.font = `700 ${fs}px ${FONT}`; const room = (x1 - x0) * 0.72, wd = c.measureText(text).width; if (wd > room) { fs *= room / wd; c.font = `700 ${fs}px ${FONT}`; }
-    c.fillText(text, x0 + (x1 - x0) * 0.8, y0 + h * 0.55); c.font = `600 ${h * 0.32}px ${FONT}`; c.textAlign = 'left'; c.fillText(unit, x0 + (x1 - x0) * 0.83, y0 + h * 0.62);
+    const m = it.m, s = it.s;
+    const [a,b,cc,e] = m.lcd || it.K.lcd.map((v,i) => v * (i % 2 ? m.h : m.w));
+    const x0 = (a-m.cx)*s, x1 = (cc-m.cx)*s, y0 = (b-m.bottom)*s, y1 = (e-m.bottom)*s, h = y1-y0;
+    if (!it.toolImage) { c.fillStyle = LCD; c.beginPath(); c.roundRect(x0, y0, x1 - x0, h, h * 0.12); c.fill(); }
+    c.fillStyle = INK; c.textBaseline = 'middle'; c.textAlign = 'right'; let fs = h * (it.toolImage ? 0.96 : 0.62); c.font = `700 ${fs}px ${FONT}`; const room = (x1 - x0) * 0.72, wd = c.measureText(text).width; if (wd > room) { fs *= room / wd; c.font = `700 ${fs}px ${FONT}`; }
+    c.fillText(text, x0 + (x1 - x0) * 0.8, y0 + h * 0.55); c.font = `600 ${h * (it.toolImage ? 0.52 : 0.32)}px ${FONT}`; c.textAlign = 'left'; c.fillText(unit, x0 + (x1 - x0) * 0.83, y0 + h * 0.62);
   }
   // Bọt khí trong lòng một món (bình, ống, bình cầu, bình rửa khí, cốc): hạt bọt cập nhật ở update(), vẽ cắt theo lòng dụng cụ
   function drawBubbles(it, list) {
     if (!list.length || !it.m || !it.m.prof) return;
     c.save(); c.clip(flatInner(it.m, it.s, -it.h));
-    list.forEach((b) => { c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.3); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fill(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(255,255,255,0.92)'; c.stroke(); });
+    list.forEach((b) => {
+      c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.3);
+      c.fillStyle = 'rgba(255,255,255,0.3)'; c.fill(); c.lineWidth = .05;
+      c.strokeStyle = it.glassImage ? 'rgba(55,88,94,.7)' : 'rgba(255,255,255,.92)'; c.stroke();
+      if (it.glassImage) {
+        c.beginPath(); c.arc(b.x, b.y, b.r, 3.55, 5.55);
+        c.strokeStyle = 'rgba(255,255,255,.94)'; c.stroke();
+      }
+    });
     c.restore();
   }
   function drawVessel(v) {
@@ -726,16 +758,41 @@ export function createLab2d(host, decl, opts = {}) {
     if (!m) { placeholder(it); return; }
     const lev = v.level(), top = -lev, a = v.lookA != null ? v.lookA : 0.3 + (Math.min(0.85, v.alphaHint) - 0.3) * v.tintK, col = v.lookA != null ? v.tintC : mix(WATER, v.tintC, v.tintK);
     const rot = it.pos.rot || 0;
+    if (it.B.d.mode2d?.drawTable && it.kind === 'flask') {
+      const shell = flatInner(m, s, -it.h), w = it.w * .48;
+      c.save(); c.clip(shell);
+      const sheen = c.createLinearGradient(-w, 0, w, 0);
+      sheen.addColorStop(0, 'rgba(54,73,68,.20)');
+      sheen.addColorStop(.18, 'rgba(132,151,145,.10)');
+      sheen.addColorStop(.32, 'rgba(255,255,255,.36)');
+      sheen.addColorStop(.55, 'rgba(255,255,255,.06)');
+      sheen.addColorStop(1, 'rgba(66,85,79,.20)');
+      c.fillStyle = sheen; c.fillRect(-w, -it.h, w * 2, it.h);
+      c.strokeStyle = 'rgba(60,84,79,.29)'; c.lineWidth = .085; c.stroke(shell);
+      c.restore();
+    }
     if (v.fill > 0.01 && Math.abs(rot) > 0.03) { // ống đang nghiêng (đổ, rửa): mặt chất lỏng nằm ngang, dồn về đầu thấp hơn (miệng ống khi chúc xuống)
       const ys = Math.cos(rot) >= 0 ? top : -it.h + (lev - v.floor()); c.save(); c.clip(flatInner(m, s, -it.h)); c.translate(0, ys); c.rotate(-rot); c.fillStyle = rgba(col, Math.min(0.92, a + 0.1)); c.fillRect(-40, 0, 80, 40); c.restore();
     } else if (v.fill > 0.01) { drawFlatLiquid(c, m, s, top, col, a); c.save(); c.clip(flatInner(m, s, top - 0.01)); c.fillStyle = rgba(col, Math.min(0.92, a + 0.25), 1.1); c.fillRect(-it.w, top - 0.06, it.w * 2, 0.14); c.restore(); }
     c.save(); c.clip(flatInner(m, s, -it.h));
+    if (it.B.d.mode2d?.drawTable && v.fill > .01 && Math.abs(rot) <= .03) {
+      const row = m.prof.find(p => (p[0] - m.bottom) * s >= top);
+      if (row) {
+        const r = Math.max(.1, (row[2] - row[1] - 2 * (m.wall || 0)) * s / 2);
+        c.beginPath(); c.ellipse(0, top, r, .17, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(245,250,250,.86)'; c.fill();
+        c.strokeStyle = 'rgba(49,70,79,.82)'; c.lineWidth = .13; c.stroke();
+      }
+    }
     if (v.pptK > 0.01) { const hw = v.halfIn(), y0 = -v.floor(), hh = 0.5 + 2.4 * v.pptK, col = v.pptHex || '#2f2a33'; c.fillStyle = rgba(col, 0.96); c.beginPath(); c.moveTo(-hw * 1.05, y0 + 0.2); c.lineTo(-hw * 1.05, y0 - hh * 0.7); c.quadraticCurveTo(0, y0 - hh * 1.15, hw * 1.05, y0 - hh * 0.7); c.lineTo(hw * 1.05, y0 + 0.2); c.closePath(); c.fill(); for (let k = 0; k < 9; k++) { c.fillStyle = rgba(col, 1, k % 2 ? 0.6 : 1.5); c.beginPath(); c.arc(((k * 37) % 13 / 13 - 0.5) * hw * 1.5, y0 - 0.15 - ((k * 17) % 5) / 5 * hh * 0.7, 0.07 + (k % 3) * 0.03, 0, 6.3); c.fill(); } } // lớp kết tủa lắng ở đáy (B.vessel[id].ppt)
     if (v.powder) { c.fillStyle = '#1c1c1e'; c.beginPath(); c.ellipse(0, -v.floor() - 0.15, 1.1, 0.28, 0, 0, 6.3); c.fill(); }
-    if (v.solids.length && v.solidK > 0.004) { const k = Math.max(0.08, Math.cbrt(v.solidK)); v.solids.forEach((p) => { c.save(); c.translate(p.dx * Math.max(0.6, k), -v.floor() - p.r * k * 0.75); drawFlatPiece(c, p.kind, p.col, p.r * k, p.seed); c.restore(); }); }
+    if (v.solids.length && v.solidK > 0.004) { const k = Math.max(0.08, Math.cbrt(v.solidK)); v.solids.forEach((p) => { c.save(); c.translate(p.dx * Math.max(0.6, k), -v.floor() - p.r * k * 0.75); drawSample(v.item.B, p, p.r * k); c.restore(); }); }
     c.restore();
     drawBubbles(it, v.bub);
-    drawFlatImg(c, it.img, s);
+    if (it.glassImage) {
+      c.save(); c.globalCompositeOperation = 'hard-light';
+      c.drawImage(it.glassImage, -m.cx*s, -m.bottom*s, m.w*s, m.h*s); c.restore();
+    } else drawFlatImg(c, it.img, s);
   }
   function drawBottleLike(it) {
     const m = it.m, s = it.s, o = it.spec.opts || {};
@@ -781,11 +838,23 @@ export function createLab2d(host, decl, opts = {}) {
     c.save(); c.clip(flatInner(it.m, it.s, -it.h * 0.98)); const g = c.createLinearGradient(0, -it.h, 0, 0); g.addColorStop(0, rgba(hz.hex, 0.28 * hz.k)); g.addColorStop(1, rgba(hz.hex, 0.62 * hz.k)); c.fillStyle = g; c.fillRect(-it.w, -it.h, it.w * 2, it.h); c.restore();
   }
   function drawCylinder(it) { if ((it.mL || 0) > 0.05) drawFlatLiquid(c, it.m, it.s, -cylLevel(it), WATER, 0.42); drawFlatImg(c, it.img, it.s); }
+  function drawSample(B, p, r) {
+    const sprite = B.d.mode2d?.sample;
+    if (p.kind !== 'pebble' || !sprite?.naturalWidth) return drawFlatPiece(c, p.kind, p.col, r, p.seed);
+    c.rotate(((p.seed % 5) - 2) * .12);
+    c.drawImage(sprite, -r, -r, 2 * r, 2 * r);
+  }
   function drawDish(it) {
     drawFlatImg(c, it.img, it.s);
     if (!it.content) return;
     const o = it.spec.opts || {}, k = it.holder || 1;
     if (o.chem) { const [col, kind] = FLAT_SOLID[o.chem] || ['#cfd4d9', 'strip']; for (let i = 0; i < (o.n || 1); i++) { c.save(); c.translate((i - ((o.n || 1) - 1) / 2) * 1.6, -2.3); c.rotate(1.45); drawFlatPiece(c, kind, col, 0.55, i + 1); c.restore(); } return; }
+    if (it.B.d.mode2d?.sample && o.form) {
+      for (const p of pieces(it.B, { size: k }, o.form)) {
+        c.save(); c.translate(p.dx, -2.12 - p.r * .7); drawSample(it.B, p, p.r); c.restore();
+      }
+      return;
+    }
     if (o.form === 'vun') for (let i = 0; i < 9; i++) { c.save(); c.translate((i - 4) * 0.62 * k, -2.25 - (i % 2) * 0.35 * k); drawFlatPiece(c, 'pebble', STONE, 0.36 * k, i + 2); c.restore(); }
     else { c.save(); c.translate(0, -2.5 - 0.3 * k); drawFlatPiece(c, 'pebble', STONE, 0.95 * k, 1); c.restore(); }
   }
@@ -893,27 +962,35 @@ export function createLab2d(host, decl, opts = {}) {
   }
   // Bộ đo khí của bài mẫu: xi-lanh nằm ngang (pit-tông theo lượng khí), trụ đỡ, nút cao su + ống dẫn từ miệng bình lên vòi xi-lanh. open = 1: nút nhấc khỏi miệng bình.
   const rigPostX = (it) => it.tipX + it.dir * (SYR.full - SYR.tip) * it.s * 0.78;
-  function drawPost(it) { const px = rigPostX(it); c.save(); c.strokeStyle = '#8a9099'; c.lineWidth = 0.55; c.beginPath(); c.moveTo(px, -it.host.elev); c.lineTo(px, it.axisY + 1.4); c.stroke(); c.fillStyle = '#6b7178'; c.fillRect(px - 2.2, -it.host.elev - 0.45, 4.4, 0.45); c.restore(); }
+  function drawPost(it) {
+    const px = rigPostX(it);
+    if (it.B.d.mode2d?.drawPost?.(c, it, px)) return;
+    c.save(); c.strokeStyle = '#8a9099'; c.lineWidth = 0.55; c.beginPath(); c.moveTo(px, -it.host.elev); c.lineTo(px, it.axisY + 1.4); c.stroke(); c.fillStyle = '#6b7178'; c.fillRect(px - 2.2, -it.host.elev - 0.45, 4.4, 0.45); c.restore(); }
   function drawRig(it) {
     const h = it.host, m = it.m, s = it.s, dir = it.dir, axis = it.axisY, tipX = it.tipX;
     const vol = clamp(it.vol || 0, 0, 100), xh = SYR.zero + (SYR.full - SYR.zero) * (vol / 100), dpx = SYR.full - xh;
-    const ox = tipX - dir * (SYR.tip - m.cx) * s, oy = axis + (m.bottom - SYR.axis) * s;
-    const px = rigPostX(it); c.save(); c.lineWidth = 0.35; c.strokeStyle = '#5b6168'; c.beginPath(); c.ellipse(px, axis, 0.5, (SYR.axis - 38) * s * 0.75, 0, 0, 6.3); c.stroke(); c.restore();
-    c.save(); c.translate(ox, oy); if (dir < 0) c.scale(-1, 1);
-    drawFlatImg(c, it.img, s, { sx: 0, sw: SYR.full });
-    for (let x = SYR.full; x < SYR.head[1]; x += SYR.fill[1] - SYR.fill[0]) { c.save(); c.translate((x - SYR.fill[0]) * s, 0); c.beginPath(); c.rect((SYR.fill[0] - m.cx) * s, -m.bottom * s, Math.min(SYR.fill[1] - SYR.fill[0], SYR.head[1] - x) * s, m.h * s); c.clip(); drawFlatImg(c, it.img, s, { sx: SYR.fill[0], sw: SYR.fill[1] - SYR.fill[0] }); c.restore(); }
-    drawFlatImg(c, it.img, s, { sx: SYR.flange[0], sw: SYR.flange[1] - SYR.flange[0] });
-    if (vol > 0.05) { c.fillStyle = 'rgba(214,232,246,0.35)'; c.fillRect((SYR.zero - m.cx) * s, (SYR.axis - 150 - m.bottom) * s, (xh - SYR.zero) * s, 300 * s); }
-    const rw = SYR.rodFill[1] - SYR.rodFill[0], hs = xh + ROD;
-    for (let x = xh + (SYR.head[1] - SYR.head[0]); x < hs; x += rw) { c.save(); c.translate((x - SYR.rodFill[0]) * s, 0); c.beginPath(); c.rect((SYR.rodFill[0] - m.cx) * s, -m.bottom * s, Math.min(rw, hs - x) * s, m.h * s); c.clip(); drawFlatImg(c, it.img, s, { sx: SYR.rodFill[0], sw: rw }); c.restore(); }
-    c.save(); c.translate((hs - SYR.handle[0]) * s, 0); drawFlatImg(c, it.img, s, { sx: SYR.handle[0], sw: SYR.handle[1] - SYR.handle[0] }); c.restore();
-    c.save(); c.translate(-dpx * s, 0); drawFlatImg(c, it.img, s, { sx: SYR.head[0], sw: SYR.head[1] - SYR.head[0] }); c.restore();
-    c.restore();
+    if (!it.B.d.mode2d?.drawBarrel?.(c, it, vol)) {
+      const ox = tipX - dir * (SYR.tip - m.cx) * s, oy = axis + (m.bottom - SYR.axis) * s;
+      const px = rigPostX(it); c.save(); c.lineWidth = 0.35; c.strokeStyle = '#5b6168'; c.beginPath(); c.ellipse(px, axis, 0.5, (SYR.axis - 38) * s * 0.75, 0, 0, 6.3); c.stroke(); c.restore();
+      c.save(); c.translate(ox, oy); if (dir < 0) c.scale(-1, 1);
+      drawFlatImg(c, it.img, s, { sx: 0, sw: SYR.full });
+      for (let x = SYR.full; x < SYR.head[1]; x += SYR.fill[1] - SYR.fill[0]) { c.save(); c.translate((x - SYR.fill[0]) * s, 0); c.beginPath(); c.rect((SYR.fill[0] - m.cx) * s, -m.bottom * s, Math.min(SYR.fill[1] - SYR.fill[0], SYR.head[1] - x) * s, m.h * s); c.clip(); drawFlatImg(c, it.img, s, { sx: SYR.fill[0], sw: SYR.fill[1] - SYR.fill[0] }); c.restore(); }
+      drawFlatImg(c, it.img, s, { sx: SYR.flange[0], sw: SYR.flange[1] - SYR.flange[0] });
+      if (vol > 0.05) { c.fillStyle = 'rgba(214,232,246,0.35)'; c.fillRect((SYR.zero - m.cx) * s, (SYR.axis - 150 - m.bottom) * s, (xh - SYR.zero) * s, 300 * s); }
+      const rw = SYR.rodFill[1] - SYR.rodFill[0], hs = xh + ROD;
+      for (let x = xh + (SYR.head[1] - SYR.head[0]); x < hs; x += rw) { c.save(); c.translate((x - SYR.rodFill[0]) * s, 0); c.beginPath(); c.rect((SYR.rodFill[0] - m.cx) * s, -m.bottom * s, Math.min(rw, hs - x) * s, m.h * s); c.clip(); drawFlatImg(c, it.img, s, { sx: SYR.rodFill[0], sw: rw }); c.restore(); }
+      c.save(); c.translate((hs - SYR.handle[0]) * s, 0); drawFlatImg(c, it.img, s, { sx: SYR.handle[0], sw: SYR.handle[1] - SYR.handle[0] }); c.restore();
+      c.save(); c.translate(-dpx * s, 0); drawFlatImg(c, it.img, s, { sx: SYR.head[0], sw: SYR.head[1] - SYR.head[0] }); c.restore();
+      c.restore();
+    }
+    it.B.d.mode2d?.drawPost?.(c, it, rigPostX(it), true);
     const k = clamp(it.open ?? 1, 0, 1), mo = k > 0.02 ? { x: h.home.x, y: h.home.y - h.h } : { x: h.pos.x, y: h.pos.y - h.h }, nw = h.m && h.m.prof ? (h.m.prof[0][2] - h.m.prof[0][1]) * h.s : 2.2;
     const sx = mo.x + dir * 1.9 * k, sy = mo.y - 3.2 * k, rot = dir * 0.55 * k, sh = 1.5;
     c.save(); c.strokeStyle = RUBBER; c.lineWidth = 0.42; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); const r = 1.6; c.moveTo(sx, sy - sh * 0.9); c.lineTo(sx, axis + r); c.quadraticCurveTo(sx, axis, sx + dir * r, axis); c.lineTo(tipX, axis); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 0.1; c.stroke(); c.restore();
-    c.save(); c.translate(sx, sy); c.rotate(rot); c.fillStyle = RUBBER; c.beginPath(); c.moveTo(-nw * 0.62, -sh); c.lineTo(nw * 0.62, -sh); c.lineTo(nw * 0.47, 0.45); c.lineTo(-nw * 0.47, 0.45); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(-nw * 0.55, -sh, nw * 1.1, 0.22); c.restore();
+    c.save(); c.translate(sx, sy); c.rotate(rot); const rubber = c.createLinearGradient(-nw * .6, 0, nw * .6, 0);
+    rubber.addColorStop(0, '#222629'); rubber.addColorStop(.27, '#535658'); rubber.addColorStop(.68, '#383c3e'); rubber.addColorStop(1, '#1d2022');
+    c.fillStyle = rubber; c.beginPath(); c.moveTo(-nw * 0.62, -sh); c.lineTo(nw * 0.62, -sh); c.lineTo(nw * 0.47, 0.45); c.lineTo(-nw * 0.47, 0.45); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(-nw * 0.55, -sh, nw * 1.1, 0.22); c.restore();
   }
   // Tivi phản ứng (bước "Nhìn vào trong"): phân tử halogen gặp hai ion halide. react: electron đi từ ion sang phân tử, thành ion mới và phân tử mới; không thì bật ra, không đổi.
   function drawTV(it) {
@@ -959,6 +1036,22 @@ export function createLab2d(host, decl, opts = {}) {
     if (it.kind === 'gasrig') { if (it.host && it.m) drawRig(it); return; }
     placeItem(it, () => {
       if (B_cur.vessel[it.id]) return drawVessel(B_cur.vessel[it.id]);
+      if (it.toolImage) {
+        const { m, s } = it;
+        c.drawImage(it.toolImage, -m.cx*s, -m.bottom*s, m.w*s, m.h*s);
+        if (m.lcd) lcdText(it, fmt(it.time || 0, 1), 's');
+        if (m.pilot && it.temp > 25) {
+          c.fillStyle = '#ff8d35'; c.beginPath();
+          c.arc((m.pilot[0]-m.cx)*s,(m.pilot[1]-m.bottom)*s,.27,0,Math.PI*2); c.fill();
+        }
+        return;
+      }
+      if (it.screenCanvas) {
+        c.fillStyle = '#17182d';
+        c.fillRect(-it.w / 2, -it.h, it.w, it.h);
+        c.drawImage(it.screenCanvas, -it.h / 2, -it.h, it.h, it.h);
+        return;
+      }
       if (it.K.tv) return drawTV(it);
       if (it.K.shelf) return drawShelf(it);
       if (!it.img) return placeholder(it);
@@ -1025,7 +1118,7 @@ export function createLab2d(host, decl, opts = {}) {
     // số hàng dải trước bàn theo chỗ còn lại dưới mặt bàn (cận cảnh: mặt bàn ở thấp, ít hàng hoặc không hàng nào)
     const lowFit = Math.floor((V.rh * 0.3 - 10 * dpr) / (th + gapR)), lowMax = B.zoomK > 0.01 ? clamp(Math.min(lowFit, Math.floor((V.ry + V.rh - V.OY - 12 * dpr) / (th + gapR))), 0, 6) : clamp(lowFit, 1, 6), highMax = clamp(Math.floor((V.rh * 0.24) / (th + gapR)), 1, 5), rows = Array.from({ length: lowMax }, () => []), up = [], hot = ringsOn(B);
     c.font = `600 ${fs}px ${FONT}`;
-    const lst = Object.values(B.items).filter((it) => it.visible && it.spec.tag && !it.K.tv).map((it) => {
+    const lst = Object.values(B.items).filter((it) => it.visible && it.spec.tag && !it.K.tv && (B.d.mode2d?.showTag?.(it, hot) ?? true)).map((it) => {
       const text = B.shown[it.id] ?? it.spec.tag, w = c.measureText(text).width + padX * 2;
       const [ax, ay] = it.kind === 'gasrig' ? toS(it.tipX + it.dir * (SYR.full - SYR.tip) * it.s * 0.5, it.axisY - 2.4) : it.K.backdrop ? toS(it.home.x, it.home.y - it.h) : highTag(it) ? toS(it.pos.x, it.pos.y - it.h - 0.6) : toS(it.placed || it.out ? it.pos.x : it.home.x, 0);
       return { it, text, w, ax, ay, high: highTag(it), pri: it.done || it.pop > 0 ? 0 : hot.has(it.id) ? 1 : 2 };
@@ -1063,15 +1156,34 @@ export function createLab2d(host, decl, opts = {}) {
     if (B.d.scene2d) { c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip(); B.d.scene2d.draw(c, B, R, { dpr, t: T0, names, tags }); c.restore(); B.view = { SC: 1, OX: 0, OY: 0, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; return []; }
     const rows = B.tagRows || { low: 1, high: 0 }, rowH = R.w < 620 * dpr ? 24 : 26, FRONT = tags ? (14 + Math.max(1, rows.low) * rowH) * dpr : 6 * dpr, TOP = tags ? (rows.high ? rows.high * rowH + 10 : 6) * dpr : 4 * dpr;
     const bd = B.bounds, sw = bd.x1 - bd.x0, SC0 = Math.min(R.w / sw, Math.max(10, R.h - FRONT - TOP) / bd.top), OX0 = R.x + (R.w - sw * SC0) / 2 - bd.x0 * SC0;
-    const island = B.d.island !== false, OY0 = island ? Math.max(R.y + TOP + bd.top * SC0, R.y + (R.h - bd.top * SC0 - FRONT - TOP) / 2 + TOP + bd.top * SC0) : R.y + (R.h + bd.top * SC0) / 2;
+    const island = B.d.island !== false, extraHeight = Math.max(0, R.h - bd.top * SC0 - FRONT - TOP);
+    const OY0 = island ? R.y + TOP + bd.top * SC0 + extraHeight * (B.d.mode2d?.topAlign ?? .5) : R.y + (R.h + bd.top * SC0) / 2;
     const { SC, OX, OY } = tags ? closeView(B, R, SC0, OX0, OY0, TOP, FRONT, dpr) : { SC: SC0, OX: OX0, OY: OY0 };
     const V = { SC, OX, OY, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; B.view = V;
-    c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip();
-    const g = c.createLinearGradient(0, R.y, 0, OY); g.addColorStop(0, '#eef1f5'); g.addColorStop(1, '#d6dce4'); c.fillStyle = g; c.fillRect(R.x, R.y, R.w, (island ? OY : R.y + R.h) - R.y);
-    if (island) { c.fillStyle = 'rgb(84,85,90)'; c.fillRect(R.x, OY, R.w, 1.2 * SC); c.fillStyle = 'rgb(62,63,68)'; c.fillRect(R.x, OY + 1.2 * SC, R.w, R.y + R.h - OY); }
+    const table = B.d.mode2d?.drawTable;
+    const area = table && tags ? { x: 0, y: 0, w: cv.width, h: cv.height } : R;
+    c.save(); c.beginPath(); c.rect(area.x, area.y, area.w, area.h); c.clip();
+    if (table) table(c, V, area);
+    else {
+      const g = c.createLinearGradient(0, R.y, 0, OY); g.addColorStop(0, '#eef1f5'); g.addColorStop(1, '#d6dce4'); c.fillStyle = g; c.fillRect(R.x, R.y, R.w, (island ? OY : R.y + R.h) - R.y);
+      if (island && B.d.mode2d?.wood) {
+        const top = 2.4 * SC;
+        veBanGo(c, IM.wood_bench, R.x, OY - top * .55, R.w, top, Math.max(0, R.y + R.h - OY - top * .45), { dai: 85 * SC });
+      } else if (island) { c.fillStyle = 'rgb(84,85,90)'; c.fillRect(R.x, OY, R.w, 1.2 * SC); c.fillStyle = 'rgb(62,63,68)'; c.fillRect(R.x, OY + 1.2 * SC, R.w, R.y + R.h - OY); }
+    }
     c.setTransform(SC, 0, 0, SC, OX, OY);
     const back = Object.values(B.items).filter((it) => it.visible && it.K.backdrop);
     back.forEach(drawItem);
+    if (table) {
+      for (const it of Object.values(B.items)) {
+        if (!it.visible || it.host || it.out || it.pos.y < -.3) continue;
+        const rx = Math.max(1, (it.L + it.R) * .54);
+        c.save(); c.translate(it.pos.x + .22, it.pos.y); c.scale(rx, .49);
+        const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+        shade.addColorStop(0, 'rgba(44,34,26,.34)'); shade.addColorStop(1, 'rgba(44,34,26,0)');
+        c.fillStyle = shade; c.fillRect(-1,-1,2,2); c.restore();
+      }
+    }
     drawRings(B);
     const order = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop).sort((a, b) => (a.kind === 'gasrig') - (b.kind === 'gasrig') || (a.kind === 'rack') - (b.kind === 'rack') || a.z - b.z || a.elev - b.elev);
     order.forEach((it) => { if (it.kind === 'gasrig' && it.host && it.m) drawPost(it); });
@@ -1080,7 +1192,7 @@ export function createLab2d(host, decl, opts = {}) {
     drawTrays(B); // thành trước của khay che chân lọ như thật
     order.forEach((it) => { if (it.kind === 'rack') drawItem(it); }); // giá ống vẽ sau ống: tấm trước của giá che chân ống như thật
     drawPipes(B);
-    B.fly.forEach((p) => p.ps.forEach((q) => { c.save(); c.translate(p.f.x + q.dx * 0.6, p.f.y); drawFlatPiece(c, q.kind, q.col, q.r, q.seed); c.restore(); }));
+    B.fly.forEach((p) => p.ps.forEach((q) => { c.save(); c.translate(p.f.x + q.dx * 0.6, p.f.y); drawSample(B, q, q.r); c.restore(); }));
     order.forEach((it) => { if (it.kind === 'gasrig') drawItem(it); });
     Object.values(B.items).forEach((it) => { if (it.visible && it.kind !== 'gasrig' && !it.K.backdrop && (Math.abs(it.pos.x - it.home.x) > 0.01 || Math.abs(it.pos.y - it.home.y) > 0.01) && !it.out) drawItem(it); }); // món đang được cầm vẽ trên cùng
     back.forEach((it) => drawHoodHaze(it));
@@ -1258,7 +1370,19 @@ export function createLab2d(host, decl, opts = {}) {
   const noop = () => {};
   const api = {
     mode: '2d', stage, benches, CABINET: KIND2D, missing: MISSING.filter((k) => decls.some((d) => d.items.some((it) => it.kind === k))), canvas: cv,
-    view: noop, frame: noop, zoomBy: noop, zoomReset() { stage.resetView(); }, zoomPct: () => 100, dragMode: () => 'none', // chỉ có nghĩa ở 3D
+    frame(bid, ids) {
+      const B = benches[bid];
+      if (!B?.d.mode2d?.frameItems) return;
+      const key = ids?.join('/') || '';
+      if (key === B.frameKey) return;
+      B.frameKey = key;
+      for (const it of Object.values(B.items)) {
+        it.visible = (!ids || ids.includes(it.id)) && (!it.spec.of || !B.solo || it.spec.of === B.solo);
+      }
+      B.bounds = boundsOf(B);
+
+    },
+    view: noop, zoomBy: noop, zoomReset() { stage.resetView(); }, zoomPct: () => 100, dragMode: () => 'none', // chỉ có nghĩa ở 3D
     setActive(id) { if (active && active !== id && benches[active]) { const A = benches[active]; A.seq.flush(); A.focus = null; A.zoomK = 0; } active = id && benches[id] ? id : ONE ? ONE.id : null; },
     active: () => active,
     setNames(on) { names = on; },

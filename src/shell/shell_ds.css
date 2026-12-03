@@ -610,3 +610,7 @@ dialog.hg-compare.hg-dock { position:absolute; inset:auto 12px 10px 12px; width:
 .tt-list .lk-box .lk-ideas li { font-size:12.5px; line-height:17px; margin-bottom:3px; }
 .is-full .hg-compact .lk-pstep.is-done:not(.is-next) .lk-pb { flex:1 1 0; min-width:0; }
 .is-full .hg-compact .lk-pstep.is-done:not(.is-next) .lk-seg { max-width:100%; box-sizing:border-box; }
+
+@media (max-width:899px) {
+  .ds.is-v3 .lk-stage.co2-measuring { flex:0 0 clamp(400px, 60dvh, 540px); }
+}

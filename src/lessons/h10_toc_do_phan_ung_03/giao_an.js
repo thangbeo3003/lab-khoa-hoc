@@ -66,6 +66,39 @@ export const steps = [
     todo: 'Tự chọn lọ Na₂S₂O₃ và nhiệt độ trên bếp điện, chạy thử, đọc đồng hồ. Chưa trúng thì rửa bình và chỉnh lại.' },
 ];
 
+const measure = (step, n, sub, last = 'ratio') => ({ steps: [step], n, sub, cot: ['cond', 'exp', 'ref', last] });
+export const MIX = {
+  parts: [
+    { name: 'Đặt vấn đề', sub: 'Tìm hai bình có thể so sánh', scenes: [{ n: 'Khám phá phòng thí nghiệm', steps: [0] }] },
+    { name: 'Thiết lập thí nghiệm', sub: 'Dùng xi-lanh và đồng hồ đo tốc độ', scenes: [
+      measure(1, 'Thước đo tốc độ', 'So thời gian để thu cùng một lượng CO₂'),
+    ] },
+    { name: 'Tiến hành thí nghiệm', sub: 'Chọn yếu tố để khảo sát', kind: 'rieng', scenes: [
+      measure(2, 'Nồng độ', 'Đo thời gian chữ X biến mất'),
+      measure(3, 'Nhiệt độ', 'Đo thời gian dung dịch hoá hồng'),
+      measure(4, 'Bề mặt tiếp xúc', 'So đá vôi viên với đá đập nhỏ'),
+      measure(5, 'Chất xúc tác', 'So thể tích O₂ thu được', 'halfTime'),
+      measure(7, 'Thao tác sai', 'Thử đổi đồng thời hai điều kiện'),
+    ], sum: 'Để biết một yếu tố ảnh hưởng đến tốc độ thế nào, giữ các điều kiện khác giống nhau ở hai bình.' },
+    { name: 'Giải thích', sub: 'Liên hệ số đo với va chạm giữa các hạt', scenes: [
+      { n: 'Va chạm hiệu quả', id: 'va-cham', steps: [6], giai: { buoc: 6, hinh: 'lens',
+        q: 'Vì sao đập nhỏ đá vôi làm khí thoát ra nhanh hơn?',
+        doc: ['Cùng khối lượng, đá đập nhỏ có tổng diện tích tiếp xúc với acid lớn hơn. Mỗi giây, nhiều hạt ở bề mặt có cơ hội phản ứng hơn.'],
+        luu: 'Mở Tham số để thay từng điều kiện và quan sát các va chạm trên màn hình.' } },
+      { n: 'Đọc kết quả đối chứng', id: 'doi-chung', giai: { buoc: 1,
+        q: 'Hai xi-lanh có thể dừng ở cùng một vạch dù một pít-tông đi nhanh hơn không?',
+        doc: ['So thời gian khi hai bình cùng thu được một thể tích CO₂. Sau đó so lượng khí khi phản ứng hoàn tất. Hai phép so trả lời hai câu hỏi khác nhau.',
+          'Khi lượng acid và khối lượng đá giống nhau, đập nhỏ làm thay đổi tốc độ. Lượng khí cuối phụ thuộc vào lượng chất phản ứng hết trước.'],
+        luu: 'Có thể xem lại lượt đã đo ở tab Số liệu.' } },
+    ], sum: 'Thời gian tới cùng vạch khí cho biết bình nào phản ứng nhanh hơn. Vạch cuối cho biết tổng lượng khí.' },
+    { name: 'Vận dụng', sub: 'Dự đoán rồi kiểm tra', scenes: [
+      { n: 'Viên sủi nguyên và bẻ vụn', steps: [8] },
+      measure(9, 'Sát hạch', 'Chọn điều kiện để chữ X mất sau 14–16 giây'),
+    ], sum: 'Dùng kết quả đã đo để chọn điều kiện phản ứng cho một mục tiêu cụ thể.' },
+  ],
+  tongKet: 'Nồng độ, nhiệt độ, diện tích tiếp xúc và chất xúc tác có thể làm thay đổi tốc độ phản ứng. Muốn so tốc độ, chọn cùng một mốc quan sát cho cả hai bình.',
+};
+
 const SINK = { id: 'sink', kind: 'sink', at: [3.35, 1.5], tag: 'Vòi nước: rửa dụng cụ' };
 // Bình tia nước cất: bàn nào cũng có, để tráng dụng cụ sau khi rửa ở vòi (chủ 20/11: "trên bàn phải có nước cất để tráng cốc nữa chứ")
 const WASH = { id: 'wash', kind: 'wash', at: [2.55, 0.25], tag: 'Nước cất: tráng dụng cụ' };
@@ -75,8 +108,28 @@ const RIGS = [
   { id: 'rigRef', kind: 'gasrig', at: [-0.62, 0], of: 'ref', opts: { dir: -1 }, tag: 'Đối chứng · khí 0,0 mL', tagAt: [-1.1, 2.55, 0] },
   { id: 'rigExp', kind: 'gasrig', at: [0.62, 0], of: 'exp', opts: { dir: 1 }, tag: 'Thí nghiệm · khí 0,0 mL', tagAt: [1.1, 2.55, 0] },
 ];
+// Chỉ bật bộ dụng cụ thử khi mở đúng đường dẫn bản Blender.
+let boThu = null;
+const params = new URLSearchParams(globalThis.location?.search);
+let equipment;
+if (globalThis.document && params.get('mode') !== '2d') {
+  try {
+    const { loadBenchTools } = await import('./dung_cu_ban.js');
+    equipment = await loadBenchTools();
+  } catch (error) {
+    console.warn('Không tải được đồng hồ và bếp Blender.', error);
+  }
+}
+if (params.get('mode') !== '2d' && params.get('bo-thu') === 'blender') {
+  try {
+    const { napBoThu } = await import('./bo_thu_co2.js');
+    boThu = await napBoThu();
+  } catch (error) {
+    console.warn('Không tải được bộ thu CO₂ Blender, dùng bộ dụng cụ của bài.', error);
+  }
+}
 const CYL = { id: 'cyl', kind: 'cylinder', at: [-2.35, 1.0], opts: { h: 1.6, r: 0.17 }, tag: 'Ống đong · 0 mL', tagAt: [0, 1.62, 0] }; // ống đong 100 mL loại thấp: đỉnh và nhãn nằm dưới xi-lanh, không che thang chia
-const TIMER = { id: 'timer', kind: 'timer', at: [-1.5, 1.6], ry: 0.2, tag: 'Đồng hồ' };
+const TIMER = { id: 'timer', kind: 'timer', make3d: equipment?.timer, at: [-1.5, 1.6], ry: 0.2, tag: 'Đồng hồ' };
 const TIMER_SAY = 'Đồng hồ tự chạy khi phản ứng bắt đầu.';
 const VIEW_GAS = { target: [0.12, 1.2, 0.35], w: 8.0, h: 3.2, el: 13 };
 // LƯỢNG TỰ CHỌN: khoảng dưới đây là sức chứa của dụng cụ trên bàn, không phải khoảng "cho phép" của bài.
@@ -118,8 +171,8 @@ export const lab = {
         { id: 'ref', kind: 'flask', at: [-0.62, 0.012, 0.05], tag: 'Đối chứng · bình rỗng' }, { id: 'exp', kind: 'flask', at: [0.62, 0.012, 0.05], tag: 'Thí nghiệm · bình rỗng' },
         ...CONC.map((c, n) => ({ id: 'b' + n, kind: 'bottle', at: [-3.4 + n * 0.85, -0.85], opts: { title: 'Na₂S₂O₃', sub: fmt(c, 2) + ' M', name: 'Sodium thiosulfate' }, tag: `Na₂S₂O₃ ${fmt(c, 2)} M` + (n ? '' : ' (đối chứng)') })),
         { id: 'acid', kind: 'bottle', at: [1.7, -0.85], opts: { title: 'H₂SO₄', sub: '0,5 M', name: 'Sulfuric acid' }, tag: 'H₂SO₄ 0,5 M' },
-        { id: 'timer', kind: 'timer', at: [-1.95, 1.05], ry: 0.2, tag: 'Đồng hồ', say: TIMER_SAY },
-        { id: 'plate', kind: 'hotplate', at: [3.05, -0.95], tag: 'Bếp điện' },
+        { id: 'timer', kind: 'timer', make3d: equipment?.timer, at: [-1.95, 1.05], ry: 0.2, tag: 'Đồng hồ', say: TIMER_SAY },
+        { id: 'plate', kind: 'hotplate', make3d: equipment?.hotplate, at: [3.05, -0.95], tag: 'Bếp điện' },
         SINK, { ...WASH, at: [2.1, 1.55] }, // bàn này có bếp điện phía sau nên bình nước cất đứng phía trước, cạnh chậu
       ],
       steps: [
@@ -171,7 +224,7 @@ export const lab = {
         { id: 'lamp', kind: 'lamp', at: [0.7, 0.2], tag: 'Đèn cồn' },
         { id: 'pp', kind: 'dropper', at: [-2.9, 0.9], opts: { title: 'PP', name: 'Phenolphthalein' }, tag: 'Phenolphthalein' },
         { id: 'mg', kind: 'dish', at: [-0.35, 1.3], opts: { chem: 'Mg', n: 2 }, tag: 'Dây magnesium (2 đoạn bằng nhau)' },
-        { id: 'timer', kind: 'timer', at: [2.15, 1.0], ry: -0.2, tag: 'Đồng hồ', say: TIMER_SAY },
+        { id: 'timer', kind: 'timer', make3d: equipment?.timer, at: [2.15, 1.0], ry: -0.2, tag: 'Đồng hồ', say: TIMER_SAY },
         { ...SINK, tag: 'Vòi nước: rửa ống' }, { ...WASH, at: [2.95, 0.15] },
       ],
       steps: [
@@ -206,17 +259,24 @@ export const lab = {
       } },
 
     // ---------- Bàn 3 · Bề mặt: CaCO₃ + HCl. Bình trái đá vôi viên, bình phải đá vôi đập nhỏ; cùng số gam, cùng lượng acid; mỗi bình một xi-lanh đo khí ----------
-    { id: 'surf', name: 'Bàn 3 · Bề mặt', short: 'Bề mặt', color: '#6254f4', at: [-9.0, 5.9], ref: { vAcid: REF3.vAcid, mass: REF3.mass },
+    { id: 'surf', backdrop: boThu ? 0xd4d9d7 : undefined,
+      mode2d: {
+        wood: true, frameItems: true,
+        x: { hcl: -41, cyl: -33, ref: -9, dRef: -17.8, timer: 0, exp: 9, dExp: 17.8, scale: 36, sink: 43, wash: -38 },
+      },
+      tagFocus: boThu || params.get('mode') === '2d' ? ['rigRef', 'rigExp'] : undefined,
+      name: 'Bàn 3 · Bề mặt', short: 'Bề mặt', color: '#6254f4', at: [-9.0, 5.9], ref: { vAcid: REF3.vAcid, mass: REF3.mass },
       eq: 'CaCO₃ + 2HCl → CaCl₂ + CO₂↑ + H₂O',
       cond: (B) => `${B.solo ? 'trong bình:' : 'mỗi bình'} ${B.st.vol ? B.level.vAcid + ' mL' : 'chưa đong'} HCl 0,5 M · ${B.st.mass ? g2(B.level.mass) : 'chưa cân'} đá vôi · 25 °C` + (B.solo ? '' : ' · chỉ khác cỡ hạt'),
       text: 'Hai bình cùng lượng hydrochloric acid và cùng số gam đá vôi: bình trái đá vôi viên, bình phải đá vôi đập nhỏ. Mỗi bình nối một xi-lanh: khí sinh ra đẩy pit-tông nên đọc được thể tích khí.',
       view: { ...VIEW_GAS, az: -5 }, viewSolo: { target: [-1.35, 1.2, 0.35], w: 5.6, h: 3.2, el: 13, az: -5 },
       items: [
-        ...PAIR, ...RIGS,
+        ...PAIR.map(it => ({ ...it, make3d: boThu?.flask })),
+        ...RIGS.map(it => ({ ...it, make3d: boThu?.gasrig })),
         { id: 'hcl', kind: 'bottle', at: [-3.3, 0.35], opts: { title: 'HCl', sub: '0,5 M', name: 'Hydrochloric acid' }, tag: 'HCl 0,5 M' },
         CYL, { ...TIMER, say: TIMER_SAY },
-        { id: 'dRef', kind: 'dish', at: [-0.62, 1.2], of: 'ref', opts: { form: 'vien' }, tag: 'Đá vôi viên' },
-        { id: 'dExp', kind: 'dish', at: [0.62, 1.2], of: 'exp', opts: { form: 'vun' }, tag: 'Đá vôi đập nhỏ' },
+        { id: 'dRef', kind: 'dish', at: [-0.62, 1.2], of: 'ref', opts: { form: 'vien', makeSample: boThu?.makeSample }, tag: 'Đá vôi viên' },
+        { id: 'dExp', kind: 'dish', at: [0.62, 1.2], of: 'exp', opts: { form: 'vun', makeSample: boThu?.makeSample }, tag: 'Đá vôi đập nhỏ' },
         { id: 'scale', kind: 'balance', at: [1.95, 1.4], tag: 'Cân' },
         SINK, WASH,
       ],
@@ -225,7 +285,7 @@ export const lab = {
         { id: 'fill', role: 'prepare', label: 'Rót từ ống đong vào bình, chia đều', verb: 'pour', item: 'cyl', into: ['ref', 'exp'], front: true, drain: true, fill: (B) => [0, fillOf(B.level.vAcid)] },
         { id: 'mass', role: 'choose', var: 'mass', repeat: true, label: 'Cân đá vôi: tự chọn số gam', verb: 'weigh', item: 'scale', dishes: ['dRef', 'dExp'], range: RANGE.mass },
         { id: 'go', role: 'start', label: 'Thả đá vôi vào bình, đậy nút', verb: 'drop', items: ['ref', 'exp', 'dRef', 'dExp'], ring: ['ref', 'exp'], rigs: ['rigRef', 'rigExp'],
-          pieces: [['dRef', 'ref', 'vien'], ['dExp', 'exp', 'vun']], solid: { color: STONE, size: (B) => 0.95 * Math.min(1.3, Math.cbrt(B.level.mass / REF3.mass)) } },
+          pieces: [['dRef', 'ref', 'vien'], ['dExp', 'exp', 'vun']], solid: { color: STONE, makeSample: boThu?.makeSample, size: (B) => 0.95 * Math.min(1.3, Math.cbrt(B.level.mass / REF3.mass)) } },
       ],
       rinse: { sink: 'sink', wash: 'wash', rigs: ['rigRef', 'rigExp'], label: 'Rửa ở vòi, tráng nước cất, làm lại' },
       cols: ['Lượng mỗi bình', 'Đập nhỏ: nửa khí sau', 'Viên', 'Nhanh gấp'],
@@ -244,8 +304,15 @@ export const lab = {
         },
         show(B) {
           const [e, r] = this.runs(B), t = B.run ? B.run.t : 0, m = B.st.mass ? ' ' + g2(B.level.mass) : '';
-          B.tag('rigRef', `${B.solo ? 'Xi-lanh' : 'Đối chứng'} · ${gasTag(gasAt3(r, t))}`); B.tag('rigExp', `Thí nghiệm · ${gasTag(gasAt3(e, t))}`);
-          B.tag('dRef', 'Đá vôi viên' + m); B.tag('dExp', 'Đá vôi đập nhỏ' + m);
+          if (boThu || params.get('mode') === '2d') {
+            const volume = run => fmt(Math.min(FULL, gasAt3(run, t)), 1) + ' mL';
+            B.tag('rigRef', `Đá viên · ${volume(r)}`);
+            B.tag('rigExp', `Đập nhỏ · ${volume(e)}`);
+          } else {
+            B.tag('rigRef', `${B.solo ? 'Xi-lanh' : 'Đối chứng'} · ${gasTag(gasAt3(r, t))}`);
+            B.tag('rigExp', `Thí nghiệm · ${gasTag(gasAt3(e, t))}`);
+          }
+          B.tag('dRef', B.st.go ? 'Đĩa đá viên · đã thả' : 'Đá vôi viên' + m); B.tag('dExp', B.st.go ? 'Đĩa đá đập nhỏ · đã thả' : 'Đá vôi đập nhỏ' + m);
           B.tag('cyl', cylTag(B, 'HCl', B.level.vAcid)); B.tag('scale', B.st.mass ? `Cân · ${g2(B.level.mass)} mỗi đĩa` : 'Cân');
         },
         frame(B, t) {
@@ -255,7 +322,10 @@ export const lab = {
             const vol = gasAt3(run, t), v = B.vessel[k], left = 1 - vol / run.vMax;
             B.gas(rig, vol); v.solid(left); v.bubbles = clamp(rateAt3(run, t) / R0);
           });
-          const w = this.window(B); setT(B, Math.min(t, w), t >= w); this.show(B);
+          const w = this.window(B);
+          if (B.d.mode2d?.drawTable) B.clock(Math.min(t, w));
+          else setT(B, Math.min(t, w), t >= w);
+          this.show(B);
           return { done: t >= w };
         },
         // Một dòng kết quả. Bốn trường hợp: bình thường (đá tan hết) · acid hết trước (left: đá còn thừa) · khí vượt 100 mL (over: xi-lanh đầy, không đọc được lượng khí cuối)

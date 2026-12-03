@@ -92,11 +92,11 @@ function makeClamp({ y = 2.55 } = {}) {
   return g;
 }
 // Mặt kính đồng hồ có sẵn chất rắn: form = 'vien' | 'vun' (đá vôi) hoặc chem = mã chất trong kho (ví dụ 'Mg'), n = số mẩu.
-function makeDish({ form = null, chem = null, n = 1 } = {}) {
+function makeDish({ form = null, chem = null, n = 1, makeSample = makeSolid } = {}) {
   const d = makeWatchGlass(), U = d.userData;
   U.setContent = (on) => {
     U.holder.clear(); if (!on) return;
-    if (form) U.holder.add(makeSolid(form, { color: STONE }));
+    if (form) U.holder.add(makeSample(form, { color: STONE }));
     if (chem) for (let i = 0; i < n; i++) { const m = makeChemSolid(chem); m.position.set((i - (n - 1) / 2) * 0.2, 0, (i % 2) * 0.12 - 0.06); m.rotation.y = 0.3 + i * 0.7; U.holder.add(m); }
   };
   U.setContent(true);
@@ -206,7 +206,7 @@ export function createLab(host, decl) {
       mouth: () => V3(o.position.x, o.position.y + H, o.position.z),
       surfaceY: () => o.position.y + level * Math.max(v.fill, 0.06),
       // k: 0 = nước trong, 1 = đúng màu color. opacity, rough: độ đục và độ nhám ở k = 1 (gợi ý riêng của 3D)
-      tint(color, k, { opacity = 0.5, rough = 0.05 } = {}) { const m = liquid.material; m.color.copy(WATER).lerp(TMP.set(color), k); m.opacity = 0.5 + (opacity - 0.5) * k; m.roughness = 0.05 + (rough - 0.05) * k; m.envMapIntensity = rough > 0.4 ? 1.2 - k : 1.2; },
+      tint(color, k, { opacity = 0.5, rough = 0.05 } = {}) { const m = liquid.material; m.color.copy(WATER).lerp(TMP.set(color), k); m.opacity = THREE.MathUtils.lerp(U.clearOpacity ?? 0.5, opacity, k); m.roughness = 0.05 + (rough - 0.05) * k; m.envMapIntensity = rough > 0.4 ? 1.2 - k : 1.2; },
       // Phần chất rắn còn lại trong bình (k từ 0 tới 1): mẩu rắn nhỏ dần theo căn bậc ba của lượng còn lại, gần hết thì ẩn hẳn
       solid(k) { solids.visible = k > 0.004; solids.scale.setScalar(Math.max(0.08, Math.cbrt(Math.max(k, 0)))); },
       look(hex, opacity = 0.5) { const m = liquid.material; m.color.set(hex); m.opacity = Math.max(0.35, Math.min(0.92, opacity)); m.roughness = 0.05; m.envMapIntensity = 1.2; }, // màu theo kho hoá học (mã màu chuỗi)
@@ -416,7 +416,7 @@ export function createLab(host, decl) {
   function dropSolid(S, form, B) {
     const size = typeof S.size === 'function' ? S.size(B) : S.size, o = {};
     if (size != null) o.size = size; if (S.color != null) o.color = S.color;
-    const m = S.chem ? makeChemSolid(S.chem) : makeSolid(form || S.form, o);
+    const m = S.chem ? makeChemSolid(S.chem) : (S.makeSample || makeSolid)(form || S.form, o);
     if (S.scale != null) m.scale.setScalar(S.scale);
     if (S.rot) Object.entries(S.rot).forEach(([ax, a]) => { m.rotation[ax] = a; });
     return m;

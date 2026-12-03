@@ -29,7 +29,7 @@ function studioEnv(renderer) {
 }
 
 // Kính b: vệt phản chiếu sáng thì đặc lại (không bị độ trong của thân nuốt mất), sát mép có một nét sẫm, giữa thân vẫn trong.
-function rimLook(m, env) {
+export function rimLook(m, env, highlight = 0.94) {
   m.envMap = env; m.envMapIntensity = 1.25; m.userData.lkGlass = 1;
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
@@ -38,10 +38,10 @@ function rimLook(m, env) {
       float lkLine = smoothstep(0.58, 0.92, lkE);
       float lkA = diffuseColor.a * mix(0.10, 2.6, lkE);
       outgoingLight = mix(outgoingLight, vec3(0.04, 0.07, 0.09), lkLine * 0.8);
-      diffuseColor.a = clamp(max(max(lkA, lkLine * 0.8), smoothstep(0.45, 2.0, lkL) * 0.94), 0.0, 0.96);
+      diffuseColor.a = clamp(max(max(lkA, lkLine * 0.8), smoothstep(0.45, 2.0, lkL) * ${highlight.toFixed(2)}), 0.0, 0.96);
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'lkglassB'; m.needsUpdate = true;
+  m.customProgramCacheKey = () => 'lkglassB' + highlight; m.needsUpdate = true;
 }
 
 function refractMat(color, soft) {

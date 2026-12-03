@@ -25,16 +25,19 @@ export function gradDecal(profile, marks, { arc = 0.95, unit = 'mL', ink = '#1d3
 }
 
 // ---------- Bình tam giác 250 mL: đáy Ø 8,5 cm, cao 14,5 cm, cổ Ø 3,4 cm ----------
-export function makeFlask() {
+export function makeFlask(body = null) {
   const g = new THREE.Group();
   const H = 1.45, RB = 0.425, RN = 0.17, YS = 1.0, LEVEL = 0.3;
   const T = 0.022; // thành dày ~2 mm
-  const glass = glassShell(
-    lathe([[0, 0], [RB - 0.03, 0], [RB, 0.035], [RN, YS], [RN, H - 0.05], [RN + 0.028, H - 0.02], [RN + 0.03, H]], 64),
-    lathe([[0, 0.04], [RB - 0.04 - T, 0.04], [RB - T, 0.06], [RN - T, YS], [RN - T, H - 0.03], [RN + 0.03, H]], 64),
-  );
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(RN + 0.02, 0.014, 10, 48), new THREE.MeshPhysicalMaterial({ color: 0xcfe0e6, transparent: true, opacity: 0.75, roughness: 0.05, envMapIntensity: 2.2 }));
-  rim.rotation.x = Math.PI / 2; rim.position.y = H - 0.012; rim.renderOrder = 5; glass.add(rim);
+  let glass = body;
+  if (!glass) {
+    glass = glassShell(
+      lathe([[0, 0], [RB - 0.03, 0], [RB, 0.035], [RN, YS], [RN, H - 0.05], [RN + 0.028, H - 0.02], [RN + 0.03, H]], 64),
+      lathe([[0, 0.04], [RB - 0.04 - T, 0.04], [RB - T, 0.06], [RN - T, YS], [RN - T, H - 0.03], [RN + 0.03, H]], 64),
+    );
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(RN + 0.02, 0.014, 10, 48), new THREE.MeshPhysicalMaterial({ color: 0xcfe0e6, transparent: true, opacity: 0.75, roughness: 0.05, envMapIntensity: 2.2 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = H - 0.012; rim.renderOrder = 5; glass.add(rim);
+  }
   const rAt = (y) => lerp(RB - 0.026, RN - 0.026, clamp((y - 0.035) / (YS - 0.035), 0, 1));
   const liquid = new THREE.Mesh(lathe([[0, 0.045], [RB - 0.045, 0.045], [RB - 0.026, 0.065], [rAt(LEVEL), LEVEL], [0, LEVEL]], 64), liquidMat());
   liquid.renderOrder = 1;

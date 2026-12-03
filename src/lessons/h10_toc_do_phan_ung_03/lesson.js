@@ -11,11 +11,27 @@ import { meta, steps, lab as DECL, REF, REF3, WINDOW_CAT, lensSetup, tConc, tTem
 import { examPass } from './model3.js';
 
 export { meta, steps };
+export { MIX } from './giao_an.js';
+const flat = new URLSearchParams(location.search).get('mode') === '2d';
+const { createLab2d } = flat ? await import('../../flat/labset2d.js') : {};
+const { makeParticleLens } = flat ? await import('../../kit/labware_l1.js') : {};
 
 const LIFE = { title: 'Trong bếp nhà em: viên sủi', factor: 'diện tích bề mặt', doneText: 'Tan hết', speed: 2, gasLabel: 'Khí CO₂ đã thoát ra',
   sides: [{ label: 'Viên nguyên', form: 'vien', seconds: 24 }, { label: 'Viên bẻ vụn', form: 'vun', seconds: 8 }] }; // số của bản 1, chưa dẫn nguồn (F13)
 const LENS = [['conc', 'Nồng độ cao hơn', 'như bàn 1'], ['temp', 'Nóng hơn', 'như bàn 2'], ['size', 'Đập nhỏ hơn', 'như bàn 3'], ['cat', 'Có xúc tác', 'như bàn 4']];
 const BENCH = Object.fromEntries(DECL.benches.map((b) => [b.id, b]));
+if (flat) {
+  const { surfaceBench, equipmentSprites } = await import('./ban_da_voi_2d.js');
+  const [bench, tools] = await Promise.all([surfaceBench(), equipmentSprites().catch(() => ({}))]);
+  Object.assign(BENCH.surf.mode2d, bench);
+  for (const b of DECL.benches) {
+    b.mode2d ||= {};
+    b.mode2d.tools = tools;
+  }
+}
+const measuringItems = ['ref', 'exp', 'rigRef', 'rigExp', 'dRef', 'dExp', 'timer'];
+const prepItems = [...measuringItems, 'hcl', 'cyl', 'scale'];
+const cleanupItems = [...measuringItems, 'cyl', 'sink', 'wash'];
 const TOUR = DECL.benches.map((b) => b.id);
 
 export function createLesson(shell) {
@@ -24,7 +40,7 @@ export function createLesson(shell) {
   // Kiểu thuỷ tinh: chủ 20/11 chốt "Kiểu E" làm mặc định (chai, lọ, bình, ống đong dùng ảnh dụng cụ của trang Thực hành, kit/glasslook.js).
   // Xem lại kiểu khác: &kinh=a (kính 3D cũ), b (ánh sáng viền), c (khúc xạ), d (b + c).
   { const k = /[?&]kinh=([a-e])(?![\w])/.exec(location.search), g = k ? k[1] : 'e'; if (g !== 'a') DECL.glass = g; }
-  const lab = createLab(shell.els.stage, DECL), stage = lab.stage;
+  const lab = (flat ? createLab2d : createLab)(shell.els.stage, DECL), stage = lab.stage;
   shell.els.stage.closest('.lk').classList.add('is-v3'); // để khoanh kiểu dáng riêng của bản 3 (màu "xong" dùng xanh lime của logo)
   const D = shell.state.data; // phần được lưu: bước đã làm, kết luận đã mở, bảng kết quả của từng bước, bàn đã xem
   D.done = D.done || {}; D.reveal = D.reveal || {}; D.picks = D.picks || []; D.rows = D.rows || {};
@@ -49,13 +65,13 @@ export function createLesson(shell) {
   stage.onFrame((dt) => { lab.update(dt); tick(dt); });
   let toastT = 0;
   const toast = (text) => { toastEl.textContent = text; toastEl.hidden = false; toastT = 5; };
-  const tagBtn = h('button', { class: 'lk-btn lk-act is-on', type: 'button', 'aria-pressed': 'true', onclick: () => { S.tags = !S.tags; tagBtn.classList.toggle('is-on', S.tags); tagBtn.setAttribute('aria-pressed', String(S.tags)); lab.setNames(S.tags); } }, 'Tên dụng cụ');
+  const tagBtn = h('button', { class: 'lk-btn lk-act is-on', type: 'button', 'aria-pressed': 'true', onclick: () => { S.tags = !S.tags; tagBtn.classList.toggle('is-on', S.tags); tagBtn.setAttribute('aria-pressed', String(S.tags)); lab.setNames(S.tags, !!BENCH.surf.tagFocus); } }, 'Tên dụng cụ');
   shell.els.actions.append(tagBtn);
 
   // ---------- Cảnh: vùng an toàn, tới bàn ----------
   const syncInsets = bindSafeArea(shell, stage, () => (eqCard.hidden ? 0 : eqCard.offsetHeight));
   tuckHandles(shell, () => requestAnimationFrame(() => syncInsets())); // nút thu gọn hai bảng nổi: bảng thu vào thì cảnh 3D lấy lại chỗ
-  zoomBox(lab, shell.els.stage); // thanh mức zoom − 100% + ở góc trên của cảnh
+  if (!flat) zoomBox(lab, shell.els.stage);  /* thanh mức zoom − 100% + ở góc trên của cảnh */
   let shown = null;
   function showEq(id) {
     const b = id && BENCH[id]; eqCard.hidden = !b; if (!b) return;
@@ -70,7 +86,17 @@ export function createLesson(shell) {
   lab.on('pick', pick);
   lab.on('say', toast);
   lab.on('mark', (bid, m) => { if (m.say) toast(m.say); }); // một bình vừa phản ứng xong: nhãn của bình đổi màu và nháy (bộ máy làm), kèm lời báo
-  lab.on('change', (bid) => { if (shown === bid) showEq(bid); if (S.ui && S.ui.bench === bid) syncProc(); });
+  function frameSurface() {
+    const B = lab.benches.surf;
+    if (flat) {
+      // Lúc rửa, vòi nước và bình tia trở lại tầm tay. Hai bình đo luôn giữ nguyên chỗ.
+      const items = B.rinsing || B.run?.done ? cleanupItems : B.run ? measuringItems : prepItems;
+      lab.frame('surf', items);
+      return;
+    }
+    lab.frame('surf', S.step === 1 && B.st.mass && !B.rinsing ? measuringItems : null);
+  }
+  lab.on('change', (bid) => { if (flat && bid === 'surf') frameSurface(); if (shown === bid) showEq(bid); if (S.ui && S.ui.bench === bid) syncProc(); });
   lab.on('done', (bid, row) => {
     const i = S.step; if (steps[i].bench !== bid || !row) return;
     row.at = Date.now(); // thời điểm chạy: chạy lại một mức cũ thì dòng giữ chỗ trong bảng, nhưng kết luận vẫn biết đó là lần gần nhất
@@ -108,9 +134,12 @@ export function createLesson(shell) {
   }
 
   // ---------- Mỗi khung hình ----------
-  const lensObj = lab.benches.lens.items.lens.obj.userData;
+  const lensItem = lab.benches.lens.items.lens;
+  const lensObj = flat ? makeParticleLens().userData : lensItem.obj.userData;
+  if (flat) lensItem.screenCanvas = lensObj.canvas;
   const lensK = () => ({ conc: S.lens.conc ? 0.3 : REF.conc, temp: S.lens.temp ? 55 : REF.temp, size: S.lens.size ? 'vun' : 'vien', cat: S.lens.cat });
   function tick(dt) {
+    if (flat && (S.step === 6 || S.step === 0)) lensObj.update(dt);
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.hidden = true; }
     if (cam0 && resetBtn.hidden && stage.camera.position.distanceTo(cam0) > 0.08) { resetBtn.hidden = false; if (S.step === 0) { S.moved = true; check(); } }
     if (S.life) { S.life.advance(dt); if (S.step === 8) check(); }
@@ -147,7 +176,7 @@ export function createLesson(shell) {
   }
   function renderPanel(i, host) {
     const b = steps[i].bench, real = b && b !== 'lens', cells = [0, 1, 2].map(() => vcard()), label = h('span'), big = h('b'), unit = h('em'); // ba THẺ HÌNH số đo: icon + nhãn + giá trị
-    const hasGraph = b === 'surf', gHost = hasGraph && h('div'), proc = real && h('div'), table = real && h('div');
+    const hasGraph = b === 'surf', gHost = hasGraph && h('div'), proc = real && h('div', { class: 'hg-compact' }), table = real && h('div');
     put(host, ph('Bảng điều khiển', real ? 'Tay làm trên bàn, hoặc bấm nút cùng số' : i === 0 ? 'Chạm một bàn để tới gần' : 'Điều khiển của bước này'),
       h('div', { class: 'lk-read' }, label, h('div', {}, big, unit)),
       h('div', { class: 'lk-vcards' }, cells.map((c) => c.el)),
@@ -220,7 +249,7 @@ export function createLesson(shell) {
       h('h2', { class: 'lk-q', text: s.q }),
       at && where(at),
       i === 0 && S.tour && h('div', { class: 'lk-cardfoot' }, h('button', { class: 'lk-btn', type: 'button', onclick: () => { S.tour = null; focus(null); shell.refresh(); shell.rerenderPanel(); } }, '‹ Về toàn cảnh')),
-      h('div', { class: 'lk-task' }, h('b', {}, 'Làm thử', h('span', { class: 'lk-status' + (done ? ' is-done' : ''), text: done ? 'Đã làm' : 'Chưa làm' })), h('p', { text: s.todo })));
+      h('div', { class: 'lk-task' }, h('b', {}, 'Làm thử', h('span', { class: 'lk-status' + (done ? ' is-done' : ''), text: done ? 'Đã làm' : 'Chưa làm' })), h('p', { text: flat && i === 0 ? 'Chạm vào hình một bàn để xem dụng cụ và hai bình so sánh.' : s.todo })));
     if (open) {
       const [main, points, without] = conclusion(i);
       put(host, h('div', { class: 'lk-concl' }, h('b', { text: 'Kết luận' }), h('p', { text: main })),
@@ -229,7 +258,7 @@ export function createLesson(shell) {
     put(host, h('div', { class: 'lk-cardfoot' },
       !open && h('button', { class: 'lk-btn is-pri', type: 'button', onclick: () => { D.reveal[i] = true; shell.save(); shell.refresh(); } }, 'Hiện kết luận'),
       h('button', { class: 'lk-btn', type: 'button', onclick: () => resetStep(i) }, 'Đặt lại bước này'),
-      done && i < steps.length - 1 && h('button', { class: 'lk-btn', type: 'button', onclick: () => shell.go(i + 1) }, `Sang bước ${i + 2} ›`)));
+      done && !shell.uxMix && i < steps.length - 1 && h('button', { class: 'lk-btn', type: 'button', onclick: () => shell.go(i + 1) }, `Sang bước ${i + 2} ›`)));
     requestAnimationFrame(syncInsets);
   }
   function startLife() {
@@ -249,12 +278,31 @@ export function createLesson(shell) {
   lensObj.set(lensSetup(lensK()));
   return {
     lab, state: S,
+    mix: {
+      bid: () => steps[S.step].bench, reset: resetStep,
+      knob: {
+        rows: () => Object.entries(D.rows).flatMap(([step, list]) => list.map(r => ({ ...r, step: Number(step), id: step + '/' + r.key }))),
+        same: r => r.step === S.step && r.key === lab.benches[steps[S.step].bench]?.run?.row?.key,
+      },
+      cols: { cond: ['Điều kiện', r => r.cond], exp: ['Thí nghiệm', r => r.exp], ref: ['Đối chứng', r => r.ref], ratio: ['Nhanh gấp', r => r.ratio], halfTime: ['Nửa lượng O₂ sau', r => r.ratio] },
+      nextAction(i) {
+        if (i === 0) return { label: 'Quan sát bàn đá vôi', act: () => pick('surf') };
+        if (i === 8) return S.life?.playing ? { label: 'Đang sủi…', disabled: true } : { label: 'Thả hai viên sủi', act: () => S.life.play() };
+        const bid = steps[i].bench;
+        if (bid && lab.proc(bid)?.rinse?.next) return { label: 'Rửa dụng cụ để thử mức khác', act: () => lab.rinse(bid) };
+      },
+    },
     enter(i) {
       S.step = i; S.ui = null; S.life = null; toastT = 0; toastEl.hidden = true;
       lab.enable('conc', 'temp', i === 7 || i === 9); // bếp điện của bàn 1 chỉ mở ở bước Thao tác sai và Sát hạch
-      lensObj.setLive(i === 6 || i === 0); // mô hình hạt trên tivi chỉ chuyển động ở bước xem phòng và bước Nhìn vào trong; lúc làm thí nghiệm tivi đứng yên, mờ đi
+      lensObj.setLive?.(i === 6 || i === 0);  /* mô hình hạt trên tivi chỉ chuyển động ở bước xem phòng và bước Nhìn vào trong; lúc làm thí nghiệm tivi đứng yên, mờ đi */
       lab.setHands(i !== 0, 'Bước 1 chỉ xem phòng. Sang bước của bàn này để tự tay làm thí nghiệm.');
       setBench(i);
+      if (BENCH.surf.tagFocus) {
+        shell.els.stage.classList.toggle('co2-measuring', i === 1 || i === 4);
+        frameSurface();
+        lab.setNames(S.tags, true);
+      }
       if (i === 8) startLife();
       focus(i === 0 ? S.tour : steps[i].bench);
       if (i === 0 && !Object.keys(S.thumbs).length) setTimeout(makeThumbs, 400);

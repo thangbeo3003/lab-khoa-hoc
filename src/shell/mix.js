@@ -52,7 +52,8 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   const partDone = (p) => real(p).every(sceneDone);
   const single = (p) => p.scenes.length === 1;                                 // mẫu C: phần một màn, mở thẳng
   const where = () => { if (TT && ttSid) { const [pi, mi] = ttSid.split('.').map(Number); return { pi, mi }; } if (U.sc && parts[U.sc.pi] && parts[U.sc.pi].scenes[U.sc.mi]) return U.sc; const st = shell.state.step; for (let pi = 0; pi < parts.length; pi++) for (let mi = 0; mi < parts[pi].scenes.length; mi++) if ((parts[pi].scenes[mi].steps || []).includes(st)) return { pi, mi }; return { pi: 0, mi: 0 }; };
-  hook.bindScene?.(() => { const { pi, mi } = where(); return pi + '.' + mi; });
+  shell.currentMixScene = () => { const { pi, mi } = where(); return pi + '.' + mi; };
+  hook.bindScene?.(shell.currentMixScene);
 
   function luotOf(M) {
     if (!M.luot) return [];
@@ -157,6 +158,8 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     };
     const chuaChay = !M.giai && !!M.luot && !!kb && !ran; // cài đặt đang đặt chưa có lượt nào trong màn: cho chạy, kể cả khi màn đã xong (lượt tự chọn)
     if (!M.giai && !M.mode && (!lesson.isDone(st) || ls.some((l) => !l.ok) || chuaChay)) {
+      const action = hook.nextAction?.(st);
+      if (action) return action;
       const pr = lab.proc(bidOf());
       if (pr.busy || (pr.run && !pr.run.done)) return { label: 'Đang chạy…', disabled: true };
       // giá trị đang đặt đã chạy rồi mà bài còn một lượt ở giá trị khác: dẫn sang lượt đó, không để chạy lại mãi một giá trị
