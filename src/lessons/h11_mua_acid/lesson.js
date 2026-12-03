@@ -8,7 +8,11 @@ import {fuelForm} from './thuc_te.js';
 
 export {meta,steps,MIX};
 const flat=new URLSearchParams(location.search).get('mode')==='2d';
-const {createView}=await import(flat?'./so_do_2d.js':'./canh_3d.js');
+/* Sa bàn Blender trên sân khấu chung (03/12, sa_ban_3d.js) là bản 3D mặc định; &canh=cu xem bản dựng bằng mã (canh_3d.js).
+   GLB tải lỗi thì rơi về bản mã và báo bằng lời, không chặn bài. Logic bài bên dưới giữ nguyên. */
+const dungBlender=!flat&&new URLSearchParams(location.search).get('canh')!=='cu';
+const thanhPho=dungBlender?await import('./thanh_pho_blender.js').then(m=>m.taiThanhPhoBlender()).catch(error=>{console.warn('Sa bàn Blender không tải được.',error);return null;}):null;
+const {createView}=await import(flat?'./so_do_2d.js':thanhPho?'./sa_ban_3d.js':'./canh_3d.js');
 const initial=()=>({factory:'cao',traffic:'cao',filter:false});
 const level=value=>value==='thap'?'thấp':'cao';
 const origin={
@@ -79,7 +83,11 @@ export function createLesson(shell){
       notify('Đang theo dõi khí phát thải, sự tạo acid trong mây và nước mưa vào trạm hứng.');
     }
   }
-  const render=createView(host,act);
+  const render=createView(host,act,{shell,thanhPho});
+  if(dungBlender&&!thanhPho){
+    const toast=h('div',{class:'lk-toast',role:'status'},'Sa bàn Blender tải lỗi. Đang hiển thị bản dựng bằng mã.');
+    shell.els.stage.append(toast);setTimeout(()=>{toast.hidden=true;},12000);
+  }
   function update(dt){
     time+=dt;
     if(!run)return;
@@ -124,7 +132,8 @@ export function createLesson(shell){
     }
     return {steps:actions,busy:!!run};
   }
-  const lab={update,draw,act:(_bid,id,key)=>act(id,key),proc:process};
+  /* stage, benches: sân khấu chung của bản Blender để __kiemMau (E14, E16), __kiemChatLieu (E18) và qa_sa_ban đo được; bản mã và 2D để trống như cũ */
+  const lab={update,draw,act:(_bid,id,key)=>act(id,key),proc:process,stage:render.stage,benches:render.benches};
   return {lab,isDone:done,
     enter(i){step=i;run=null;feedback='';refreshCharts();},
     renderCard(i,card){

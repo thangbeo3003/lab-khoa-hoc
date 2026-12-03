@@ -36,6 +36,10 @@ QUY_TAC = {
         'Tán lá ·': 0.75,  # ảnh lá hai loại cây Poly Haven (cùng tập lệnh tree_parts của 12-38)
         # Bụi cây là màu phẳng: đã hạ bão hoà ngay trong ammonia_canh.py (hệ số màu không đi qua bước này)
     },
+    '11-16': {  # Mưa acid bản Blender (03/12): CÙNG hệ số với '11-04' (mức D + cỏ sáng × 1,45, chủ 03/12 "màu sắc đừng tối"); địa hình dựng bằng ammonia_canh.dat_co
+        'Cỏ và đất vùng đồng bằng': (0.50, 1.45),
+        'Tán lá ·': 0.75,
+    },
 }
 
 
