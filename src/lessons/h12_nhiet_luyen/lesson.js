@@ -12,7 +12,7 @@ import { OXIT, KHU, NHAN_KHI, NHAN_LO_CAO, nung, coGangLong, chuTrinhOxygen, moc
 import { taoOxygenBox } from './chuyen_oxygen.js';
 const MODE2D = /[?&]mode=2d(?![\w])/.test(location.search);
 const { createLab2d } = MODE2D ? await import('../../flat/labset2d.js') : {};
-const { declaration2d } = MODE2D ? await import('./so_do_2d.js') : {};
+const { declaration2d, HONG_2D } = MODE2D ? await import('./so_do_2d.js') : {}; /* 04/12: 2D là ảnh render từ cảnh 3D (LOGIC_FINAL_SA_BAN 3b); &so-do=cu xem bản ghép ảnh kho cũ */
 const { itemsLoCao, phongLoCao, suongLoCao } = MODE2D ? {} : await import('./lo_cao_3d.js');
 const query = new URLSearchParams(location.search);
 // Từ 02/12 (chủ: "Đặt mặc định") thân lò Blender và cảnh ngoài trời LÀ bản chạy của bài; trước đó phải xin bằng &vo-lo=blender và &canh-lo=ngoai-troi.
@@ -47,7 +47,7 @@ const ON = { 0: [], 1: [...CUT, ...VAN, 'run'], 2: [...CUT, ...NAP, ...VAN, 'run
 const ALL = { locao: [...NAP, ...VAN, ...CUT, 'run', 'chon_gang', 'chon_xi'] };
 const TIEN_HANH = (i) => i === 1 || i === 2;
 const manBuoc = (i) => tienHanh.find((M) => M.steps.includes(i));
-const FRAME = { 1: [['lo', 'quang', 'cuo', 'cao', 'than', 'bonh2'], { az: -26, el: 16 }], 2: [['lo', 'quang', 'cuo', 'cao', 'than', 'bonh2'], { az: -26, el: 16 }], 3: [['lo', 'gio', 'nhaduc', 'toa'], { az: -14, el: 22 }] }; /* khung theo bước: Tiến hành nhìn mặt cắt từ phía trái, thấp, để mái nhà đúc không che đáy lò; ôm bãi liệu và bồn H₂ */
+const FRAME = { 1: [['lo', 'quang', 'cuo', 'cao', 'than', 'bonh2'], { az: -26, el: 16 }], 2: [['lo', 'quang', 'cuo', 'cao', 'than', 'bonh2'], { az: -26, el: 16 }], 3: [['lo', 'gio', 'nhaduc', 'toa'], { az: -38, el: 9 }] }; /* Vận dụng: góc thấp lệch trái, mái nhà đúc không che đáy lò khi mở mặt cắt (kiểm 04/12) */ /* khung theo bước: Tiến hành nhìn mặt cắt từ phía trái, thấp, để mái nhà đúc không che đáy lò; ôm bãi liệu và bồn H₂ */
 const CSS = `
 .sb-legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin:0 0 8px; font-size:11.5px; color:var(--muted,#666878); }
 .sb-legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; vertical-align:middle; box-shadow:0 0 0 1px #0003; }
@@ -180,6 +180,8 @@ export function createLesson(shell) {
     U('gang', 'locao').set({ hien: coKL }); U('xi', 'locao').set({ hien: coXi });
     if (lc.items.gang.obj) lc.items.gang.obj.visible = coKL;
     if (lc.items.xi.obj) lc.items.xi.obj.visible = coXi;
+    /* bộ máy chỉ tính lại thẻ và vùng chạm khi đặt tên: lớp gang/xỉ hiện hay ẩn thì đặt lại */
+    const day = `${coKL}${coXi}`; if (S.day !== day) { S.day = day; if (!MODE2D) applyNames(); }
     /* Tiến hành: thẻ ở đáy lò đọc kết quả lượt (kim loại lỏng, hay không có kim loại); Vận dụng giữ tên hai lớp để chạm */
     if (lc.tag) { const t = th && kq && toi ? `Đáy lò: ${kq.day}` : null;
       lc.tag('gang', t && kq.ran ? t : 'Lớp gang'); lc.tag('xi', t && !kq.ran ? t : 'Lớp xỉ'); }
@@ -311,6 +313,7 @@ export function createLesson(shell) {
       if (!MODE2D) { const f = FRAME[i]; lab.frame(bid, f ? f[0] : null, f ? f[1] : null); }
       lab.view(bid);
       if (dungCanhNgoai && !canhNgoai) toast('Bối cảnh ngoài trời tải lỗi. Đang hiển thị cảnh dựng bằng mã.', 12);
+      if (HONG_2D) toast('Ảnh sơ đồ 2D tải lỗi. Đang hiển thị bản ghép ảnh cũ.', 12);
       else if (dungBlender && !voBlender) toast('Thân lò Blender tải lỗi. Đang hiển thị thân lò dựng bằng mã.', 12);
       else if (TIEN_HANH(i) && !D.rows.some((r) => r.step === i)) toast(SAFETY, 8);
     },

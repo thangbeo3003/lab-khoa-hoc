@@ -19,7 +19,7 @@ export function boNhan({ S, ctx, FONT, META, VW = 1000, VH = 600, bien = null, c
   let vat = [], cho = [], nhan = [], an = [], lop = 0, day = 0; /* day: lớp thấp nhất còn thấy (phuLen() đặt khi cảnh vẽ lớp phủ che các lớp dưới) */ /* lop: số lần đã vẽ chip (xa); vật khai sau đó là lớp phủ lên trên chip, không tính chip đè nó */
   const co = () => Math.max(coMin, (11 * (S.dpr || 1)) / (S.k || 1));
   function chipDo(s) { const c = ctx(), sz = co(), dong = String(s).split('\n'); c.font = `${NHAN.weight} ${sz}px ${FONT}`; return { w: Math.max(...dong.map((d) => c.measureText(d).width)) + sz * 0.9, h: sz * 1.55 + (dong.length - 1) * sz * 1.2 }; } /* chữ có '\n' = chip hai dòng (03/12) */
-  function chip(s, x, y, { line = NHAN.line, huong = -1, dich = true, moc = null, phu = false } = {}) { const d = chipDo(s); cho.push({ s, x, y, line, huong, dich, moc, phu, ...d }); return d; } /* phu: chip phụ (số đã có ở bảng Số liệu, thanh chạy): không có chỗ gần thì ẩn */ /* moc: điểm nét gióng chỉ tới (mặc định là chỗ muốn đặt) */
+  function chip(s, x, y, { line = NHAN.line, huong = -1, dich = true, moc = null, phu = false, hop = null, gon = null } = {}) { const d = chipDo(s); cho.push({ s, x, y, line, huong, dich, moc, phu, hop, gon, ...d }); return d; } /* hop: [l, t, r, b] hộp món chip nói về (04/12): chỗ phải dời thì chọn chỗ GẦN MÓN nhất (như phép đo B4), không phải chỗ dời ít nhất */ /* phu: chip phụ (số đã có ở bảng Số liệu, thanh chạy): không có chỗ gần thì ẩn */ /* moc: điểm nét gióng chỉ tới (mặc định là chỗ muốn đặt) */
   const anh = (key, x, y, k, L, T, w, h) => { const m = META[key]; vat.push({ ten: key, x, y, w, h, k, L: L || 0, T: T || 0, prof: m && m.prof, lop }); };
   /* khung: true = ô chứa (ví dụ ô mặt cắt): chip đứng yên bên trong không tính là đè, chip dời được thì không được đặt lên */
   const vung = (ten, x, y, w, h, { khung = false } = {}) => vat.push({ ten, x, y, w, h, khung, lop });
@@ -37,19 +37,25 @@ export function boNhan({ S, ctx, FONT, META, VW = 1000, VH = 600, bien = null, c
     if (nho.size > 300) nho.clear();
     /* tìm chỗ trống GẦN điểm muốn đặt nhất: lưới bước 1/3 bề rộng chip × một bậc chip; đi ngược hướng khai thì tính xa hơn 1,6 lần */
     const sx = q.w / 3, sy = q.h + 3, thu = [];
+    /* có hộp món: khoảng cách = từ chip tới hộp món (trượt ngang mà chip vẫn nằm trên món thì không tính là xa); đi ngược hướng khai vẫn tính xa hơn 1,6 lần; hoà thì chọn chỗ dời ít */
+    const xaMon = (dx, dy) => { const H = q.hop, x0 = r0.x + dx, y0 = r0.y + dy, gx = Math.max(0, H[0] - (x0 + q.w), x0 - H[2]), gy = Math.max(0, H[1] - (y0 + q.h), y0 - H[3]); return Math.hypot(gx, gy * (Math.sign(dy) === q.huong || !dy ? 1 : 1.6)) + 0.05 * Math.hypot(dx, dy); };
+    const diem = (dx, dy) => (q.hop ? xaMon(dx, dy) : Math.hypot(dx, dy * (Math.sign(dy) === q.huong ? 1 : 1.6)));
     /* chỉ tìm trong vùng gần: ngang tới 1,5 bề rộng chip, dọc tới 3 bậc; xa hơn thì người xem không còn biết chip nói về món nào */
-    for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { if (!i && !j) continue; const dx = (i * sx * 1.5) / 1.33, dy = j * sy; thu.push([Math.hypot(dx, dy * (Math.sign(dy) === q.huong ? 1 : 1.6)), dx, dy]); }
+    for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { if (!i && !j) continue; const dx = (i * sx * 1.5) / 1.33, dy = j * sy; thu.push([diem(dx, dy), dx, dy]); }
+    if (q.hop) for (let i = -16; i <= 16; i++) { if (i) thu.push([diem((i * q.w) / 12, 0), (i * q.w) / 12, 0]); } /* có hộp món: thêm bước trượt ngang mịn (1/12 bề rộng chip), chip chỉ dời vừa đủ, không lấn sang món bên cạnh */
     thu.sort((a, b) => a[0] - b[0]);
     for (const [, dx, dy] of thu) { const r = { ...r0, x: r0.x + dx, y: r0.y + dy }; if (ok(r)) { nho.set(id, r); return r; } }
     if (q.phu) return null; /* chip phụ hết chỗ gần: ẩn (khung hẹp) */
     /* chip chính hết chỗ gần: mở rộng vùng tìm (có nét gióng chỉ về món) */
-    const xa2 = []; for (let i = -12; i <= 12; i++) for (let j = -10; j <= 10; j++) { if (Math.abs(i) <= 4 && Math.abs(j) <= 3) continue; const dx = i * sx, dy = j * sy; xa2.push([Math.hypot(dx, dy * (Math.sign(dy) === q.huong ? 1 : 1.6)), dx, dy]); }
+    const xa2 = []; for (let i = -12; i <= 12; i++) for (let j = -10; j <= 10; j++) { if (Math.abs(i) <= 4 && Math.abs(j) <= 3) continue; const dx = i * sx, dy = j * sy; xa2.push([diem(dx, dy), dx, dy]); }
     xa2.sort((a, b) => a[0] - b[0]);
     for (const [, dx, dy] of xa2) { const r = { ...r0, x: r0.x + dx, y: r0.y + dy }; if (ok(r)) { nho.set(id, r); return r; } }
     return r0; /* chip chính hết chỗ: giữ chỗ muốn đặt, bộ kiểm sẽ báo để sửa bố cục */
   }
   function ve(r, q) {
-    const c = ctx(), sz = co(), cx = r.x + r.w / 2, cy = r.y + r.h / 2, [mx, my] = q.moc || [q.x, q.y];
+    const c = ctx(), sz = co(), cx = r.x + r.w / 2, cy = r.y + r.h / 2, H = q.hop;
+    /* có hộp món (04/12): nét gióng chỉ vào điểm gần nhất trên mép món phía chip khai (không chỉ vào chỗ trống chip từng muốn đặt) */
+    const [mx, my] = q.moc || (H ? [Math.max(H[0], Math.min(cx, H[2])), q.huong < 0 ? H[1] : H[3]] : [q.x, q.y]);
     if (q.moc || Math.hypot(cx - q.x, cy - q.y) > q.h * 1.2) { /* nét gióng: từ mép chip gần nhất về điểm neo */
       const ex = Math.max(r.x, Math.min(mx, r.x + r.w)), ey = Math.max(r.y, Math.min(my, r.y + r.h));
       c.save(); c.strokeStyle = 'rgba(70,78,92,0.85)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(ex, ey); c.lineTo(mx, my); c.stroke(); c.beginPath(); c.arc(mx, my, 2, 0, 6.2832); c.fillStyle = 'rgba(93,102,117,0.85)'; c.fill(); c.restore(); }
@@ -61,7 +67,13 @@ export function boNhan({ S, ctx, FONT, META, VW = 1000, VH = 600, bien = null, c
   function xa() {
     const dot = cho; cho = []; const lopNay = lop; lop += 1;
     dot.filter((q) => !q.dich).forEach((q) => { q.r = { ...xep(q), lop: lopNay, day }; nhan.push(q.r); }); /* chip đứng yên giữ chỗ trước */
-    dot.forEach((q) => { if (q.dich) { q.r = xep(q); if (!q.r) { an.push(q.s); return; } q.r = { ...q.r, lop: lopNay, day }; nhan.push(q.r); } ve(q.r, q); });
+    /* gon: { s, x, y } = bản XUỐNG DÒNG của chip (04/12). Bản một dòng không đặt được gần món (xa hộp món hơn một bậc chip, đúng ngưỡng B4) thì thử bản hai dòng, gần món hơn thì dùng */
+    const xaHop = (r, H) => (r ? Math.hypot(Math.max(0, H[0] - (r.x + r.w), r.x - H[2]), Math.max(0, H[1] - (r.y + r.h), r.y - H[3])) : Infinity);
+    dot.forEach((q0) => { let q = q0; if (q.dich) { q.r = xep(q);
+      const doi = (r, qq) => !r || Math.abs(r.x - (qq.x - qq.w / 2)) > 1 || Math.abs(r.y - (qq.y - qq.h / 2)) > 1; /* chip không nằm đúng chỗ muốn đặt */
+      if (q.gon && q.hop && doi(q.r, q)) { const q2 = { ...q, ...q.gon, ...chipDo(q.gon.s), gon: null }, r2 = xep(q2); /* bản một dòng phải dời: bản hai dòng vừa ĐÚNG chỗ, hoặc gần món hơn (một dòng đã xa quá một bậc chip), thì dùng bản hai dòng */
+        if (r2 && (!doi(r2, q2) || (xaHop(q.r, q.hop) > q.h && xaHop(r2, q.hop) < xaHop(q.r, q.hop)))) { q = q2; q.r = r2; } }
+      if (!q.r) { an.push(q.s); return; } q.r = { ...q.r, lop: lopNay, day }; nhan.push(q.r); } ve(q.r, q); });
   }
   function ghi(ten) {
     xa();

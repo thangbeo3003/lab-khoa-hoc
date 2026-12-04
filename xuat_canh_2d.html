@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xuất cảnh 3D cho ảnh 2D · CHEM12-38</title>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<pre id="log">Đang dựng cảnh…</pre>
+<script type="module">
+/* Bước 1 của ảnh 2D theo LOGIC_FINAL_SA_BAN mục 3b cho CHEM12-38: dựng ĐÚNG cảnh 3D của bài bằng chính các hàm của bài
+   (itemsLoCao + thân lò Blender + bối cảnh Blender), đặt tên Mon_<món>, ghi mốc Moc_* (đường chấm khí lấy bằng cách cho món chạy
+   rồi ghi vị trí chấm), xuất một GLB và gửi về máy chủ thử (POST /__shot, lưu SSD compare_look/canh_lo_cao_2d.jpg — đuôi .jpg là
+   của máy chủ thử, nội dung là GLB). Bước 2: bash tools/chay_blender.sh tools/render_lo_cao_2d.py
+   Mở: http://127.0.0.1:5183/xuat_canh_2d.html */
+import * as T from 'three';
+import { GLTFExporter } from './tools/vendor/GLTFExporter.js';
+import { lab as DECL } from './src/lessons/h12_nhiet_luyen/giao_an.js';
+import { itemsLoCao, LO } from './src/lessons/h12_nhiet_luyen/lo_cao_3d.js';
+import { loadVoLoBlender } from './src/lessons/h12_nhiet_luyen/vo_lo_blender.js';
+import { loadCanhLoCao } from './src/lessons/h12_nhiet_luyen/boi_canh_lo_cao.js';
+
+const log = (s) => { document.getElementById('log').textContent += '\n' + s; };
+const [vo, canh] = await Promise.all([loadVoLoBlender(), loadCanhLoCao()]);
+const bench = DECL.benches.find((b) => b.id === 'locao');
+const items = itemsLoCao(bench.items, { voBlender: vo, canhNgoai: canh.landscape, stone: canh.stone });
+const scene = new T.Scene(), mon = {};
+for (const it of items) {
+  if (!it.make3d || it.id === 'gang' || it.id === 'xi') continue; /* gang, xỉ: vùng chạm trong suốt, mốc lấy từ HearthMetal/HearthSlag */
+  const o = it.make3d(it.opts || {}, {});
+  const a = it.at; o.position.set(a[0], a.length === 3 ? a[1] : 0, a.length === 3 ? a[2] : a[1]);
+  if (it.ry) o.rotation.y = it.ry;
+  o.userData.update?.(0);
+  o.name = 'Mon_' + it.id; scene.add(o); mon[it.id] = { obj: o, spec: it };
+}
+scene.updateMatrixWorld(true);
+
+/* lò: ba nhóm đầu của makeLoCao là vỏ sau, vỏ trước, mặt cắt (lo_cao_3d.js makeLoCao) */
+const lo = mon.lo.obj; ['Lo_VoSau', 'Lo_VoTruoc', 'Lo_MatCat'].forEach((n, i) => { lo.children[i].name = n; });
+lo.children[1].visible = lo.children[2].visible = true; /* cả hai trạng thái đều xuất; Blender bật tắt khi render */
+
+const moc = (ten, p) => { const e = new T.Object3D(); e.name = ten; e.position.copy(p); scene.add(e); };
+const w = (o) => o.getWorldPosition(new T.Vector3());
+/* neo thẻ tên: cùng tagAt mà 3D dùng */
+for (const [id, { obj, spec }] of Object.entries(mon)) if (spec.tag) moc('Moc_The_' + id, w(obj).add(new T.Vector3(...(spec.tagAt || [0, obj.userData.top || 1, 0]))));
+/* đường chấm khí: cho món chạy và ghi vị trí một chấm suốt một vòng */
+function duong(id, ten, batDau, chu, n = 24) {
+  const o = mon[id].obj, dots = []; o.userData.set(batDau);
+  o.traverse((m) => { if (m.isMesh && m.userData.u === 0) dots.push(m); });
+  const d = dots[0]; if (!d) { log('Không thấy chấm khí của ' + id); return; }
+  for (let i = 0; i <= n; i++) { o.userData.update(i ? chu / n : 1e-6); o.updateMatrixWorld(true); moc(`Moc_Ong_${ten}_${i}`, w(d)); }
+  o.userData.set(Object.fromEntries(Object.keys(batDau).map((k) => [k, 0]))); o.userData.update(1e-6);
+}
+duong('gio', 'gio', { chay: 1 }, 1 / 0.35);
+duong('bonh2', 'h2', { mo: 1, chay: 1 }, 1 / 0.3);
+/* mặt cắt lò: mép trong theo đúng biên dạng 3D (LO.rAt, lùi 0,08 như matCat), mức gang, xỉ, mắt gió, mặt liệu */
+const loM = lo.matrixWorld, cat = (ten, x, y) => moc(ten, new T.Vector3(x, y, 0.012).applyMatrix4(loM));
+const cf = scene.getObjectByName('ChargeFace'), yLieu = cf ? new T.Box3().setFromObject(cf) : null;
+for (let i = 0, N = 60, y0 = LO.Y_GANG[0], y1 = yLieu ? yLieu.max.y : 4.42; i <= N; i++) { const y = y0 + ((y1 - y0) * i) / N, r = LO.rAt(y) - 0.08; cat(`Moc_Cat_${i}_T`, -r, y); cat(`Moc_Cat_${i}_P`, r, y); }
+[['Moc_Muc_GangDay', LO.Y_GANG[0]], ['Moc_Muc_GangMat', LO.Y_GANG[1]], ['Moc_Muc_XiMat', LO.Y_XI[1]], ['Moc_Muc_MatGio', LO.Y_MAT_GIO], ['Moc_Muc_LieuDay', yLieu ? yLieu.min.y : 1.55], ['Moc_Muc_LieuDinh', yLieu ? yLieu.max.y : 4.42]].forEach(([n, y]) => cat(n, 0, y));
+[-1, 1].forEach((s) => cat(`Moc_Lua_${s < 0 ? 'T' : 'P'}`, s * 0.5, LO.Y_MAT_GIO));
+for (const n of ['CuaThaoCoDinh', 'LongMiengRot', 'MangRotGang']) { const o = scene.getObjectByName(n); if (o) moc('Moc_' + n, w(o)); else log('Thiếu ' + n); }
+scene.updateMatrixWorld(true);
+
+/* bỏ lưới không hiện ra trong 3D (chất liệu ẩn hoặc trong suốt hẳn): glTF không có cờ ẩn của chất liệu */
+const bo = []; scene.traverse((m) => { if (m.isMesh && (m.material?.visible === false || (m.material?.transparent && m.material.opacity === 0))) bo.push(m); });
+bo.forEach((m) => m.removeFromParent());
+log(`Món: ${Object.keys(mon).join(', ')} · bỏ ${bo.length} lưới ẩn`);
+
+const glb = await new GLTFExporter().parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize: 2048 });
+const r = await fetch('/__shot?name=canh_lo_cao_2d', { method: 'POST', body: glb });
+log(`GLB ${(glb.byteLength / 1e6).toFixed(2)} MB · gửi: ${r.status}`);
+window.__xuat = { mb: glb.byteLength / 1e6, status: r.status, bo: bo.length };
+</script>
+</body>
+</html>

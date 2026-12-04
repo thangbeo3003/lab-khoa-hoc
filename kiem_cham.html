@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm chạm 2D · CHEM12-38</title>
+<script src="./src/free/ds_font.js"></script>
+<style>
+  body { margin:0; padding:20px 16px 60px; background:#f7f7fb; color:#090a2b; font:14px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+  main { max-width:1200px; margin:0 auto; } h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:20px 0 4px; }
+  table { border-collapse:collapse; width:100%; background:#fff; font-size:13px; } th, td { text-align:left; vertical-align:top; padding:6px 10px; border-top:1px solid #e3e2ec; }
+  .ok { color:#14624f; font-weight:600; } .bad { color:#9a3412; font-weight:600; } td.n { font-family:"IBM Plex Mono", monospace; white-space:nowrap; } td.s { color:#666878; font-size:12px; max-width:520px; }
+  #buoc { font:13px "IBM Plex Mono", monospace; color:#666878; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kiểm chạm 2D: chạm từng món trên sân khấu như học sinh</h1>
+  <p>Địa chỉ: <code>kiem_cham.html?kho=1440x900,850x820</code>. Mở bài trong khung ẩn, chạm bằng sự kiện chuột thật lên canvas (đúng điểm giữa vùng chạm của món, đổi sang toạ độ màn hình), đọc lại lời báo, dữ liệu bàn và những gì sơ đồ vừa vẽ (<code>__kiemCanh2d</code>), so với kết quả đúng của <code>nung</code>. Ảnh từng bước gửi về <code>/__shot</code> (SSD compare_look). Kết quả máy đọc: <code>window.__kc</code>.</p>
+  <div id="buoc"></div><div id="out"></div>
+</main>
+<script type="module">
+import { moTrang, luuTienDo, traTienDo } from './src/kiem/tu_kiem.js';
+const q = new URLSearchParams(location.search), bai = q.get('bai') || 'CHEM12-38', chup = q.get('chup') !== 'khong';
+const kho = (q.get('kho') || '1440x900').split(',').map((s) => s.trim().split('x').map(Number));
+const out = document.getElementById('out'), buoc = document.getElementById('buoc');
+/* kết quả đúng (giao_an.js nung, xem DEFINE_SA_BAN mục CHEM12-38) */
+const DUNG = {
+  'Fe2O3|CO': { ran: true, day: 'gang lỏng (Fe)', khi: 'CO₂', mau: '#ff9a3c', xi: true },
+  'Fe2O3|H2': { ran: true, day: 'sắt (Fe)', khi: 'H₂O', mau: '#3b3c3f', xi: false },
+  'Fe2O3|none': { ran: false, day: 'không có kim loại · Fe₂O₃ còn nguyên', khi: 'không khí nóng', xi: false },
+  'CuO|CO': { ran: true, day: 'đồng lỏng (Cu)', khi: 'CO₂', mau: '#ff6a4a', xi: true },
+  'CaO|CO': { ran: false, day: 'không có kim loại · CaO vào xỉ', khi: 'CO (đi qua, không đổi)', xi: true },
+};
+const KQ = window.__kc = { xong: false, kho: {} };
+
+async function chay(w, h) {
+  const R = KQ.kho[`${w}x${h}`] = { dong: [], loi: [] };
+  const P = await moTrang(`./index.html?bai=${bai}&mode=2d`, w, h);
+  const dong = (ten, dat, ghi = '') => { R.dong.push({ ten, dat: !!dat, ghi }); buoc.textContent = `${w}×${h} · ${ten}`; };
+  if (!P.ready) { dong('mở trang', false, P.errs.join(' | ')); P.close(); return R; }
+  const { win, doc } = P, L = () => P.lab(), B = () => L().benches.locao, K = () => win.__kiemCanh2d;
+  await P.pump(60);
+  const cv = () => L().canvas;
+  const ve = () => K().ve() || {};
+  const toast = () => { const t = doc.querySelector('.lk-toast'); return t && !t.hidden ? t.innerText.replace(/\s+/g, ' ').trim() : ''; };
+  let nShot = 0;
+  async function anh(ten) { if (!chup) return; await P.pump(2); const b = await new Promise((r) => cv().toBlob(r, 'image/jpeg', 0.85)); await fetch(`/__shot?name=kc_1238_${w}_${String(++nShot).padStart(2, '0')}_${ten.toLowerCase()}`, { method: 'POST', body: b }); }
+  /* chạm thật: điểm giữa vùng chạm của món, theo điểm ảnh canvas → toạ độ màn hình của khung */
+  async function cham(id, cho = 45) {
+    const p = K().diem(id); if (!p) return 'không có vùng chạm ' + id;
+    const c = cv(), r = c.getBoundingClientRect();
+    const x = r.left + (p[0] * r.width) / c.width, y = r.top + (p[1] * r.height) / c.height;
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return `điểm chạm ${id} nằm ngoài canvas (${x | 0},${y | 0})`;
+    const tren = doc.elementFromPoint(x, y); if (tren !== c) return `điểm chạm ${id} bị che bởi ${tren ? tren.className || tren.tagName : 'không gì'}`;
+    c.dispatchEvent(new win.MouseEvent('click', { clientX: x, clientY: y, bubbles: true }));
+    await P.pump(cho); return null;
+  }
+  const sangPhan = async (pi, mi = 0) => { const pb = doc.querySelectorAll('.mx-part-btn')[pi]; pb && pb.click(); await P.pump(40); if (mi) { const sb = doc.querySelectorAll('.mx-part.is-on .mx-scene')[mi]; sb && sb.click(); await P.pump(40); } };
+  const nhan = () => (ve().chip || []).join(' · ');
+  /* mặt cắt mờ dần theo giờ thật của trang (info.t), không theo giờ mô phỏng: chờ thật tối đa 3 s */
+  async function choMo(dich) { for (let i = 0; i < 40 && Math.abs((ve().mo ?? -1) - dich) > 0.02; i++) { await new Promise((r) => setTimeout(r, 80)); await P.pump(2); } return ve().mo; }
+  async function chamDat(id, ten, kiem, cho) { const e = await cham(id, cho); const v = ve(), t = toast(); const ok = !e && kiem(v, t, B().data); dong(ten, ok, e || `báo: "${t.slice(0, 110)}" · nhãn: ${nhan().slice(0, 160)}`); return ok; }
+  async function moCat() { if (!B().data.cut) await chamDat('lo', 'chạm Lò cao → mở mặt cắt', (v, t, d) => d.cut && v.cut, 60); await choMo(1); }
+  async function datKhu(khu) { for (let i = 0; i < 3 && B().data.khu !== khu; i++) await cham(khu === 'H2' || (khu === 'none' && B().data.khu === 'H2') ? 'bonh2' : 'than', 20); }
+  /* một lượt: chạm lò gió nóng, soát lúc đang chạy (4 s) rồi lúc xong, so với DUNG */
+  async function luot(ma, ten) {
+    const D = DUNG[ma], [oxit, khu] = ma.split('|');
+    const e = await cham('gio', 120), v = ve();
+    dong(`${ten}: đang chạy`, !e && v.run && v.gio && v.lua && v.muiTen && (khu === 'H2') === !!v.h2 && (khu === 'CO') === !!v.than && v.oxit === oxit && v.khu === khu,
+      e || `chạy ${v.run} · gió ${v.gio} · lửa ${v.lua} · H₂ ${!!v.h2} · than ${!!v.than} · hạt O ${!!v.hatO} · p ${(+v.p).toFixed(2)}`);
+    const tChan = await cham('lo', 4); const tc = toast();
+    dong(`${ten}: chạm lò khi đang chạy bị chặn`, !tChan && /đang chạy|Đang phản ứng/.test(tc) && B().data.cut && B().data.live, `báo: "${tc}"`);
+    await anh(`${oxit}_${khu}_dang_chay`);
+    await P.idle(60); await P.pump(60);
+    const x = ve(), d = B().data.last || {}, nh = nhan();
+    const ok = d.ran === D.ran && d.day === D.day && d.khiDinh === D.khi && x.kq && x.kq.day === D.day && nh.includes('Đáy lò: ' + D.day) && nh.includes('Khí ra: ' + D.khi)
+      && (D.ran ? x.gang === D.mau : !x.gang) && !!x.xi === D.xi && !x.run;
+    dong(`${ten}: kết quả`, ok, `dữ liệu: ${d.day} · ${d.khiDinh} | vẽ: lớp kim loại ${x.gang || 'không'} · xỉ ${!!x.xi} · liệu ${x.lieu} | nhãn: ${nh} | báo: "${toast().slice(0, 120)}"`);
+    await anh(`${oxit}_${khu}_xong`);
+    return ok;
+  }
+  try {
+    /* Phần 1 Tiến hành, màn 1.0: Chất khử nào */
+    await sangPhan(1, 0);
+    dong('vào màn "Chất khử nào"', B().opts.step === 1 && !B().data.cut, `bước ${B().opts.step} · mặt cắt ${B().data.cut}`);
+    await anh('man1_dau');
+    await chamDat('gio', 'chạm lò gió nóng khi chưa mở mặt cắt → bị chặn', (v, t, d) => /Mở mặt cắt/.test(t) && !d.live && !v.run, 20);
+    await chamDat('quang', 'chạm bãi quặng ở màn chất khử (không cho nạp)', (v, t, d) => d.oxit === 'Fe2O3', 20);
+    await moCat(); dong('mặt cắt mở hẳn (mờ dần 1,2 s), thấy lớp liệu', ve().mo >= 0.98 && !!ve().lieu, `mo ${ve().mo} · liệu ${ve().lieu}`); await anh('man1_mo_cat');
+    await chamDat('lo', 'chạm Lò cao lần nữa → đóng mặt cắt', (v, t, d) => !d.cut, 60); await choMo(0); dong('mặt cắt đóng hẳn, không còn lớp liệu', ve().mo <= 0.02 && !ve().lieu, `mo ${ve().mo}`);
+    await moCat();
+    await datKhu('CO'); await luot('Fe2O3|CO', 'Lượt 1 than cốc (CO)');
+    await chamDat('bonh2', 'chạm bồn H₂ → mở van, khử bằng H₂', (v, t, d) => d.khu === 'H2' && /van mở/.test(B().shown?.bonh2 || ''), 20);
+    await luot('Fe2O3|H2', 'Lượt 2 H₂');
+    await chamDat('bonh2', 'chạm bồn H₂ lần nữa → đóng van, chỉ gió nóng', (v, t, d) => d.khu === 'none', 20);
+    await luot('Fe2O3|none', 'Lượt 3 chỉ gió nóng');
+    const nut1 = doc.querySelector('.mx-run-main'); dong('màn 1 đủ ba lượt', B().data.res.length >= 3, `bảng ${B().data.res.length} dòng · nút chính "${nut1 ? nut1.textContent.trim() : ''}"`);
+    await anh('man1_xong');
+    /* màn 1.1: Oxide nào */
+    await sangPhan(1, 1);
+    dong('vào màn "Oxide nào"', B().opts.step === 2, `bước ${B().opts.step} · khu ${B().data.khu} · oxit ${B().data.oxit} · mặt cắt ${B().data.cut}`);
+    await moCat(); await datKhu('CO');
+    await chamDat('quang', 'chạm bãi quặng sắt → nạp Fe₂O₃', (v, t, d) => d.oxit === 'Fe2O3', 20); await luot('Fe2O3|CO', 'Oxide Fe₂O₃');
+    await chamDat('cuo', 'chạm bãi CuO → nạp CuO', (v, t, d) => d.oxit === 'CuO', 20); await P.pump(10); dong('liệu đổi màu theo CuO', ve().oxit === 'CuO', `liệu ${ve().lieu}`); await luot('CuO|CO', 'Oxide CuO');
+    await chamDat('cao', 'chạm bãi CaO → nạp CaO', (v, t, d) => d.oxit === 'CaO', 20); await luot('CaO|CO', 'Oxide CaO');
+    /* học sinh làm sai: màn này giữ CO, nhưng lại mở van H₂ rồi chạy lò */
+    const nRes = B().data.res.length, bangTruoc = (doc.querySelector('.mx-tbl, .mx-bang, table') || {}).innerText || '';
+    await cham('bonh2', 20); const khuSai = B().data.khu, tSai = toast();
+    await cham('gio', 20); const tChay = toast(); await P.idle(60); await P.pump(30);
+    const bangSau = (doc.querySelector('.mx-tbl, .mx-bang, table') || {}).innerText || '';
+    dong('màn oxide: mở van H₂ (sai biến giữ nguyên) rồi chạy', true, `khu sau chạm ${khuSai} · báo khi chạm "${tSai.slice(0, 90)}" · báo khi chạy "${tChay.slice(0, 90)}" · báo xong "${toast().slice(0, 140)}" · dòng dữ liệu ${nRes}→${B().data.res.length} · bảng đổi ${bangTruoc !== bangSau}`);
+    await anh('man2_sai_H2');
+    await datKhu('CO'); dong('đưa lại CO bằng chạm bồn H₂ rồi than cốc', B().data.khu === 'CO', `khu ${B().data.khu}`);
+    await anh('man2_xong');
+    /* Vận dụng */
+    await sangPhan(3, 0);
+    dong('vào Vận dụng', B().opts.step === 3, `bước ${B().opts.step} · chạy ${B().data.chay} · mặt cắt ${B().data.cut}`);
+    await anh('vd_dau');
+    { const g = win.__kiemChuCanh['12-38 lò cao'], so = doc.querySelector('.mx-so'), gi = g.nhan.find((x) => /Lò gió/.test(x.s));
+      dong('Vận dụng: thẻ Lò gió nóng ở trên ba lò gió nóng, không có ô So các lượt', gi && gi.x > 640 && !ve().oSo, `thẻ ${gi && [gi.x, gi.y].map(Math.round)} · oSo ${JSON.stringify(ve().oSo)} · ô so hidden ${so && so.hidden} · biên ${g.bien.map(Math.round)} · R ${JSON.stringify(win.__kiemCanh2d.R && win.__kiemCanh2d.R())} · vật: ${g.vat.map((v) => v.ten + ':' + [v.x, v.y, v.w, v.h].map(Math.round)).join(' ')} · nhãn: ${g.nhan.map((x) => x.s.slice(0, 10) + '@' + [x.x, x.y].map(Math.round)).join(' ')}`); }
+    const coGang = !!K().diem('gang'); dong('chưa chạy: chưa có vùng chạm gang, xỉ', !coGang, coGang ? 'đã có vùng gang trước khi chạy' : '');
+    await chamDat('quang', 'chạm bãi quặng ở Vận dụng (không cho đổi liệu)', (v, t, d) => d.oxit === 'Fe2O3', 20);
+    const e = await cham('gio', 120); dong('Vận dụng: chạm lò gió nóng khi đóng mặt cắt → lò chạy', !e && ve().run, e || `chạy ${ve().run}`);
+    await P.pump(130); dong('Vận dụng: cuối lượt có dòng gang chảy từ cửa tháo vào toa', ve().run && ve().dongGang, `p ${(+ve().p).toFixed(2)} · dòng gang ${!!ve().dongGang}`); await anh('vd_dong_gang');
+    await P.idle(60); await P.pump(60);
+    dong('Vận dụng: lò chạy xong', B().data.chay > 0 && !ve().run, `chạy ${B().data.chay} · báo "${toast().slice(0, 100)}"`);
+    await moCat(); await P.pump(10);
+    const vx = ve(); dong('Vận dụng: mặt cắt có gang lỏng, xỉ, thẻ Lớp gang, Lớp xỉ, vùng chạm', vx.gang === '#ff9a3c' && vx.xi && !!K().diem('gang') && !!K().diem('xi') && /Lớp gang/.test(nhan()) && /Lớp xỉ/.test(nhan()), `gang ${vx.gang} · xỉ ${!!vx.xi} · nhãn: ${nhan()}`);
+    await anh('vd_mo_cat');
+    await chamDat('xi', 'chạm lớp xỉ', (v, t, d) => d.chon === 'xi' && /lớp xỉ/.test(t), 20);
+    await chamDat('gang', 'chạm lớp gang', (v, t, d) => d.chon === 'gang' && /gang lỏng nặng hơn/.test(t), 20);
+    await anh('vd_chon_gang');
+    await chamDat('lo', 'Vận dụng: đóng mặt cắt', (v, t, d) => !d.cut, 60); await choMo(0);
+    dong('đóng mặt cắt: hết vùng chạm gang, xỉ', !K().diem('gang') && !K().diem('xi'), '');
+    await anh('vd_dong');
+  } catch (err) { dong('LỖI BỘ KIỂM', false, String(err && err.stack || err).slice(0, 300)); }
+  R.loi = P.errs.slice(); R.chu = win.__kiemChu ? win.__kiemChu() : null; R.khung = win.__kiemKhung ? win.__kiemKhung() : null;
+  P.close(); return R;
+}
+
+const bak = luuTienDo(); traTienDo({});
+try { for (const [w, h] of kho) { traTienDo({}); await chay(w, h); } } finally { traTienDo(bak); }
+for (const [k, R] of Object.entries(KQ.kho)) {
+  const dat = R.dong.filter((d) => d.dat).length;
+  out.insertAdjacentHTML('beforeend', `<h2>${k}: ${dat}/${R.dong.length} đạt · lỗi trang ${R.loi.length}</h2><table><tr><th>Việc</th><th>Kết quả</th><th>Ghi</th></tr>${R.dong.map((d) => `<tr><td>${d.ten}</td><td class="${d.dat ? 'ok' : 'bad'}">${d.dat ? 'Đạt' : 'Cần sửa'}</td><td class="s">${d.ghi.replace(/</g, '&lt;')}</td></tr>`).join('')}</table>${R.loi.length ? `<p class="bad">${R.loi.join('<br>')}</p>` : ''}`);
+}
+KQ.xong = true; buoc.textContent = 'Xong';
+</script>
+</body>
+</html>
