@@ -15,6 +15,48 @@ const css = (n) => (typeof n === 'string' ? n : '#' + n.toString(16).padStart(6,
 const FONT = (document.documentElement.dataset.font === 'plex' ? '"IBM Plex Sans", ' : '') + '-apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const META = await (await fetch('./assets/flat/meta.json?' + Date.now())).json();
 const IM = {}; await Promise.all(Object.keys(META).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat/' + META[k].file; })));
+// PHONG CÁCH MỚI (làm thử 04/12, DEFINE_PHONG_CACH_BAN.md; chỉ khi URL có ?phong-cach=moi): ảnh nào có bản minh hoạ trong assets/flat_moi/meta.json thì thay ảnh kho;
+// mọi ảnh đồ vật có VIỀN TỐI ~1,8 px quanh hình bóng (vẽ một vành sau ảnh, kính lẫn khối đặc), như 3D có viền.
+export const PHONG_MOI_2D = new URLSearchParams(location.search).get('phong-cach') === 'moi';
+export const NEN_THAM_2D = PHONG_MOI_2D && new URLSearchParams(location.search).get('nen') === 'tham';
+export const NEN_GIAY_2D = PHONG_MOI_2D && new URLSearchParams(location.search).get('nen') === 'giay'; /* mặc định (chủ 04/12 gửi lại mockup B "đéo thể chuẩn ntn đc à"): tấm bàn xám dày trên giấy; &nen=giay: đồ trên giấy như #plant */ /* chuẩn #plant: đồ trên giấy; &nen=tham: phương án phụ thảm xanh */
+// HÌNH CHUẨN B = PHƯƠNG ÁN ĐỒ VẬT THẬT (04/12, chủ chọn "Chọn B đồ thật"; chủ: "có option kiểu vẫn logic đồ vật thật- nhưng đưa vào bối cảnh với background màu sắc phù hợp nữa"): ?phong-cach=thuc
+// giữ ảnh chụp kho cũ, chỉ thay kệ bằng kệ gỗ ảnh thật LAB-018 (assets/flat_thuc), nền tường màu + dải gạch men + mặt bàn đá xám xanh (labset2d drawBenchLop).
+export const PHONG_THUC_2D = ((pc) => pc === 'thuc' || pc == null)(new URLSearchParams(location.search).get('phong-cach')); /* hình chuẩn B là MẶC ĐỊNH (chủ 04/12 "Chọn B đồ thật"); &phong-cach=cu xem hình cũ. Nền màu chỉ vẽ ở bàn theo lớp (drawBenchLop) */
+if (PHONG_THUC_2D) {
+  const TH = await fetch('./assets/flat_thuc/meta.json?' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  await Promise.all(Object.keys(TH).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { META[k] = TH[k]; IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat_thuc/' + TH[k].file + '?v=' + encodeURIComponent(TH[k].src || ''); })));
+}
+if (PHONG_MOI_2D) {
+  const MOI = await fetch('./assets/flat_moi/meta.json?' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  await Promise.all(Object.keys(MOI).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { META[k] = MOI[k]; IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat_moi/' + MOI[k].file + '?v=' + encodeURIComponent(MOI[k].src || ''); }))); /* ?v: ảnh cùng tên đổi đợt (LAB-021 → LAB-022) không bị bộ nhớ đệm giữ */
+}
+const VIEN_MAU = '#2a2e35', SIL = {}, VANH = new Map();
+function silOf(k) { /* hình bóng ảnh: ảnh kính nền xám 128 thì loang từ mép ảnh qua vùng gần 128 = bên ngoài; ảnh trong suốt thì theo alpha */
+  if (k in SIL) return SIL[k];
+  const im = IM[k], w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h), p = d.data, n = w * h;
+  const xam = p[3] === 255 && Math.abs(p[0] - 128) < 6 && Math.abs(p[1] - 128) < 6 && Math.abs(p[2] - 128) < 6, ngoai = new Uint8Array(n);
+  if (xam) {
+    const gan = (i) => Math.abs(p[i * 4] - 128) < 9 && Math.abs(p[i * 4 + 1] - 128) < 9 && Math.abs(p[i * 4 + 2] - 128) < 9, st = [];
+    for (let i = 0; i < w; i++) { st.push(i, (h - 1) * w + i); } for (let j = 0; j < h; j++) { st.push(j * w, j * w + w - 1); }
+    while (st.length) { const i = st.pop(); if (ngoai[i] || !gan(i)) continue; ngoai[i] = 1; const cx = i % w; if (cx > 0) st.push(i - 1); if (cx < w - 1) st.push(i + 1); if (i >= w) st.push(i - w); if (i < n - w) st.push(i + w); }
+  } else for (let i = 0; i < n; i++) ngoai[i] = p[i * 4 + 3] < 40 ? 1 : 0;
+  for (let i = 0; i < n; i++) { p[i * 4] = 42; p[i * 4 + 1] = 46; p[i * 4 + 2] = 53; p[i * 4 + 3] = ngoai[i] ? 0 : 255; }
+  x.putImageData(d, 0, 0); return (SIL[k] = cv);
+}
+function vanhOf(k, r) { /* vành = hình bóng nở r điểm ảnh, khoét phần hình bóng */
+  const key = k + '|' + r; let v = VANH.get(key); if (v) return v; if (VANH.size > 300) VANH.clear();
+  const sil = silOf(k), w = sil.width, h = sil.height; v = document.createElement('canvas'); v.width = w + 2 * r; v.height = h + 2 * r; const x = v.getContext('2d');
+  for (let a = 0; a < 16; a++) x.drawImage(sil, r + Math.round(Math.cos(a * Math.PI / 8) * r), r + Math.round(Math.sin(a * Math.PI / 8) * r));
+  x.globalCompositeOperation = 'destination-out'; x.drawImage(sil, r, r); VANH.set(key, v); return v;
+}
+export function veVien(c, k, s, rPx = 1.8) { /* vẽ vành tối sau ảnh k ở tỉ lệ s; rPx = độ dày theo điểm ảnh CSS */
+  if (!PHONG_MOI_2D || !IM[k] || !META[k] || /^LAB-02\d/.test(META[k].src || '')) return; /* ảnh minh hoạ LAB-021, LAB-022 đã có viền vẽ sẵn */
+  const T = c.getTransform(), dp = c.canvas.width / (c.canvas.clientWidth || c.canvas.width), sc = Math.hypot(T.a, T.b) * s; if (!(sc > 0)) return;
+  const m = META[k], q = IM[k].naturalWidth / m.w, r = Math.max(1, Math.round((rPx * dp * q) / sc)), v = vanhOf(k, r);
+  c.save(); c.globalCompositeOperation = 'source-over'; c.drawImage(v, (-m.cx - r / q) * s, (-m.bottom - r / q) * s, (m.w + 2 * r / q) * s, (m.h + 2 * r / q) * s); c.restore();
+}
 
 // Nền hai lớp: lớp tường là ảnh (đã cắt tới mép bàn), mặt bàn vẽ bằng mã một màu.
 // NỀN CHÍNH của trang theo design system = 'sang' (chủ chốt 19/11: "A, tường sáng"), ảnh đã nâng gấp đôi độ phân giải. Đổi thử bằng ?bg=...; ?bg=cu là ảnh nền một lớp cũ. Trang cũ (không có data-ui="ds") vẫn dùng nền cũ.
@@ -547,6 +589,7 @@ export { META as FLAT_META, IM as FLAT_IMG, rgba as flatRgba, FONT as FLAT_FONT 
 export const isGlassImg = (k) => !!IM[k] && !!META[k] && META[k].file.endsWith('.webp') && !('left' in META[k]) && !['dish', 'stand', 'clamp', 'ring', 'tripod', 'holder', 'washbottle', 'rack'].includes(k);
 export function drawFlatImg(c, k, s, { alpha = 1, sx = 0, sw = null, flip = false } = {}) {
   const m = META[k], im = IM[k]; if (!m || !im) return false; const w = sw ?? m.w - sx;
+  if (PHONG_MOI_2D && sx === 0 && sw == null && alpha > 0.5) { c.save(); if (flip) c.scale(-1, 1); veVien(c, k, s); c.restore(); }
   c.save(); c.globalAlpha *= alpha; if (isGlassImg(k)) c.globalCompositeOperation = 'hard-light'; if (flip) c.scale(-1, 1);
   c.drawImage(im, sx, 0, w, m.h, (sx - m.cx) * s, -m.bottom * s, w * s, m.h * s); c.restore(); return true;
 }

@@ -13,6 +13,7 @@
 //   B.gas(id, mL)             đặt lượng khí trong bộ thu khí id (xi-lanh đo khí)
 //   B.vessel[id].tint(màu, k, { opacity, rough })  màu dung dịch: k = 0 nước trong, k = 1 đúng màu. opacity, rough là gợi ý riêng của 3D (độ đục, độ nhám), bộ máy 2D được bỏ qua
 //   B.vessel[id].solid(k)     phần chất rắn còn lại trong bình, k từ 0 tới 1 (gần 0 thì ẩn hẳn)
+//   B.vessel[id].coat(k, màu) lớp kim loại bám lên mẩu rắn trong bình (Cu đỏ phủ đinh Fe), k từ 0 (màu gốc) tới 1 (05/12, E15)
 //   B.vessel[id].bubbles = k  độ sủi bọt, k từ 0 tới 1
 //   B.vessel[id].look(hex, opacity)  đặt thẳng màu dung dịch theo mã màu chuỗi (ví dụ kết quả look(t).hex của kho hoá học free/tubechem.js)
 //   B.switch(id, bật)         bật/tắt một món có công tắc: quạt tủ hút (hood), khoá phễu nhỏ giọt (dropfunnel)
@@ -51,6 +52,8 @@
 //     thể tích; cốc thải giữ qua các lần làm lại, sức chứa rinse.wasteMl mặc định 50 mL) → ra vòi, nước máy chảy, hứng rồi đổ đi 2 lần → tráng nước cất bằng bình tia → về giá.
 //   bàn khai closeup: true = CẬN CẢNH (H1, H2): lúc ống hút đang làm việc hoặc lúc làm lại, khung tự phóng tới cụm món đang dùng (lọ, ống, đỉnh ống hút; hoặc ống, cốc thải,
 //     vòi, bình tia), xong (và hết lần chạy ngắn sau đó) thì lùi về khung chuẩn. Người dùng tự xoay hoặc phóng thì thôi. Chỉ màn từ 900 px (màn hẹp chưa có, xem H8).
+//   E21–E23 (05/12, đợt 04): ống 'tube' khai opts.kin: true = ống hàn kín chứa khí: đầu vòm kín, vessel.gas(hex, k, { opacity }) cho khí đầy lòng ống (không dùng mL/tint), Làm lại không đổ, không rửa ống kín;
+//     cốc 'beaker' khai opts.da: true hoặc hàm (B) → true/false = có đá nổi ở mặt nước (theo opts.fill); việc 'drip' khai ml là hàm (B) → số mL tính theo bàn lúc làm.
 //   món 'rack' và 'sink' khai opts.photo: true = giá gỗ và chậu có vòi theo ảnh assets/flat (H7, cùng bộ đồ với 2D). Món 'beaker' khai opts.h (cỡ cốc), opts.fill (mực ban đầu).
 import * as THREE from 'three';
 import { createStage } from './stage.js';
@@ -65,9 +68,10 @@ import { Bubbles } from './fx.js';
 // lớp → z (sau ở mép sau, trước ở mép trước), tầng → y (chai trên kệ đứng ở mặt kệ); kệ hoá chất là khối thật (ke_hoa_chat.js); góc nhìn mặc định nâng 22–28°;
 // mặt bàn rộng, sâu theo bộ dụng cụ; mọi khối đặc dựng bằng mã đổi sang vai của vatLieu() (doiChatLieu). Chip: chỉ món dùng ở bước, chai trên kệ một chip mỗi nhóm.
 // Bàn không khai lop: như cũ.
-import { coLop, xepLop, monDung, coDinh } from './bo_cuc_ban.js';
+import { coLop, xepLop, monDung, coDinh, PHONG_THUC } from './bo_cuc_ban.js';
 import { vatLieu, doiChatLieu } from './chat_lieu.js';
 import { makeKeHoaChat, KE3 } from './ke_hoa_chat.js';
+import { PHONG_MOI, NEN_THAM, NEN_GIAY, PM, apPhongCach, toBanDao, sanGiay, anhSang, hungBong } from './phong_cach_moi.js'; /* làm thử 04/12, chỉ chạy với ?phong-cach=moi */
 const Z_LOP = { sau: -2.0, giua: 0.1, truoc: 1.75 }; // đơn vị bàn: tâm mỗi lớp theo chiều sâu (bàn sâu 6, mép trước ở z = 3)
 /* đồ đo khai trạm (lớp trước, tram là tên trạm hoặc mảng trạm, trừ cụm rửa) đứng sát mép trước lớp giữa, không ở giữa lớp trước: nhìn chếch 25° thì lớp trước tụt xuống màn,
    đồng hồ cách bình nó đo quá 1,5 bề rộng bình (B3, bàn 2 ở 3D: 30 px > 28,5). 03/12, LOGIC_FINAL_BAN_THI_NGHIEM mục 4 */
@@ -102,6 +106,22 @@ function makeClamp({ y = 2.55 } = {}) {
   g.add(put(makePost({ h: y + 0.45 }), 0.22, 0, -1.0), wrap, put(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.12), solidMat(PAL.metalDark, 0.55)), 0.1, y, -1.0));
   return g;
 }
+/* Cốc thuỷ tinh khối thật (makeBeaker) có cùng lệnh với cốc ảnh (makeBeakerPhoto) để làm CỐC THẢI của chuỗi rửa T8: top, setLevel(k phần chiều cao), setColor(màu) */
+function makeBeakerKhoi({ h = 0.85, fill = 0 } = {}) {
+  const max = 250, b = makeBeaker({ r: h * 0.36, h, max }), U = b.userData;
+  U.top = h; U.setLevel = (k) => U.setVolume(Math.max(0, ((k * h - 0.035) / (0.76 * h)) * max)); U.setColor = (c) => { U.liquid.material.color.set(c); };
+  if (fill) U.setLevel(fill);
+  return b;
+}
+/* Kẹp gắp (panh) thép (03/12, LUAT_THAO_TAC T5: hạt, dây, thanh lấy bằng kẹp; cùng dáng ảnh tongs của 2D): hai càng mảnh, ĐẦU GẮP ở gốc toạ độ của món.
+   Nghỉ thì nằm ngang trên mặt bàn (càng chĩa sang trái); setUp(true) dựng thẳng, đầu gắp chúc xuống để gắp và thả. */
+function makeTongs({ L = 1.4 } = {}) {
+  const g = new THREE.Group(), body = new THREE.Group(), m = solidMat(0xb9c0c8, 0.32, { metalness: 0.75 });
+  [-1, 1].forEach((s) => { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.045, L, 0.03), m); arm.position.set(s * 0.03, L / 2, 0); arm.rotation.z = -s * 0.025; arm.castShadow = true; body.add(arm); });
+  const setUp = (on) => { body.rotation.z = on ? 0 : Math.PI / 2; body.position.set(on ? 0 : L / 2, on ? 0 : 0.03, 0); g.userData.up = !!on; };
+  g.add(body); g.userData = { L, setUp, up: false }; setUp(false);
+  return g;
+}
 // Mặt kính đồng hồ có sẵn chất rắn: form = 'vien' | 'vun' (đá vôi) hoặc chem = mã chất trong kho (ví dụ 'Mg'), n = số mẩu.
 function makeDish({ form = null, chem = null, n = 1, makeSample = makeSolid } = {}) {
   const d = makeWatchGlass(), U = d.userData;
@@ -125,6 +145,7 @@ export const CABINET = {
   dropper: { make: (o) => (o.pip ? makeDropPip(o) : makeDropperBottle(o)), r: 0.42, top: 1.05 }, // opts.pip: lọ có ống hút rút ra được (luật thao tác T1, T2); opts.clear: lọ thuỷ tinh trong
   dish: { make: (o) => makeDish(o), r: 0.55, top: 0.26 },
   spatula: { make: () => makeSpatula(), r: 0.42, top: 0.2 },
+  tongs: { make: (o) => makeTongs(o), r: 0.42, top: 0.25 }, // kẹp gắp: việc 'drop' khai tool = id kẹp thì gắp từng mẩu (T5)
   lamp: { make: () => makeAlcoholLamp(), r: 0.5, top: 1.3 },
   hotplate: { make: () => { const p = makeHotplate(); p.scale.setScalar(0.7); return p; }, r: 0.95, top: 0.5 },
   timer: { make: () => makeTimer(), r: 0.5, top: 0.58 },
@@ -145,7 +166,7 @@ export const CABINET = {
   sideflask: { make: (o) => makeSideFlask(o), r: 0.5, top: 1.5, tick: true }, // bình cầu có nhánh (chạm được: nối ống)
   dropfunnel: { make: (o) => makeDropFunnel(o), r: 0.36, top: 1.4, tick: true }, // phễu nhỏ giọt: chạm để mở/khoá
   gaswash: { make: (o) => makeGasWash(o), r: 0.42, top: 1.2, tick: true }, // bình rửa khí (chạm được: nối ống)
-  beaker: { make: (o) => makeBeakerPhoto(o), r: 0.5, top: 0.95, tick: true }, // cốc
+  beaker: { make: (o) => (o.khoi ? makeBeakerKhoi(o) : makeBeakerPhoto(o)), r: 0.5, top: 0.95, tick: true }, // cốc. opts.khoi (03/12, bàn theo lớp: khối thật, không tấm ảnh): cốc thuỷ tinh dựng bằng mã, cùng lệnh setLevel/setColor của cốc thải
   gasmeter: { make: (o) => makeGasMeter(o), top: 1.8 }, // đồng hồ khí độc trong phòng
   redoxtv: { make: (o) => makeRedoxTV(o), tick: true, top: 3.6 }, // tivi chiếu một cặp chất gặp nhau
   shelf: { make: (o) => makeShelf(o), top: 0.3 }, // kệ xếp hạng 3 ô (sáng lime khi xếp đúng: B.switch)
@@ -186,6 +207,7 @@ export function createLab(host, decl) {
   // mode3d.room = { photo: thư mục ảnh bốn bức tường } thì phòng dùng ảnh phòng lab thật (như bản 1); không khai thì phòng trơn.
   const ROOM = M3.room || {}, room = makeRoom({ kind: 'plain', wall: WALL, photo: ROOM.photo || null, hd: !stage.mobile });
   scene.add(room);
+  if (PHONG_MOI) { room.visible = false; const yG = NEN_GIAY ? -0.004 : -0.32; scene.add(sanGiay(yG - 0.002), hungBong(yG)); anhSang(scene); } /* giấy ngay dưới đồ (chuẩn #plant) hoặc dưới tấm thảm (&nen=tham) */ /* phong cách mới: không phòng, sàn giấy kem có lưới */
   // Tường ảnh hơi tối lại khi áp sát một bàn, để dụng cụ thuỷ tinh nổi lên trên nền nhiều chi tiết
   const wallMats = []; if (ROOM.photo) room.traverse((o) => { if (o.material && o.material.isMeshBasicMaterial && o.material.map) wallMats.push(o.material); });
   let wallK = 1;
@@ -199,33 +221,71 @@ export function createLab(host, decl) {
   // ---------- Món chứa phản ứng (bình, ống nghiệm) ----------
   function makeVessel(item) {
     const o = item.obj, U = o.userData, flask = item.kind === 'flask', liquid = U.liquid;
-    if (!flask) U.setLevel(U.fullLevel ?? 0.62);
+    const kin = !flask && !!(item.spec.opts || {}).kin; /* E21 (05/12, đề 11-01): ống hàn kín chứa khí: lòng ống đầy khí tới sát đầu, đầu ống vòm thuỷ tinh kín */
+    if (!flask) U.setLevel(kin ? U.h - 0.03 : U.fullLevel ?? 0.62);
     const level = U.level, H = flask ? U.H : U.h, R = flask ? U.RN : U.r;
     liquid.material.transparent = true; liquid.renderOrder = 3;
     const solids = new THREE.Group(); solids.position.y = flask ? 0.055 : 0.12; o.add(solids);
     const pptM = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.82, R * 0.6, flask ? 0.08 : 0.16, 20), solidMat(0x2f2a33, 0.9)); pptM.geometry.translate(0, (flask ? 0.08 : 0.16) / 2, 0); pptM.position.y = flask ? 0.05 : 0.07; pptM.visible = false; pptM.renderOrder = 4; o.add(pptM);
     const powder = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.035, 24), solidMat(0x1c1c1e, 1)); powder.position.y = 0.065; powder.visible = false; o.add(powder);
+    /* 05/12 (LF 5.23): lớp trên của ống HAI LỚP (chỉ ống nghiệm), trụ chất lỏng riêng nối tiếp lớp dưới; baseC giữ màu lớp dưới do tint/look đặt */
+    /* review 05/12: lớp trên vẽ SAU lớp dưới (renderOrder 3.5), dựng theo lòng ống (đáy tròn tâm y = R, bán kính trong R − 0,012) nên không nhô khỏi thành ống khi ít chất lỏng */
+    const rIn = (y) => { const rr = R - 0.012, d = R - y; return d > 0 ? Math.sqrt(Math.max(0, rr * rr - d * d)) : rr; };
+    const topM = flask ? null : new THREE.Mesh(new THREE.BufferGeometry(), liquidMat(PAL.water, 0.5)); if (topM) { topM.visible = false; topM.renderOrder = 3.5; o.add(topM); }
+    let topY = [-1, -1]; const topGeo = (y0, y1) => { if (Math.abs(y0 - topY[0]) < 1e-4 && Math.abs(y1 - topY[1]) < 1e-4) return; topY = [y0, y1]; const p = [new THREE.Vector2(0, y0)]; for (let i = 0; i <= 10; i++) { const y = y0 + ((y1 - y0) * i) / 10; p.push(new THREE.Vector2(Math.max(0.002, rIn(y)), y)); } p.push(new THREE.Vector2(0, y1)); topM.geometry.dispose(); topM.geometry = new THREE.LatheGeometry(p, 24); };
+    /* vạch ranh giới hai lớp: VÒNG mảnh sát thành ống như đường kẻ 2D (đĩa đặc sẽ che màu lớp trên) */
+    const edgeM = topM ? new THREE.Mesh(new THREE.TorusGeometry(R - 0.014, 0.0035, 6, 32), liquidMat(PAL.water, 0.7)) : null; if (edgeM) { edgeM.geometry.rotateX(Math.PI / 2); edgeM.visible = false; edgeM.renderOrder = 4; o.add(edgeM); }
+    /* giọt nhũ tương lúc lắc (LF 5.23b, như 2D): 14 hạt hai màu, hiện theo mixK */
+    const drops = topM ? new THREE.Group() : null, dropG = new THREE.SphereGeometry(0.011, 8, 6), dropT = liquidMat(PAL.water, 0), dropB = liquidMat(PAL.water, 0);
+    if (drops) { for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(dropG, i % 2 ? dropT : dropB); m.userData.f = [((i * 0.6180339) % 1), ((i * 0.7548776) % 1) * Math.PI * 2, 0.35 + 0.55 * ((i * 0.5698403) % 1)]; drops.add(m); } drops.visible = false; drops.renderOrder = 5; o.add(drops); }
+    const baseC = new THREE.Color(PAL.water), topC = new THREE.Color(PAL.water), mixC = new THREE.Color(), DUST0 = flask ? 1 : Math.min(1, (R - 0.015) / 0.24);
     const n = flask ? 54 : 24, bub = new Bubbles(stage.mobile ? Math.round(n * 0.6) : n, flask ? { y0: 0.08, y1: level - 0.01, radius: U.rAt } : { y0: 0.12, y1: level - 0.01, radius: () => R * 0.75 }, { size: flask ? 0.03 : 0.016 });
     bub.mesh.renderOrder = 5; bub.mesh.material.opacity = 0.95; o.add(bub.mesh);
+    if (kin) { const gM = new THREE.MeshPhysicalMaterial({ color: 0xd3e3e8, transparent: true, opacity: 0.35, roughness: 0.05, transmission: 0.6, thickness: 0.01, depthWrite: false }), cap = new THREE.Mesh(new THREE.SphereGeometry(R + 0.006, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), gM), nib = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), gM); cap.scale.y = 0.9; cap.position.y = H - 0.025; nib.position.y = H - 0.025 + (R + 0.006) * 0.9 + 0.01; cap.renderOrder = nib.renderOrder = 6; o.add(cap, nib); } /* E21: vòm thuỷ tinh kín + núm hàn trên miệng ống */
     const v = {
       item, o, liquid, solids, powder, H, R, level, fill: 0, bubbles: 0,
+      topK: 0, topA: 0.5, mixK: 0, baseR: 0.05,
       setFill(k) {
         v.fill = k; liquid.visible = k > 0.01;
-        if (U.fillToHeight) U.fillToHeight(level * k);
-        else liquid.scale.y = Math.max(k, 0.01);
+        const kb = v.topK > 0 ? k * (1 - v.topK) : k; /* có lớp trên: lớp dưới chỉ tới ranh giới */
+        if (U.fillToHeight) U.fillToHeight(level * kb);
+        else liquid.scale.y = Math.max(kb, 0.01);
+        if (topM) { topM.visible = v.topK > 0 && k > 0.01; if (topM.visible) topGeo(level * kb, level * k); edgeM.position.y = level * kb; edgeM.scale.set(Math.max(0.05, rIn(level * kb)) / (R - 0.012), 1, Math.max(0.05, rIn(level * kb)) / (R - 0.012)); edgeM.visible = topM.visible && v.mixK < 0.95; }
       },
+      /* tô lại hai lớp theo mix: 0 tách rõ, 1 trộn đục (cả hai về màu trộn theo tỉ lệ thể tích, đục hơn) */
+      paint() {
+        if (!topM || !v.topK) { if (drops) drops.visible = false; return; }
+        mixC.copy(baseC).lerp(topC, v.topK); const m = liquid.material, t = topM.material; m.color.copy(baseC).lerp(mixC, v.mixK); t.color.copy(topC).lerp(mixC, v.mixK); t.opacity = Math.min(0.92, v.topA + 0.12 * v.mixK); m.roughness = t.roughness = v.baseR + (0.4 - v.baseR) * v.mixK; edgeM.material.color.copy(baseC).multiplyScalar(0.72); edgeM.material.opacity = 0.7 * (1 - v.mixK); edgeM.visible = topM.visible && v.mixK < 0.95;
+        drops.visible = topM.visible && v.mixK > 0.04; if (!drops.visible) return;
+        dropT.color.copy(topC); dropB.color.copy(baseC).multiplyScalar(0.85); dropT.opacity = dropB.opacity = 0.9 * Math.min(1, v.mixK * 1.5);
+        const yT = level * v.fill, y0 = Math.min(yT * 0.5, R * 0.6); drops.children.forEach((d) => { const [fy, a, fr] = d.userData.f, y = y0 + (yT - y0 - 0.012) * fy, r = rIn(y) * fr * 0.8; d.position.set(Math.cos(a) * r, y, Math.sin(a) * r); d.scale.setScalar(0.6 + 0.4 * v.mixK); });
+      },
+      layer(k, hex, opacity = 0.5) {
+        if (!topM) { console.error('layer(): bình cầu chưa có hai lớp ở 3D (LF 5.23); chỉ dùng cho ống nghiệm'); return; }
+        v.topK = k > 0.001 ? Math.min(0.95, k) : 0; topC.set(hex ?? PAL.water); v.topA = Math.max(0.2, Math.min(0.92, opacity));
+        if (!v.topK && v.mixK) { v.mixK = 0; liquid.material.color.copy(baseC); liquid.material.roughness = v.baseR; } /* bỏ lớp lúc đang trộn: lớp dưới về đúng màu, độ nhám gốc */
+        v.setFill(v.fill); v.paint();
+      },
+      mix(k) { v.mixK = Math.max(0, Math.min(1, k || 0)); v.paint(); },
+      dust(k, hex) { powder.visible = k > 0.01; const q = DUST0 * Math.max(0.35, Math.sqrt(Math.max(0, k))); powder.scale.set(q, 1, q); if (hex != null) powder.material.color.set(hex); }, /* bột dưới đáy theo màu chất (05/12), vừa lòng ống */
       mL(x) { v.setFill(x / (item.K.ml || 15)); }, // đặt mực theo thể tích thật (mL): không phóng to thể tích (luật hiển thị H2)
       mouth: () => V3(o.position.x, o.position.y + H, o.position.z),
       surfaceY: () => o.position.y + level * Math.max(v.fill, 0.06),
       // k: 0 = nước trong, 1 = đúng màu color. opacity, rough: độ đục và độ nhám ở k = 1 (gợi ý riêng của 3D)
-      tint(color, k, { opacity = 0.5, rough = 0.05 } = {}) { const m = liquid.material; m.color.copy(WATER).lerp(TMP.set(color), k); m.opacity = THREE.MathUtils.lerp(U.clearOpacity ?? 0.5, opacity, k); m.roughness = 0.05 + (rough - 0.05) * k; m.envMapIntensity = rough > 0.4 ? 1.2 - k : 1.2; },
+      tint(color, k, { opacity = 0.5, rough = 0.05 } = {}) { const m = liquid.material; m.color.copy(WATER).lerp(TMP.set(color), k); m.opacity = THREE.MathUtils.lerp(U.clearOpacity ?? 0.5, opacity, k); m.roughness = 0.05 + (rough - 0.05) * k; m.envMapIntensity = rough > 0.4 ? 1.2 - k : 1.2; baseC.copy(m.color); v.baseR = m.roughness; v.paint(); },
       // Phần chất rắn còn lại trong bình (k từ 0 tới 1): mẩu rắn nhỏ dần theo căn bậc ba của lượng còn lại, gần hết thì ẩn hẳn
       solid(k) { solids.visible = k > 0.004; solids.scale.setScalar(Math.max(0.08, Math.cbrt(Math.max(k, 0)))); },
-      look(hex, opacity = 0.5) { const m = liquid.material; m.color.set(hex); m.opacity = Math.max(0.35, Math.min(0.92, opacity)); m.roughness = 0.05; m.envMapIntensity = 1.2; }, // màu theo kho hoá học (mã màu chuỗi)
+      /* 05/12 (E15, đợt 03 CHEM10-17, CHEM12-35): lớp kim loại bám lên mẩu rắn trong ống (Cu đỏ phủ đinh Fe, Ag phủ dây Cu), k từ 0 (màu gốc) tới 1 (đúng màu lớp bám).
+         Vật liệu kim loại dùng chung giữa các mẩu: lần đầu phủ thì nhân bản vật liệu của từng mẩu, giữ màu gốc để Làm lại về đúng */
+      coat(k, hex) { v.coatK = Math.max(0, Math.min(1, k || 0)); if (hex != null) v.coatC = new THREE.Color(hex); solids.traverse((m) => { if (!m.isMesh || !m.material || !m.material.color) return; if (!m.userData.coat0) { m.material = m.material.clone(); m.userData.coat0 = { c: m.material.color.clone(), r: m.material.roughness, me: m.material.metalness }; } const o = m.userData.coat0; m.material.color.copy(o.c); if (v.coatC) m.material.color.lerp(v.coatC, v.coatK); if (o.r != null) m.material.roughness = o.r + (0.55 - o.r) * v.coatK; if (o.me != null) m.material.metalness = o.me + (0.6 - o.me) * v.coatK; }); },
+      gas(hex, k = 1, { opacity } = {}) { const m = liquid.material; v.setFill(1); m.color.set(hex); m.opacity = opacity != null ? Math.max(0.04, Math.min(0.92, opacity)) : 0.06 + 0.6 * Math.max(0, Math.min(1, k)); m.roughness = 0.4; m.envMapIntensity = 0.3; baseC.copy(m.color); }, /* E21: khí trong ống kín (opts.kin), như gas() của 2D */
+      look(hex, opacity = 0.5) { const m = liquid.material; m.color.set(hex); m.opacity = Math.max(0.35, Math.min(0.92, opacity)); m.roughness = 0.05; m.envMapIntensity = 1.2; baseC.copy(m.color); v.baseR = 0.05; v.paint(); }, // màu theo kho hoá học (mã màu chuỗi)
       ppt(k, hex) { pptM.visible = k > 0.01; pptM.scale.y = Math.max(0.05, Math.min(1, k)); if (hex) pptM.material.color.set(hex); }, // lớp kết tủa dưới đáy
-      clear() { v.tint(0xffffff, 0); solids.clear(); solids.scale.setScalar(1); solids.visible = true; powder.visible = false; v.bubbles = 0; v.ppt(0); },
+      clear() { if (v.coatK) v.coat(0); v.topK = 0; v.mixK = 0; if (topM) { topM.visible = false; edgeM.visible = false; drops.visible = false; } v.tint(0xffffff, 0); solids.clear(); solids.scale.setScalar(1); solids.visible = true; powder.visible = false; powder.scale.set(1, 1, 1); powder.material.color.set(0x1c1c1e); v.bubbles = 0; v.ppt(0); },
     };
-    updaters.push((dt) => bub.update(dt, v.fill > 0.5 ? v.bubbles : 0));
+    /* 05/12 (E16, đợt 03 CHEM10-17): bọt khí nổi tới MẶT CHẤT LỎNG hiện tại (trước đây tới miệng bình nên phải chặn bọt khi bình dưới nửa: ống 3 mL / 15 mL không có bọt ở 3D, 2D vẫn có). Ngưỡng như 2D (fill > 0,05) */
+    const BY0 = bub.region.y0;
+    updaters.push((dt) => { const yT = level * v.fill; bub.region.y1 = Math.max(0.02, yT - 0.01); bub.region.y0 = Math.min(BY0, yT * 0.4); bub.update(dt, v.fill > 0.05 ? v.bubbles : 0); });
     return v;
   }
 
@@ -234,7 +294,7 @@ export function createLab(host, decl) {
     const root = put(new THREE.Group(), d.at[0], 0, d.at[1]); scene.add(root);
     const LOPB = coLop(d), M = LOPB ? vatLieu() : null; // bàn theo lớp: mặt bàn dựng sau khi xếp (rộng theo bộ dụng cụ), chất liệu theo vai
     // d.island === false: chỗ này không có bàn (ví dụ tivi treo tường); cả cụm vẫn chạm được để tới gần
-    if (d.island === false) stage.pickable(root, d.id); else if (!LOPB) { const island = makeIsland({ w: d.w || 8.4, d: d.d || 4.6, top: d.top ?? TOP }); root.add(island); stage.pickable(island, d.id); }
+    if (d.island === false) stage.pickable(root, d.id); else if (!LOPB) { const island = makeIsland({ w: d.w || 8.4, d: d.d || 4.6, top: d.top ?? TOP }); root.add(island); stage.pickable(island, d.id); toBanDao(island); }
     const g = new THREE.Group(); root.add(g); // dụng cụ của bàn (mờ đi khi đang xem bàn khác)
     const B = { id: d.id, d, root, g, items: {}, vessel: {}, rings: {}, tags: [], st: {}, level: { ...(d.ref || {}) }, off: new Set((d.steps || []).filter((s) => s.off).map((s) => s.id)), run: null, seq: makeSeq(), loaded: false, rinsing: false, picks: true, solo: null, want: {}, tagEls: {}, pulse: {} }; // want: con số học sinh đang đặt cho các việc có lượng tự chọn (giữ qua lần rửa)
     B.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 1, 10), liquidMat(PAL.water, 0.75)); B.stream.visible = false; B.stream.renderOrder = 3; g.add(B.stream);
@@ -256,7 +316,7 @@ export function createLab(host, decl) {
     B.pipe = (a, b, on) => { const p = B.pipes.find((x) => x.key === a + '>' + b); if (p) p.show(on); };
     B.home = (...ids) => ids.forEach((id) => { const it = B.items[id]; if (it) { it.obj.position.copy(it.home); it.obj.rotation.set(0, it.spec.ry || 0, 0); } });
     B.undo = (...sids) => sids.forEach((sid) => { delete B.st[sid]; });
-    B.lop = LOPB; B.keTags = [];
+    B.lop = LOPB; B.keTags = []; B.keChung = new Set();
     d.items.forEach((it) => {
       const K = CABINET[it.kind], obj = (it.make3d || K.make)(it.kind === 'ke' ? { ...(it.opts || {}), M: M || vatLieu() } : it.opts || {}, K), a = it.at, pos = a.length === 3 ? V3(a[0], a[1], a[2]) : V3(a[0], 0, a[1]);
       obj.position.copy(pos); if (it.ry) obj.rotation.y = it.ry;
@@ -275,6 +335,11 @@ export function createLab(host, decl) {
         });
       }
       if (K.vessel) B.vessel[it.id] = makeVessel(item);
+      if (it.kind === 'beaker' && it.opts && it.opts.da) { /* E22 (05/12, đề 11-01): cốc nước đá (opts.da: true hoặc hàm (B) → true/false): 4 viên đá khối thật nổi ở mặt nước, như 2D */
+        const hc = it.opts.h || 0.85, rc = hc * 0.3, e = rc * 0.42, yc = hc * (it.opts.fill ?? 0.5), ice = new THREE.Group(), mI = new THREE.MeshStandardMaterial({ color: 0xeaf5fb, transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0 });
+        [[-0.45, 0.1, 0.2], [0.05, -0.4, -0.5], [0.45, 0.2, 0.9], [-0.1, 0.45, -1.1]].forEach(([x, z, r]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(e, e * 0.85, e), mI); c.position.set(x * rc, yc, z * rc); c.rotation.set(0.15 * r, r, 0.1); c.renderOrder = 4; ice.add(c); });
+        obj.add(ice); const daOn = () => !!(typeof it.opts.da === 'function' ? it.opts.da(B) : it.opts.da); ice.visible = daOn(); updaters.push(() => { ice.visible = daOn(); });
+      }
       if (touch) { stage.pickable(obj, d.id + '/' + it.id); const ring = put(makeFocusRing(d.color, K.r), pos.x, it.ringY ?? 0.014 /* ringY: món đứng trên giá nâng thì vòng sáng nằm ở mặt giá */, pos.z); g.add(ring); B.rings[it.id] = ring; }
       if (it.tag) {
         const off = it.tagAt ? V3(...it.tagAt) : item.rest ? V3(Math.cos(it.ry || 0) * 0.5, 1.5, -Math.sin(it.ry || 0) * 0.5) : V3(0, K.top || 1, 0), w = V3(), id = d.id + '/' + it.id; // thìa dựng trong cốc: nhãn ở phía trên cán
@@ -300,26 +365,39 @@ export function createLab(host, decl) {
   function xepLop3d(B, d, M, root) {
     const its = Object.values(B.items), bx = new THREE.Box3(), rongOf = {};
     its.forEach((it) => { if (it.kind === 'ke' || it.spec.in) { rongOf[it.id] = 0; return; } bx.setFromObject(it.obj); rongOf[it.id] = bx.isEmpty() ? 0.6 : Math.min(3, bx.max.x - bx.min.x); });
-    const L = xepLop(d, (sp) => rongOf[sp.id] ?? 0.6, { khe: 0.3, kheChai: 0.14, leKe: KE3.tru + 0.2, cot: KE3.tru }); B.boCuc = L; /* kệ gọn bên trái dải trạm (03/12 tối), cot: trụ giữa kệ chia nhịp mẫu | thuốc thử */
-    const zOf = (sp) => (sp.at.length === 3 ? sp.at[2] : sp.at[1]), z0 = {}; /* trong một cột giữ độ lệch sâu của giáo án (ống trong lỗ giá) */
-    its.forEach((it) => { const k = L.cot[it.id]; if (k && it.spec.lop) z0[k] = Math.min(z0[k] ?? Infinity, zOf(it.spec)); });
-    let x0 = Infinity, x1 = -Infinity;
-    its.forEach((it) => { if (!it.spec.lop || L.x[it.id] == null) return; const w = it.kind === 'ke' ? L.ke.w : rongOf[it.id]; x0 = Math.min(x0, L.x[it.id] - w / 2); x1 = Math.max(x1, L.x[it.id] + w / 2); });
-    const dx = -(x0 + x1) / 2, chai = its.filter((it) => L.tang[it.id] === 'T3');
-    const cao = Math.max(1.05, ...chai.map((c) => { bx.setFromObject(c.obj); return bx.isEmpty() ? 1.05 : bx.max.y - bx.min.y; }));
-    const ke = L.ke && B.items[L.ke.id]; if (ke) ke.obj.userData.dung(L.ke.w, cao + 0.55, L.ke.tru || 0);
-    its.forEach((it) => {
-      const sp = it.spec; if (!sp.lop || L.x[it.id] == null || sp.in) return;
-      const T3 = L.tang[it.id] === 'T3', y = T3 ? KE3.seat : sp.at.length === 3 ? sp.at[1] : 0, z = (sp.lop === 'truoc' && sp.tram != null && sp.tram !== 'rua' ? Z_DO : Z_LOP[sp.lop]) + (T3 ? 0 : zOf(sp) - (z0[L.cot[it.id]] ?? zOf(sp)));
-      it.tang = L.tang[it.id]; it.home.set(L.x[it.id] + dx, y, z);
-      if (it.cup) { it.cup.position.copy(it.home).addScaledVector(it.dir, 0.13); it.home.y = 0.045; it.up = it.home.clone().setY(0.95); }
-      it.obj.position.copy(it.home);
-    });
-    const island = makeIsland({ w: Math.max(d.w || 8.4, x1 - x0 + 1.4), d: 6, top: d.top ?? TOP }); root.add(island); stage.pickable(island, d.id); B.island = island;
+    const KO = { khe: 0.3, kheChai: 0.14, leKe: KE3.tru + 0.2, cot: KE3.tru }, rong = (sp) => rongOf[sp.id] ?? 0.6; /* kệ gọn bên trái dải trạm (03/12 tối), cot: trụ giữa kệ chia nhịp mẫu | thuốc thử */
+    const zOf = (sp) => (sp.at.length === 3 ? sp.at[2] : sp.at[1]);
+    const beNgang = (L) => { let a = Infinity, b = -Infinity; its.forEach((it) => { if (!it.spec.lop || L.x[it.id] == null) return; const w = it.kind === 'ke' ? L.ke.w : rongOf[it.id]; a = Math.min(a, L.x[it.id] - w / 2); b = Math.max(b, L.x[it.id] + w / 2); }); return [a, b]; };
+    /* ĐẶT CHỖ (chạy lại được, 04/12 chủ "DUYỆT LÀM LUÔN"): món đang cất theo bước (show(B) false, như bếp điện bàn 1) không chiếm chỗ; reset() gọi lại khi món hiện hay ẩn.
+       Mặt bàn (island), B.hx dựng MỘT lần theo bề ngang lúc mọi món đều hiện (dưới), nên bàn không đổi cỡ khi xếp lại */
+    B.khoaAn = () => d.items.filter((sp) => sp.lop && sp.show && !sp.show(B)).map((sp) => sp.id).join('/');
+    B.datLop = () => {
+      const L = xepLop(d, rong, { ...KO, an: (sp) => !!sp.show && !sp.show(B) }), z0 = {}; B.boCuc = L; B.anKey = B.khoaAn(); /* z0: trong một cột giữ độ lệch sâu của giáo án (ống trong lỗ giá) */
+      its.forEach((it) => { const k = L.cot[it.id]; if (k && it.spec.lop) z0[k] = Math.min(z0[k] ?? Infinity, zOf(it.spec)); });
+      const [x0, x1] = beNgang(L), dx = -(x0 + x1) / 2, chai = its.filter((it) => L.tang[it.id] === 'T3');
+      const cao = Math.max(1.05, ...chai.map((c) => { bx.setFromObject(c.obj); return bx.isEmpty() ? 1.05 : bx.max.y - bx.min.y; }));
+      const ke = L.ke && B.items[L.ke.id]; if (ke) ke.obj.userData.dung(L.ke.w, cao + 0.55, L.ke.tru || 0);
+      its.forEach((it) => {
+        const sp = it.spec; if (!sp.lop || L.x[it.id] == null || sp.in) return;
+        const T3 = L.tang[it.id] === 'T3', y = T3 ? KE3.seat : sp.at.length === 3 ? sp.at[1] : 0, z = (sp.lop === 'truoc' && sp.tram != null && sp.tram !== 'rua' ? Z_DO : Z_LOP[sp.lop]) + (T3 ? 0 : zOf(sp) - (z0[L.cot[it.id]] ?? zOf(sp)));
+        const gia = sp.kind === 'tube' && its.find((q) => q.kind === 'rack' && q.spec.lop && L.cot[q.id] === L.cot[it.id]); /* ống trong giá: lệch tâm giá đúng như giáo án khai (lỗ giá), như 2D (labset2d.js) */
+        it.tang = L.tang[it.id]; it.home.set(L.x[it.id] + dx + (gia ? sp.at[0] - gia.spec.at[0] : 0), y, z);
+        if (it.cup) { it.cup.position.copy(it.home).addScaledVector(it.dir, 0.13); it.home.y = 0.045; it.up = it.home.clone().setY(0.95); }
+        it.obj.position.copy(it.home);
+        if (B.rings[it.id] && T3) B.rings[it.id].position.y = it.home.y + 0.014; /* vòng đến lượt của chai trên kệ nằm ở mặt kệ, không nằm trên mặt bàn trước chân kệ (lỗi 1e, 03/12) */
+      });
+      return L;
+    };
+    const [x0, x1] = beNgang(xepLop(d, rong, KO)); /* bề ngang lúc mọi món đều hiện: cỡ mặt bàn */
+    const L = B.datLop();
+    const island = makeIsland({ w: Math.max(d.w || 8.4, x1 - x0 + 1.4), d: 6, top: d.top ?? (PHONG_THUC ? 0x6f7c84 : TOP) }); /* hình B: mặt bàn đá xám xanh như 2D (phòng ảnh thật giữ nguyên, chủ 20/11) */ root.add(island); stage.pickable(island, d.id); B.island = island;
+    B.hx = Math.max(3.3, Math.max(d.w || 8.4, x1 - x0 + 1.4) / 2); /* tâm nhìn được đi tới mép mặt bàn thật (bàn theo lớp rộng hơn 6,6): cận cảnh bồn rửa ở mép phải không bị cắt (03/12) */
     if (M) { B.doiVai = doiChatLieu(island, M); its.forEach((it) => { if (!it.spec.make3d) B.doiVai += doiChatLieu(it.obj, M); if (it.cup) B.doiVai += doiChatLieu(it.cup, M); }); }
-    // chai trên kệ: chip của từng chai tắt, mỗi nhóm (mẫu, thuốc thử) một chip ngay trên nhóm (luật 8.3.6, B4)
+    toBanDao(island); /* phong cách mới: chỉ còn tấm mặt bàn phủ thảm xanh (sau khi đổi chất liệu) */
+    // chai trên kệ: MỖI CHAI MỘT CHIP của chính nó (04/12 tối, chủ: "sao lại chung nhãn các lọ cùng 1 hàng"; LOGIC_FINAL 5.19), bộ né chip (avoidTags) tự dời và kẻ dây nối khi chật.
+    // Ngoại lệ: nhóm chai CÙNG MỘT CHẤT (cùng opts.title) mà bàn khai `nhanKe` thì chip từng chai tắt, cả nhóm một chip ngay trên nhóm (bài mốc bàn 1)
     (L.ke ? L.ke.nhom : []).forEach((n) => {
-      const ids = n.ids.filter((id) => B.items[id]), text = (d.nhanKe && d.nhanKe[n.ten]) || ids.map((id) => B.items[id].spec.tag).filter(Boolean).join(' · '); if (!ids.length || !text) return;
+      const ids = n.ids.filter((id) => B.items[id]), tit = (id) => (B.items[id].spec.opts || {}).title, text = d.nhanKe && d.nhanKe[n.ten]; if (ids.length < 2 || !text || !tit(ids[0]) || !ids.every((id) => tit(id) === tit(ids[0]))) return; ids.forEach((id) => B.keChung.add(id));
       const caoN = Math.max(0.3, ...ids.map((i) => { bx.setFromObject(B.items[i].obj); return bx.isEmpty() ? 0.3 : bx.max.y - bx.min.y; })); /* chip ngay trên đỉnh chai cao nhất CỦA NHÓM, không theo chai cao nhất cả kệ */
       const id = d.id + '/ke:' + n.ten, w = V3(), anchor = () => { w.set(0, 0, 0); ids.forEach((i) => { w.add(B.items[i].home); }); w.multiplyScalar(1 / ids.length); return root.localToWorld(w.setY(KE3.seat + caoN + 0.06)); };
       const el = stage.addTag(id, text, anchor, { color: d.color }); el.classList.add('is-part'); el.tabIndex = -1; B.keTags.push([id, ids, el, text]);
@@ -327,6 +405,8 @@ export function createLab(host, decl) {
   }
   // ---------- Trạng thái một bàn ----------
   function reset(B) {
+    B.dipped = null;
+    if (B.datLop && B.khoaAn() !== B.anKey) B.datLop(); /* bàn theo lớp: món cất theo bước vừa hiện hay ẩn thì xếp lại trước khi đưa mọi thứ về chỗ */
     // atBy(B) (27/11): món đổi chỗ theo bước của bài (cùng một ống đứng ở lỗ khác nhau giữa các bước); trả [x, z] hoặc [x, y, z], trả null thì giữ chỗ cũ
     Object.values(B.items).forEach((it) => { const p = it.spec.atBy && it.spec.atBy(B); if (p) { it.home.set(p[0], p.length === 3 ? p[1] : 0, p[p.length - 1]); it.obj.position.copy(it.home); } });
     B.st = {}; B.level = { ...(B.d.ref || {}) }; B.run = null; B.loaded = false; B.rinsing = false; B.stream.visible = false; B.pulse = {}; if (B.counter) count(B, null); (B.streams || []).forEach((st) => { st.visible = false; });
@@ -342,6 +422,7 @@ export function createLab(host, decl) {
       if (it.kind === 'cylinder') { it.obj.rotation.x = 0; U.setVolume(0); }
       if (it.kind === 'balance') U.setValue(null);
       if (it.kind === 'spatula') U.holder.clear();
+      if (it.kind === 'tongs') U.setUp(false);
       if (it.kind === 'lamp') U.capOn();
       if (it.kind === 'gasrig') { U.setVolume(0); U.setOpen(1); }
       if (it.kind === 'timer') U.setTime(0);
@@ -350,7 +431,7 @@ export function createLab(host, decl) {
       if (U.setOn) U.setOn(false); if (U.setFizz) U.setFizz(0); if (it.kind === 'gasmeter') U.set(0); if (U.setScene) U.setScene(null); if (it.haze) it.haze.set(0);
     });
     B.pipes.forEach((p) => { p.show(!B.d.pipesOff); p.set(0); }); B.data = {}; if (B.d.init) B.d.init(B);
-    Object.values(B.items).forEach((it) => { if (it.spec.show) it.obj.visible = !!it.spec.show(B); }); // món chỉ dùng ở bước khác thì cất đi
+    Object.values(B.items).forEach((it) => { if (it.spec.show) it.obj.visible = !!it.spec.show(B); if (it.cup) it.cup.visible = it.obj.visible; }); // món chỉ dùng ở bước khác thì cất đi; thìa cất thì cất cả cốc cắm thìa (05/12, đợt 02 CHEM10-12 3D bước 4: cốc rỗng còn trên bàn)
   }
   // Khí có màu đầy trong một món: khối trụ (hoặc hộp) mờ nằm gọn trong hình của món, dựng lúc cần lần đầu.
   function hazeOf(it) {
@@ -396,12 +477,15 @@ export function createLab(host, decl) {
   // Việc kế tiếp: việc bắt buộc đầu tiên chưa làm. Việc khai due(B) (28/11, luật chung) thì là việc kế tiếp khi due(B) đúng, kể cả việc không bắt buộc hay làm đi làm lại
   // (ví dụ bật quạt tủ hút TRƯỚC khi sinh khí, LUAT_THAO_TAC T9). Bài không khai due thì như cũ.
   const nextStep = (B) => (B.run ? null : B.d.steps.find((s) => !B.off.has(s.id) && (s.due ? !!s.due(B) : !s.optional && !B.st[s.id])) || null);
+  /* 05/12 (FINAL CH1): lựa chọn MỜ khi giá trị đã gán ở việc khác cùng group (gán nhãn: một nhãn một ống), hoặc giáo án khai o.off(B). Bộ máy chặn, bài không vá DOM */
+  function optOff(B, s, o) { return !!((s.group && B.d.steps.some((t) => t !== s && t.group === s.group && B.st[t.id] && B.level[t.var] === o.v && !(B.st[s.id] && B.level[s.var] === o.v))) || (o.off && o.off(B))); }
   function act(B, s, opt, instant) {
     if (!can(B, s)) return false;
+    if (opt && s.options && optOff(B, s, opt)) return false;
     const o = opt || optsOf(s)[0];
     if (s.guard) { const m = s.guard(B, o); if (m) { if (!instant) say(m); return false; } } // giáo án chặn việc kèm lời nhắc
     const seq = VERBS[s.verb](B, s, o);
-    const fin = () => { B.st[s.id] = true; if (s.var) B.level[s.var] = o.v; if (s.apply) s.apply(B, o); if (cb.act) cb.act(B.id, s.id, s.options ? s.options.indexOf(o) : s.range ? o.v : undefined); if (s.role === 'start') B.run = { t: 0, done: false, row: null, marks: B.d.chem && B.d.chem.marks ? B.d.chem.marks(B).filter((m) => m.at != null) : [] }; emit(B); };
+    const fin = () => { B.st[s.id] = true; if (s.var) B.level[s.var] = o.v; if (s.apply) s.apply(B, o); if (cb.act) cb.act(B.id, s.id, s.options ? s.options.indexOf(o) : s.range ? o.v : undefined); if (s.role === 'start') { B.run = { t: 0, done: false, row: null, marks: B.d.chem && B.d.chem.marks ? B.d.chem.marks(B).filter((m) => m.at != null) : [] }; if (!instant && B.lop) setFocus(B, cumPhanUng(B)); } emit(B); }; /* lần chạy bắt đầu: cận cảnh chuyển sang cụm phản ứng (bình, giấy X, xi-lanh, đồng hồ) tới khi chạy xong (H1, H2) */
     if (!seq.length) { fin(); return true; }
     B.seq.play(seq, fin); if (instant) B.seq.flush(); else emit(B);
     return true;
@@ -472,6 +556,16 @@ export function createLab(host, decl) {
     if (S.rot) Object.entries(S.rot).forEach(([ax, a]) => { m.rotation[ax] = a; });
     return m;
   }
+  /* E17 (05/12): mẩu dài hơn lòng bình hẹp (đinh Fe vào ống nghiệm) thì dựng đứng hơi nghiêng ngay từ lúc gắp; khi tới đáy đặt cho đáy mẩu chạm đáy bình, giữa lòng bình */
+  const hop = (obj) => { const p = obj.parent; if (p) p.remove(obj); obj.position.set(0, 0, 0); obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj); if (p) p.add(obj); return b; };
+  function dungTrongBinh(v, obj) {
+    const b = hop(obj), ex = b.max.x - b.min.x, ez = b.max.z - b.min.z, lim = 1.8 * (v.R || 0.1);
+    if (Math.max(ex, ez) <= lim) return;
+    if (ex >= ez) obj.rotateZ(Math.PI / 2 - 0.16); else obj.rotateX(Math.PI / 2 - 0.16);
+  }
+  function datDayBinh(v, obj) {
+    const b = hop(obj); obj.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); v.solids.clear(); v.solids.add(obj);
+  }
   // Chế độ một bình (B.solo = 'ref' hoặc 'exp'): chỉ bình đó và đồ của nó (món khai of: ...) tham gia.
   const inPlay = (B, key) => !B.solo || key === B.solo;
   const vesselsOf = (B, keys) => keys.filter((k) => inPlay(B, k)).map((k) => B.vessel[k]);
@@ -499,13 +593,27 @@ export function createLab(host, decl) {
     B.counter.v = v; B.counter.tip = tip; stage.setTag(id, v ? { text, visible: true, active: true } : { visible: false });
   }
   // CẬN CẢNH (H1, H2): bàn khai closeup thì lúc đang thao tác khung tự phóng tới cụm món đang dùng (ids + các điểm extra, toạ độ phòng), xong thì lùi ra (xem fitPoints, fitUpdate)
+  /* ống đang ngâm (verb dip) về giá: gọi lúc phản ứng xong */
+  function dipVe(B, ngay) { const its = (B.dipped || []).map((id) => B.items[id]).filter(Boolean); B.dipped = null; if (!its.length) return; if (ngay || B.seq.busy()) { its.forEach((it) => it.obj.position.copy(it.home)); return; } B.seq.play(its.map((it) => { const p = it.obj.position.clone(), q = it.home.clone(); return { dur: 0.6, fn: (k) => { it.obj.position.lerpVectors(p, q, k); it.obj.position.y += Math.sin(Math.PI * k) * 1.1; } }; }), () => emit(B)); }
   function setFocus(B, ids, extra = []) { if (!B.d.closeup) return; B.focusN = (B.focusN || 0) + 1; B.focus = { ids: ids.filter((id) => B.items[id]), extra, key: B.focusN }; B.focusHold = B.d.closeupHold || 0.8; FIT.slow = 1.6; glide(); }
+  /* Cụm phản ứng của bàn (03/12, bàn theo lớp): các bình đang hiện, giấy chữ X, xi-lanh đo khí, đồng hồ — cụm cận cảnh lúc phản ứng chạy (H1, H2) */
+  const cumPhanUng = (B) => Object.values(B.items).filter((it) => it.obj.visible && (B.vessel[it.id] || ['gasrig', 'timer', 'xpaper', 'clamp'].includes(it.kind))).map((it) => it.id);
+  /* LỌ TRÊN KỆ mang xuống bàn (03/12, bàn theo lớp; LUAT_THAO_TAC T1 "lọ ĐỨNG YÊN trên bàn", T5): nhấc ra khỏi gờ kệ, đặt xuống mặt bàn ngay trước chân kệ;
+     xong việc thì đi ngược lại về đúng chỗ trên kệ. Dùng cho lọ nhỏ giọt có ống hút và lọ bột trước khi xúc (thìa, ống hút không phải luồn qua thanh kệ). */
+  function xuongBan(B, it) {
+    const o = it.obj, REST = it.home.clone(), OUT = REST.clone().add(V3(0, 0.3, KE3.sau * 0.5 + 0.55)), DOWN = V3(REST.x, 0, OUT.z);
+    return { down: [{ dur: 0.45, fn: (k) => o.position.lerpVectors(REST, OUT, k) }, { dur: 0.5, fn: (k) => o.position.lerpVectors(OUT, DOWN, k) }],
+      up: [{ dur: 0.5, fn: (k) => o.position.lerpVectors(DOWN, OUT, k) }, { dur: 0.45, fn: (k) => o.position.lerpVectors(OUT, REST, k) }] };
+  }
+  /* Chuỗi dựng muộn: f() chỉ được gọi lúc tới lượt (món đã đứng ở chỗ mới, cận cảnh đặt đúng lúc), rồi chèn vào ngay sau bước giữ chỗ */
+  const muon = (seq, f) => ({ dur: 0.01, start() { seq.splice(seq.indexOf(this) + 1, 0, ...f()); } });
   const fmtMl = (x) => (Math.abs(x - Math.round(x)) < 0.05 ? String(Math.round(x)) : x.toFixed(1).replace('.', ','));
   // Ống hút của lọ (opts.pip): lọ ĐỨNG YÊN; rút ống hút thẳng lên khỏi lọ, đưa tới ngay trên miệng ống (thẳng đứng, đầu ống hút cách miệng 0,7 cm, không chạm), rồi:
   //   việc nhỏ giọt: từng giọt rơi (dropTimes), bộ đếm "7/20 giọt", mực dâng theo từng giọt (dropMl mL mỗi giọt, mặc định 0,05);
   //   việc khai ml: hút rồi bóp từng lần drawMl mL (mặc định 1), bộ đếm "1 mL", "2 mL", mực dâng đúng lượng;
   //   xong trả ống hút về ĐÚNG lọ của nó. Mỗi khi lượng trong ống đổi gọi during(B, o, k) của việc (k từ 0 tới 1) để giáo án đổi màu dần theo kho hoá học.
   function pipSeq(B, s, o) {
+    if (typeof s.ml === 'function') s = { ...s, ml: s.ml(B) }; /* E23 (05/12, đề 11-47): s.ml là hàm (B) → số mL tính theo bàn lúc làm */
     const src = B.items[s.item], so = src.obj, U = so.userData, P = U.pip, v = B.vessel[s.into[0]], hex = s.drop || '#dcecf5', label = src.spec.tag || '';
     so.updateWorldMatrix(true, false); B.g.updateWorldMatrix(true, false);
     const toLocal = (p) => so.worldToLocal(B.g.localToWorld(p.clone())), m = v.mouth(), tipW = V3(m.x, m.y + 0.07, m.z);
@@ -556,11 +664,21 @@ export function createLab(host, decl) {
   }
   // LÀM LẠI theo T8 (bàn khai rinse.waste = id cốc thải): (1) nhấc các ống có dung dịch, đổ vào CỐC THẢI (dòng đúng màu, mực cốc thải dâng, màu hoà);
   // (2) mang ra vòi, mở nước, hứng nước máy rồi đổ đi hai lần (thấy dòng nước chảy); (3) tráng nước cất bằng bình tia, đổ đi; (4) đặt lại lên giá. Không đổ hoá chất xuống bồn rửa.
+  /* 03/12 (lỗi 1a): bàn theo lớp mang TỪNG BÌNH một qua đủ chuỗi T8 (cầm một bình bằng một tay), kể cả ống đang ở giá kẹp (tháo ra rửa rồi kẹp lại);
+     bình có nút ống dẫn sang xi-lanh (rinse.rigs) thì mở nút trước khi nhấc. Bàn khác (Halogen) giữ cách cũ: các ống đi cùng nhau, ống cố định không rửa. */
   function rinseT8(B, done) {
-    const R = B.d.rinse, sink = B.items[R.sink], SU = sink.obj.userData, waste = B.items[R.waste], WU = waste.obj.userData, wash = R.wash && B.items[R.wash];
-    const mv = Object.values(B.vessel).filter((v) => inPlay(B, v.item.id) && v.item.obj.visible && !v.item.spec.fixed && v.fill > 0.004);
+    const R = B.d.rinse;
+    const mv = Object.values(B.vessel).filter((v) => inPlay(B, v.item.id) && v.item.obj.visible && (B.lop || !v.item.spec.fixed) && v.fill > 0.004 && !(v.item.spec.opts || {}).kin); /* E21: ống hàn kín không đổ, không rửa */
     if (!mv.length) { done(); return true; }
-    B.rinsing = true;
+    B.rinsing = true; B.pulse = {};
+    const rigs = rigsOf(B, R.rigs).filter((r) => r.open < 0.5), seq = [];
+    if (rigs.length) seq.push({ dur: 0.5, fn: (k) => rigs.forEach((r) => r.setOpen(k)) });
+    (B.lop ? mv.map((v) => [v]) : [mv]).forEach((g) => seq.push(...rinseT8Seq(B, g)));
+    B.seq.play(seq, done); emit(B);
+    return true;
+  }
+  function rinseT8Seq(B, mv) {
+    const R = B.d.rinse, sink = B.items[R.sink], SU = sink.obj.userData, waste = B.items[R.waste], WU = waste.obj.userData, wash = R.wash && B.items[R.wash];
     const N = mv.length, W0 = waste.obj.position, sgn = mv[0].item.home.x < W0.x ? -1 : 1; // sgn < 0: ống ở bên trái cốc, miệng ngả sang phải
     const P = mv.map((v, i) => ({ v, f0: v.fill, hex: '#' + v.liquid.material.color.getHexString(), off: i - (N - 1) / 2, m: v.mouth(), a: 0 }));
     // Đặt ống theo MIỆNG ống: miệng ở điểm m, ống nghiêng góc a quanh trục z (gốc ống ở đáy)
@@ -615,8 +733,27 @@ export function createLab(host, decl) {
     }
     seq.push(stage_(tubeIds, P.map((p) => p.v.item.home.clone().add(V3(0, p.v.H + 1.1, 0)))), { dur: 0.9, ...go((p) => p.v.item.home.clone().add(V3(0, p.v.H + 1.1, 0)), 0, 0.15) }, // (4) về giá
       { dur: 0.6, ...go((p) => p.v.item.home.clone().add(V3(0, p.v.H, 0)), 0) });
-    B.seq.play(seq, done); emit(B);
-    return true;
+    return seq;
+  }
+  /* GẮP BẰNG KẸP (03/12, LUAT_THAO_TAC T5): việc 'drop' khai tool = id món 'tongs' thì kẹp dựng lên, tới đĩa, gắp TỪNG mẩu, mang tới trên miệng bình,
+     hạ đầu kẹp vào trong miệng rồi mới thả (mẩu trượt xuống đáy, không rơi từ trên cao), mẩu sau làm tương tự; xong kẹp nằm lại chỗ nghỉ. Mỗi mẩu khoảng 2,4 s (H6). */
+  function tongsSeq(B, T, fl) {
+    const TO = T.obj, TU = TO.userData, rest = T.home.clone(), seq = [], dem = {};
+    fl.forEach((p, i) => {
+      const hc = (p.src.obj.userData.holder || { children: [] }).children, j = (dem[p.src.id] = (dem[p.src.id] || 0) + 1) - 1;
+      const grab = p.src.obj.position.clone().add(V3(0, 0.1, 0)), above = grab.clone().add(V3(0, 0.55, 0)), mo = p.v.mouth(), over = mo.clone().add(V3(0, 0.3, 0)), inn = mo.clone().add(V3(0, -0.12, 0));
+      seq.push(
+        { dur: i ? 0.55 : 0.7, start() { if (!i) TU.setUp(true); this.a = TO.position.clone(); }, fn(k) { TO.position.lerpVectors(this.a, above, k); TO.position.y += Math.sin(Math.PI * k) * 0.2; } },
+        { dur: 0.3, fn: (k) => TO.position.lerpVectors(above, grab, k) },
+        { dur: 0.2, start() { const m = hc[hc.length - 1 - j]; if (m) m.visible = false; p.obj.visible = true; p.obj.position.copy(grab); } }, // kẹp khép: một mẩu rời đĩa
+        { dur: 0.75, fn: (k) => { TO.position.lerpVectors(grab, over, k); TO.position.y += Math.sin(Math.PI * k) * 0.35; p.obj.position.copy(TO.position); } },
+        { dur: 0.3, fn: (k) => { TO.position.lerpVectors(over, inn, k); p.obj.position.copy(TO.position); } },
+        { dur: 0.35, ease: (k) => k * k, fn: (k) => p.obj.position.lerpVectors(inn, p.b, k) }, // kẹp mở trong miệng bình: mẩu trượt xuống đáy
+        { dur: 0.02, fn: () => datDayBinh(p.v, p.obj) },
+        { dur: 0.3, fn: (k) => TO.position.lerpVectors(inn, over, k) });
+    });
+    seq.push({ dur: 0.6, start() { this.a = TO.position.clone(); }, fn(k) { TO.position.lerpVectors(this.a, rest, k); TO.position.y += Math.sin(Math.PI * k) * 0.3; } }, { dur: 0.02, fn: () => { TU.setUp(false); TO.position.copy(rest); } });
+    return seq;
   }
   const VERBS = {
     none: () => [],
@@ -630,7 +767,16 @@ export function createLab(host, decl) {
     },
     // Nhỏ giọt. Lọ có ống hút (opts.pip): theo luật thao tác T1, T2 (pipSeq ở trên). Lọ nhỏ giọt cũ: cả lọ bay tới trên miệng ống, ba giọt rơi, lọ về chỗ (bài cũ giữ nguyên).
     drip(B, s, o) {
-      if (B.items[s.item].obj.userData.pip) return pipSeq(B, s, o);
+      const src0 = B.items[s.item];
+      if (src0.obj.userData.pip) {
+        /* 03/12: into nhiều ống (ống đối chứng và ống thí nghiệm cùng nhận một thuốc thử, T11) thì nhỏ lần lượt từng ống, mỗi ống một vòng T1 (rút ống hút, nhỏ, trả về lọ);
+           lọ đang đứng trên kệ (bàn theo lớp) thì mang xuống mặt bàn trước (T1: lọ đứng yên trên bàn). Một ống, lọ trên bàn: như cũ. */
+        if (s.into.length < 2 && src0.tang !== 'T3') return pipSeq(B, s, o);
+        const xb = src0.tang === 'T3' ? xuongBan(B, src0) : null, seq = xb ? [...xb.down] : [];
+        s.into.forEach((t) => seq.push(muon(seq, () => pipSeq(B, { ...s, into: [t] }, o))));
+        if (xb) seq.push(...xb.up);
+        return seq;
+      }
       const src = B.items[s.item], ob = src.obj, v = B.vessel[s.into[0]], m = v.mouth(), home = src.home.clone(), over = V3(m.x, m.y + 0.42, m.z);
       const drop = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), liquidMat(PAL.water, 0.85)); drop.visible = false; drop.renderOrder = 6; B.g.add(drop);
       return [
@@ -639,9 +785,11 @@ export function createLab(host, decl) {
         { dur: 0.5, start() { B.g.remove(drop); }, fn: (k) => { ob.position.lerpVectors(over, home, k); ob.position.y += Math.sin(Math.PI * k) * 0.3; } },
       ];
     },
-    pour: (B, s, o) => pourSeq(B, B.items[(o && o.item) || s.item], vesselsOf(B, s.into), typeof s.fill === 'function' ? s.fill(B) : s.fill || [0, 1], { thin: s.thin, front: s.front, drain: s.drain }),
+    /* 03/12: mọi động tác dưới đây gọi setFocus (cận cảnh H1, H2) với cụm món của động tác; bàn không khai closeup thì setFocus không làm gì (Halogen, sa bàn như cũ) */
+    pour: (B, s, o) => { const src = B.items[(o && o.item) || s.item], vs = vesselsOf(B, s.into); setFocus(B, [src.id, ...vs.map((v) => v.item.id)]); return pourSeq(B, src, vs, typeof s.fill === 'function' ? s.fill(B) : s.fill || [0, 1], { thin: s.thin, front: s.front, drain: s.drain }); },
     // Đong: rót từ lọ vào ống đong tới đủ lượng cho các bình (mỗi bình o.v mL). Chọn lại mức thấp hơn thì đổ bớt.
     measure(B, s, o) {
+      setFocus(B, [s.item, s.tool]);
       const cyl = B.items[s.tool], C = cyl.obj.userData, from = C.mL || 0, to = o.v * (B.solo ? 1 : s.n || 2);
       if (to <= from) return [{ dur: 0.3, ease: lin, fn: (k) => C.setVolume(from + (to - from) * k) }];
       const target = { R: 0.15, mouth: () => cyl.obj.position.clone().add(V3(0, C.top, 0)), setFill: (k) => C.setVolume(from + (to - from) * k), surfaceY: () => cyl.obj.position.y + 0.22 + (C.h - 0.5) * Math.min(1, (C.mL || 0) / 100) };
@@ -650,6 +798,7 @@ export function createLab(host, decl) {
     // Cân: từng đĩa lên cân, màn hình hiện số gam, rồi về chỗ. Lượng trên đĩa đổi theo mức đã chọn.
     weigh(B, s, o) {
       const sc = B.items[s.item], SU = sc.obj.userData, pan = sc.obj.position.clone().add(SU.panTop), ref = (B.d.ref || {})[s.var] || o.v, seq = [];
+      setFocus(B, [s.item, ...s.dishes]);
       const hop = (obj, p, q) => (k) => { obj.position.lerpVectors(p, q, k); obj.position.y += Math.sin(Math.PI * k) * 0.3; };
       s.dishes.filter((id) => inPlay(B, B.items[id].spec.of)).forEach((id) => {
         const d = B.items[id], here = d.obj.position.clone();
@@ -662,16 +811,18 @@ export function createLab(host, decl) {
     // Thả: các mẩu chất rắn bay theo đường cong vào miệng từng bình cùng một lúc, rơi xuống đáy; có bộ đo khí thì đậy nút lại.
     drop(B, s) {
       const fl = (typeof s.pieces === 'function' ? s.pieces(B) : s.pieces).filter(([, into]) => inPlay(B, into)).map(([from, into, form]) => {
-        const src = B.items[from], v = B.vessel[into], obj = dropSolid(s.solid || {}, form, B), m = v.mouth(); obj.visible = false; B.g.add(obj);
+        const src = B.items[from], v = B.vessel[into], obj = dropSolid(s.solid || {}, form, B), m = v.mouth(); obj.visible = false; B.g.add(obj); dungTrongBinh(v, obj);
         return { src, v, obj, a: src.obj.position.clone().add(V3(0, 0.1, 0)), m: m.clone().add(V3(0, 0.25, 0)), b: V3(m.x, v.o.position.y + v.solids.position.y, m.z) };
       });
-      const rigs = rigsOf(B, s.rigs);
-      const seq = [
-        { dur: 0.9, start() { fl.forEach((p) => { p.obj.visible = true; p.src.obj.userData.setContent(false); }); }, fn: (k) => fl.forEach((p) => { p.obj.position.lerpVectors(p.a, p.m, k); p.obj.position.y += Math.sin(Math.PI * k) * 0.5; }) },
-        { dur: 0.4, ease: (k) => k * k, fn: (k) => fl.forEach((p) => p.obj.position.lerpVectors(p.m, p.b, k)) },
-        { dur: 0.02, fn: () => fl.forEach((p) => { p.obj.position.set(0, 0, 0); p.v.solids.clear(); p.v.solids.add(p.obj); }) },
+      const rigs = rigsOf(B, s.rigs), T = s.tool && B.items[s.tool] && B.items[s.tool].kind === 'tongs' ? B.items[s.tool] : null;
+      setFocus(B, [...new Set(fl.flatMap((p) => [p.src.item ? p.src.item.id : p.src.id, p.v.item.id])), ...(s.rigs || []), ...(T ? [T.id] : [])]);
+      /* NHỊP H6 (03/12): thả 1,2 + 0,6 s, đậy nút 1,2 s (trước 0,9 + 0,4 + 0,5 s: dưới 1,5 s, lỗi 3a) */
+      const seq = T ? tongsSeq(B, T, fl) : [
+        { dur: 1.2, start() { fl.forEach((p) => { p.obj.visible = true; p.src.obj.userData.setContent(false); }); }, fn: (k) => fl.forEach((p) => { p.obj.position.lerpVectors(p.a, p.m, k); p.obj.position.y += Math.sin(Math.PI * k) * 0.5; }) },
+        { dur: 0.6, ease: (k) => k * k, fn: (k) => fl.forEach((p) => p.obj.position.lerpVectors(p.m, p.b, k)) },
+        { dur: 0.02, fn: () => fl.forEach((p) => datDayBinh(p.v, p.obj)) },
       ];
-      if (rigs.length) seq.push({ dur: 0.5, fn: (k) => rigs.forEach((r) => r.setOpen(1 - k)) });
+      if (rigs.length) seq.push({ dur: 1.2, fn: (k) => rigs.forEach((r) => r.setOpen(1 - k)) });
       return seq;
     },
     // Chọn bằng cách kéo món tới chỗ bình thí nghiệm; món được chọn trước đó trở về chỗ cũ.
@@ -684,6 +835,13 @@ export function createLab(host, decl) {
     // Xúc: thìa tới lọ chất rắn, xúc một thìa rồi về chỗ (v = true), hoặc trả bột lại lọ (v = false).
     scoop(B, s, o) {
       if (!!o.v === B.loaded) return [];
+      setFocus(B, [s.item, s.tool]);
+      const jar0 = B.items[s.item];
+      if (jar0.tang === 'T3' && !s._xuong) { /* lọ bột trên kệ (bàn theo lớp): mang xuống bàn, mở nút, xúc, đậy, trả lên kệ (lỗi 4a: thìa xuyên thanh kệ) */
+        const xb = xuongBan(B, jar0), seq = [...xb.down];
+        seq.push(muon(seq, () => VERBS.scoop(B, { ...s, _xuong: true }, o)), ...xb.up);
+        return seq;
+      }
       const tool = B.items[s.tool], T = tool.obj, jar = B.items[s.item], U = jar.obj.userData, top = jar.obj.position.clone().add(V3(0, jar.K.top + 0.3, 0)), dip = top.clone().add(V3(0, -0.5, 0));
       const arc = (p, q) => (k) => { T.position.lerpVectors(p, q, k); T.position.y += Math.sin(Math.PI * k) * 0.25; };
       // Thìa cắm trong cốc (tool.up): nhấc thẳng lên khỏi cốc rồi mới đi, lúc về thì hạ thẳng xuống cốc
@@ -692,7 +850,7 @@ export function createLab(host, decl) {
         ...lift,
         { dur: 0.6, start() { U.cap.visible = false; }, fn: arc(park, top) },
         { dur: 0.3, fn: (k) => T.position.lerpVectors(top, dip, k) },
-        { dur: 0.3, start() { T.userData.holder.clear(); if (o.v) { const p = makeChemSolid(s.powder || 'MnO2'); p.scale.set(0.55, 0.9, 0.3); T.userData.holder.add(p); } B.loaded = !!o.v; }, fn: (k) => T.position.lerpVectors(dip, top, k) },
+        { dur: 0.3, start() { T.userData.holder.clear(); const ph = s.powderHex || (/^#/.test(s.powder || '') ? s.powder : null); if (o.v) { const p = makeChemSolid(ph ? 'CaO' : s.powder || 'MnO2'); if (ph) p.traverse((m) => { if (m.material) { m.material = m.material.clone(); m.material.color.set(ph); } }); p.scale.set(0.55, 0.9, 0.3); T.userData.holder.add(p); } B.loaded = !!o.v; B.loadedHex = o.v && ph ? ph : null; } /* powderHex (05/12): bột theo màu chất, như 2D */, fn: (k) => T.position.lerpVectors(dip, top, k) },
         { dur: 0.6, fn: arc(top, park) },
         ...lower,
         { dur: 0.02, fn: () => { U.cap.visible = true; } },
@@ -701,9 +859,10 @@ export function createLab(host, decl) {
     // Đổ thìa bột (nếu đã xúc) vào một bình rồi đậy nút cả các bình.
     tip(B, s) {
       const rigs = rigsOf(B, s.rigs), seq = [];
+      setFocus(B, [s.tool, s.into, ...(s.rigs || [])]);
       if (B.loaded) {
         const tool = B.items[s.tool], T = tool.obj, v = B.vessel[s.into], m = v.mouth().add(V3(0, 0.22, 0)), bottom = v.o.position.y + 0.1;
-        const grain = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), solidMat(0x1c1c1e, 1)); grain.visible = false; B.g.add(grain);
+        const grain = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), solidMat(B.loadedHex ?? 0x1c1c1e, 1)), dustHex = B.loadedHex ?? null; grain.visible = false; B.g.add(grain);
         const arc = (p, q) => (k) => { T.position.lerpVectors(p, q, k); T.position.y += Math.sin(Math.PI * k) * 0.4; };
         const park = tool.up || tool.home;
         if (tool.up) seq.push({ dur: 0.25, fn: (k) => T.position.lerpVectors(tool.home, tool.up, k) });
@@ -711,7 +870,7 @@ export function createLab(host, decl) {
           { dur: 0.7, fn: arc(park, m) },
           { dur: 0.3, fn: (k) => { T.rotation.x = 1.2 * k; } },
           { dur: 0.4, ease: (k) => k * k, start() { T.userData.holder.clear(); B.loaded = false; grain.visible = true; }, fn: (k) => grain.position.set(m.x, m.y + (bottom - m.y) * k, m.z) },
-          { dur: 0.3, start() { B.g.remove(grain); v.powder.visible = true; }, fn: (k) => { T.rotation.x = 1.2 * (1 - k); } },
+          { dur: 0.3, start() { B.g.remove(grain); v.dust(1, dustHex); }, fn: (k) => { T.rotation.x = 1.2 * (1 - k); } },
           { dur: 0.6, fn: arc(m, park) });
         if (tool.up) seq.push({ dur: 0.25, fn: (k) => T.position.lerpVectors(tool.up, tool.home, k) });
       }
@@ -721,16 +880,40 @@ export function createLab(host, decl) {
     // Châm đèn cồn và đun tới mức đã chọn (nhiệt kế chạy theo); chọn mức đối chứng thì tắt đèn.
     heat(B, s, o) {
       const lamp = B.items[s.item].obj.userData, th = s.thermo && B.items[s.thermo].obj.userData, ref = (B.d.ref || {})[s.var] ?? 25, from = B.st[s.id] ? B.level[s.var] : ref, to = o.v, hot = to > ref;
+      setFocus(B, [s.item, s.thermo && B.items[s.thermo].spec.in, ...Object.values(B.items).filter((it) => it.kind === 'clamp' && it.obj.visible).map((it) => it.id)].filter(Boolean));
       return [
         { dur: 0.3, start() { if (hot && !lamp.lit) { lamp.capOff(0.62); lamp.setLit(true); } } },
         { dur: 0.8, ease: lin, fn: (k) => { const t = from + (to - from) * k; if (th) th.setTemp(t); if (s.show) s.show(B, t); } },
         { dur: 0.02, fn: () => { if (!hot) lamp.capOn(); } },
       ];
     },
+    // NGÂM (04/12 tối, chủ: "ngâm nước nóng sao k có thể hiện ra"; LOGIC_FINAL 5.21): nhấc từng ống khỏi giá, đặt đứng vào cốc nước (s.item); ống ở trong cốc suốt lúc phản ứng chạy,
+    // phản ứng xong (run.done) bộ máy tự nhấc ống về giá (dipVe). Giáo án: { verb: 'dip', item: 'bath', vessels: ['o1', …] hoặc (B) => [...] }; việc có role 'start'.
+    dip(B, s) {
+      const bath = B.items[s.item], vs = (typeof s.vessels === 'function' ? s.vessels(B) : s.vessels || []).map((k) => B.vessel[k]).filter(Boolean), n = vs.length; if (!bath || !n) return [];
+      setFocus(B, [bath.id, ...vs.map((v) => v.item.id)]);
+      const bx = new THREE.Box3().setFromObject(bath.obj), rong = bx.isEmpty() ? 0.6 : bx.max.x - bx.min.x, cao = bx.isEmpty() ? 0.9 : bx.max.y - bx.min.y, buoc = Math.min((rong * 0.62) / n, 0.2);
+      B.dipped = vs.map((v) => v.item.id);
+      return vs.map((v, i) => { const p = v.o.position.clone(), q = V3(bath.obj.position.x + (i - (n - 1) / 2) * buoc, bath.obj.position.y + 0.05, bath.obj.position.z); return { dur: 0.7, fn: (k) => { v.o.position.lerpVectors(p, q, k); v.o.position.y += Math.sin(Math.PI * k) * (cao + 0.25); } }; }); /* ống nhấc cao hơn miệng cốc rồi mới hạ vào */
+    },
+    // LẮC ỐNG (05/12, LUAT_THAO_TAC T12, LF 5.23), như 2D: nhấc các ống lên khỏi giá, lắc qua lại bằng cổ tay (nghiêng ± quanh trục z và đưa ngang) trong dur giây (mặc định 1,5),
+    // đặt lại giá; ống hai lớp (layer) trộn đục lúc lắc rồi tách lại trong 1 s. during(B, o, k) gọi suốt lúc lắc, k từ 0 tới 1.
+    shake(B, s, o) {
+      const vs = (typeof s.vessels === 'function' ? s.vessels(B) : s.vessels || []).filter((k) => inPlay(B, k)).map((k) => B.vessel[k]).filter(Boolean), n = vs.length; if (!n) return [{ dur: 0.05 }];
+      setFocus(B, vs.map((v) => v.item.id));
+      const dur = s.dur || 1.5, from = vs.map((v) => v.o.position.clone()), up = vs.map((v) => v.item.home.clone().add(V3(0, v.H * 0.6, 0)));
+      return [
+        { dur: 0.5, fn: (k) => vs.forEach((v, i) => v.o.position.lerpVectors(from[i], up[i], k)) },
+        { dur, ease: lin, fn: (k) => { const w = Math.sin(k * Math.PI * 2 * Math.max(3, Math.round(dur * 2.5))), e = Math.min(1, k * 6, (1 - k) * 6); vs.forEach((v, i) => { v.o.rotation.z = 0.3 * w * e; v.o.position.set(up[i].x + 0.045 * w * e, up[i].y, up[i].z); if (v.topK) v.mix(Math.min(1, k * 4)); }); if (s.during) s.during(B, o, k); } },
+        { dur: 0.5, start() { vs.forEach((v) => { v.o.rotation.z = 0; }); }, fn: (k) => vs.forEach((v, i) => v.o.position.lerpVectors(up[i], v.item.home, k)) },
+        { dur: 1.0, ease: lin, fn: (k) => vs.forEach((v) => { if (v.topK) v.mix(1 - k); }) },
+      ];
+    },
     // Làm ấm: đưa bình lên bếp điện tới mức đã chọn rồi đặt lại chỗ cũ.
     warm(B, s, o) {
       const v = B.vessel[s.vessel], plate = B.items[s.item], P = plate.obj, PU = P.userData, home = v.item.home, ref = (B.d.ref || {})[s.var] ?? 25, from = B.st[s.id] ? B.level[s.var] : ref, to = o.v;
       if (to <= from) return [{ dur: 0.05, fn: () => { if (s.show) s.show(B, to); } }];
+      setFocus(B, [s.vessel, s.item]);
       const on = P.position.clone().add(V3(0, PU.top * P.scale.y, PU.plateZ * P.scale.z)), arc = (p, q) => (k) => { v.o.position.lerpVectors(p, q, k); v.o.position.y += Math.sin(Math.PI * k) * 0.6; };
       return [
         { dur: 0.8, fn: arc(home, on) },
@@ -746,9 +929,9 @@ export function createLab(host, decl) {
     const done = () => { reset(B); emit(B); };
     if (cb.rinse) cb.rinse(B.id);
     if (instant || !B.d.rinse) { done(); return true; }
-    if (B.d.rinse.waste) return rinseT8(B, done); // làm lại đúng luật T8 (cốc thải → vòi → bình tia → giá)
+    if (B.d.rinse.waste && B.items[B.d.rinse.waste]) return rinseT8(B, done); // làm lại đúng luật T8 (cốc thải → vòi → bình tia → giá)
     B.rinsing = true;
-    const sink = B.items[B.d.rinse.sink], S = sink.obj.position, rigs = rigsOf(B, B.d.rinse.rigs).filter((r) => r.open < 0.5), all = Object.values(B.vessel).filter((v) => inPlay(B, v.item.id)).map((v) => ({ v, f0: v.fill }));
+    const sink = B.items[B.d.rinse.sink], S = sink.obj.position, rigs = rigsOf(B, B.d.rinse.rigs).filter((r) => r.open < 0.5), all = Object.values(B.vessel).filter((v) => inPlay(B, v.item.id) && !(v.item.spec.opts || {}).kin).map((v) => ({ v, f0: v.fill }));
     const mv = all.filter((p) => !p.v.item.spec.fixed).map((p, n, arr) => ({ ...p, home: p.v.item.home, up: p.v.item.home.clone().add(p.v.item.kind === 'tube' ? V3(0, 1.0, 0) : V3(0, 0.5, 0.9)), over: V3(S.x - 1.1 + (n - (arr.length - 1) / 2) * 0.5, 0.78, S.z + 0.15) })); // thân bình nằm bên trái chậu, nghiêng miệng vào lòng chậu
     const seq = [], st = B.stream, tilt = (a, b2) => (k) => mv.forEach((p) => { p.v.o.rotation.z = -1.75 * (a + (b2 - a) * k); });
     if (rigs.length) seq.push({ dur: 0.4, fn: (k) => rigs.forEach((r) => r.setOpen(k)) });
@@ -800,6 +983,7 @@ export function createLab(host, decl) {
   if (decl.glass) applyGlassLook(decl.glass, { stage, list: list.filter(B => !B.d.nativeGlass) }); // bản thử kiểu thuỷ tinh (&kinh=b|c|d|e), mặc định không chạy
 
   // ---------- Bàn khác mờ dần khi áp sát một bàn; món của bàn đang mờ không bắt chạm (tia chạm không bị chặn) ----------
+  if (PHONG_MOI) list.forEach((B) => { apPhongCach(B.g); apPhongCach(B.root); }); /* tô ba bậc + viền trước khi gom vật liệu để mờ bàn */
   const seen = new Map();
   list.forEach((B) => B.g.traverse((o) => [].concat(o.material || []).forEach((m) => { seen.set(m, seen.has(m) && seen.get(m) !== B.id ? null : B.id); })));
   list.forEach((B) => { B.fade = { k: 1, goal: 1, mats: [...seen].filter(([, id]) => id === B.id).map(([m]) => ({ m, o: m.opacity, tr: m.transparent })) }; });
@@ -807,8 +991,9 @@ export function createLab(host, decl) {
     const f = B.fade, k = f.k, full = k > 0.995;
     B.g.visible = k > 0.02;
     f.mats.forEach((e) => { e.m.opacity = e.o * k; const tr = e.tr || !full; if (e.m.transparent !== tr) { e.m.transparent = tr; e.m.needsUpdate = true; } });
-    if (full) { Object.values(B.vessel).forEach((v) => v.tint(0xffffff, 0)); if (B.run && B.d.chem) B.d.chem.frame(B, B.run.t); } // trả lại màu và độ đục của dung dịch sau khi hiện lại
+    if (full) { Object.values(B.vessel).forEach((v) => v.tint(0xffffff, 0)); if (B.run && B.d.chem) B.d.chem.frame(B, B.run.t); else if (B.d.chem && B.d.chem.show) B.d.chem.show(B); } /* 04/12 đợt 01 (thợ 11-42 chỉ ra): bàn không đang chạy thì vẽ lại trạng thái tĩnh (ống làm sẵn, kết quả đã nhỏ); trước đây màu dung dịch đặt sẵn bị xoá khi bàn hiện lại */ // trả lại màu và độ đục của dung dịch sau khi hiện lại
   }
+  let pmT = 0;
   const TMPV = new THREE.Vector3(), CTRL = stage.controls, clamp = (v, a, b) => Math.min(b, Math.max(a, v)); let zoomGoal = null;
   const stopZoom = () => { zoomGoal = null; }; host.addEventListener('wheel', stopZoom, { passive: true, capture: true }); host.addEventListener('pointerdown', stopZoom, { capture: true });
   // KÉO CHUỘT ở một bàn (chủ 21/11, L1 tự thử rồi chốt): ở khung chuẩn kéo là XOAY quanh bàn; đã phóng to (từ 130%) thì kéo là DỜI khung như bản đồ,
@@ -827,10 +1012,11 @@ export function createLab(host, decl) {
   };
   // Chạy xong ngay một lần chạy (dùng khi dựng lại bàn): tua thời gian của bàn tới khi giáo án báo xong, bật các mốc XONG
   function finishRun(B) {
-    for (let n = 0; B.run && !B.run.done && n < 400; n++) {
-      B.run.t += 0.25; const r = B.d.chem.frame(B, B.run.t);
+    for (let n = 0; B.run && !B.run.done && n < 2000; n++) { /* E19 (05/12): bước tua gấp đôi sau mỗi 400 vòng → tới ~3100 s mô hình (trước dừng ở 100 s, lượt 180 s chưa xong) */
+      B.run.t += 0.25 * 2 ** Math.floor(n / 400); const r = B.d.chem.frame(B, B.run.t);
       (B.run.marks || []).forEach((m) => { if (!m.fired && B.run.t >= m.at) { m.fired = true; stage.setTag(B.id + '/' + m.tag, { done: true }); } });
       if (r && r.done) { if (r.end) B.run = null; else { B.run.done = true; B.run.row = B.d.chem.row ? B.d.chem.row(B) : null; } }
+      if (!B.run || B.run.done) dipVe(B, true);
     }
   }
   // THẺ TÊN THEO VIỆC (chặng 3 · 27/11): khi bật (setNames(true, true)) và bàn khai tagFocus, chỉ hiện thẻ của các bình chứa (ống, bình)
@@ -847,21 +1033,21 @@ export function createLab(host, decl) {
   function syncTags(B) {
     if (B.lop) { // bàn theo lớp: chỉ chip của món dùng ở bước (cụm rửa khi đã xong hoặc đang rửa); chai trên kệ dùng chip nhóm
       const used = monDung(B.d, B.off, !!(B.run && B.run.done) || !!B.rinsing), on = names && active === B.id;
-      B.tags.forEach(([id, itemId]) => { const it = B.items[itemId]; stage.setTag(id, { visible: on && it.obj.visible && used.has(itemId) && it.tang !== 'T3' }); });
+      B.tags.forEach(([id, itemId]) => { const it = B.items[itemId]; stage.setTag(id, { visible: on && it.obj.visible && used.has(itemId) && !B.keChung.has(itemId) }); });
       B.keTags.forEach(([id, ids]) => stage.setTag(id, { visible: on && ids.some((i) => used.has(i) && B.items[i].obj.visible) }));
       return;
     }
     const fs = focusSet(B); B.tagKey = fs ? [...fs].sort().join() : ''; B.tags.forEach(([id, itemId]) => stage.setTag(id, { visible: names && active === B.id && B.items[itemId].obj.visible && (!fs || fs.has(itemId)) })); }
   function syncScene() {
     const backdrop = benches[active]?.d.backdrop;
-    room.visible = scenery.visible = backdrop == null;
-    scene.background.set(backdrop ?? WALL);
+    room.visible = scenery.visible = backdrop == null && !PHONG_MOI;
+    scene.background.set(PHONG_MOI ? PM.nen : backdrop ?? WALL);
     list.forEach((B) => {
-      B.root.visible = backdrop == null || B.id === active;
+      B.root.visible = (backdrop == null && !(PHONG_MOI && active)) || B.id === active; /* phong cách mới: đang ở một bàn thì chỉ bàn đó trên nền giấy */
       B.fade.goal = !active || active === B.id || B.d.keep ? 1 : 0; // đang ở bàn nào thì CHỈ dụng cụ bàn đó hiện, phóng to thu nhỏ thế nào cũng vậy (chủ 21/11). keep: món gắn với căn phòng (tivi trên tường) không mờ đi
       const picks = !active || active === B.id;
       B.picks = picks;
-      Object.values(B.items).forEach((it) => { const want = it.touch && picks && it.obj.visible; if (want !== it.pickOn) { it.pickOn = want; if (want) stage.pickable(it.obj, B.id + '/' + it.id); else stage.unpickable(it.obj); } });
+      Object.values(B.items).forEach((it) => { const want = it.touch && picks && it.obj.visible; if (want !== it.pickOn) { it.pickOn = want; if (want) stage.pickable(it.obj, B.id + '/' + it.id); else stage.unpickable(it.obj); if (it.cup) { if (want) stage.pickable(it.cup, B.id + '/' + it.id); else stage.unpickable(it.cup); } } });
       stage.setTag(B.id, { visible: names && !active });
       syncTags(B);
       syncRings(B);
@@ -917,10 +1103,19 @@ export function createLab(host, decl) {
     AV.on = true; AV.age += dt; if (AV.age > 1.5 && !B.seq.busy()) { AV.age = 0; AV.boxes.clear(); }
     const ins = stage.insets || { l: 0, r: 0, t: 0.07, b: 0 }, X0 = ins.l * w + 4, X1 = w - ins.r * w - 4, Y0 = ins.t * h + 2, Y1 = h - 4;
     const obs = []; // vật cản: hộp bao trên màn hình của từng phần của từng món đang hiện trên bàn
-    Object.values(B.items).forEach((it) => { if (!it.obj.visible) return; const p = it.obj.getWorldPosition(V3()); partBoxes(it).forEach(([a, b]) => { const r = boxRect(p, a, b, w, h); if (r) { r.push(it.id); obs.push(r); } }); });
+    /* 03/12 (lỗi 1c): món đang cầm, đang nghiêng, đang bay đo hộp THẬT mỗi khung (hộp lưu sẵn tính lúc món đứng thẳng ở chỗ nghỉ nên chai đang rót bị chip đè);
+       bàn theo lớp: bình đang được mang đi rửa thì cất chip của nó (như 2D), chip không bay theo bình đè lên vòi, cốc thải */
+    const dangDi = (it) => it.obj.position.distanceToSquared(it.home) > 0.0025 || Math.abs(it.obj.rotation.z - (it.rest || 0)) > 0.01 || Math.abs(it.obj.rotation.x) > 0.01;
+    if (B.lop) B.tags.forEach(([tid, itemId]) => { const it = B.items[itemId], an = B.rinsing && dangDi(it) && it.kind !== 'sink'; if (an !== !!it.anDi) { it.anDi = an; if (an) stage.setTag(tid, { visible: false }); else syncTags(B); } });
+    const hopThat = (o, id) => { BX.setFromObject(o); if (BX.isEmpty()) return; const r = boxRect(V3(), BX.min, BX.max, w, h); if (r) { r.push(id); obs.push(r); } };
+    Object.values(B.items).forEach((it) => { if (!it.obj.visible) return; if (B.lop && dangDi(it) && it.kind !== 'gasrig') { hopThat(it.obj, it.id); return; } const p = it.obj.getWorldPosition(V3()); partBoxes(it).forEach(([a, b]) => { const r = boxRect(p, a, b, w, h); if (r) { r.push(it.id); obs.push(r); } }); });
+    if (B.lop) { if (B.stream.visible) hopThat(B.stream, 'dong'); (B.streams || []).forEach((st, i) => { if (st.visible) hopThat(st, 'dong' + i); }); }
     Object.values(B.items).forEach((it) => { const U = it.obj.userData, P = U.pip; if (!P || !it.obj.visible || P.position.y - U.seat < 0.02) return; BX.setFromObject(P); if (BX.isEmpty()) return; const r = boxRect(V3(), BX.min, BX.max, w, h); if (r) { r.push('pip:' + it.id); obs.push(r); } }); // ống hút đang được cầm: nhãn né nó
     AV.eq = AV.eq || host.querySelector('.lk-eqcard'); // thẻ phương trình ở đáy cảnh: nhãn không nằm lên thẻ
     const eq = AV.eq && !AV.eq.hidden && host.contains(AV.eq) ? [ /* bố cục ba cột: thẻ nằm ngoài cảnh thì không còn là vật cản */AV.eq.offsetLeft - 6, AV.eq.offsetTop - 6, AV.eq.offsetLeft + AV.eq.offsetWidth + 6, h] : null;
+    /* 05/12 (E3): mọi tấm nổi trên cảnh (ô So các lượt, chip câu hỏi, dải lượt, cụm nút) là vật cản của chip như thẻ phương trình: trước đây chỉ né thẻ phương trình nên ô So ở góc dưới đè chip bình tia */
+    const hr = host.getBoundingClientRect(), tam = [];
+    host.querySelectorAll('.mx-so, .mx-chip, .mx-luot, .lk-modes, .lk-zm').forEach((e) => { if (e.hidden || !e.offsetWidth || e.closest('[hidden]')) return; const r = e.getBoundingClientRect(); if (r.width && r.height) tam.push([r.left - hr.left - 6, r.top - hr.top - 6, r.right - hr.left + 6, r.bottom - hr.top + 6]); });
     const todo = [];
     B.tags.forEach(([, itemId]) => {
       const el = B.tagEls[itemId], it = B.items[itemId]; if (el.style.display === 'none') return;
@@ -958,7 +1153,13 @@ export function createLab(host, decl) {
         if (b > Y1) k += 1e6;
         if (hm) { const g = xaMon(l, tp, r, b); k += g > th ? 6e4 + g * 200 : g * 4; }
         placed.forEach((q) => { const a = overlap(l - 4, tp - 4, r + 4, b + 4, q); if (a) k += 2e5 + a; });
+        /* 05/12 (đợt 02 CHEM10-12, B4/HT11): không ≥ 4 chip thẳng một hàng ngang. Chỗ đặt có tâm ngang hàng (lệch dưới nửa chiều cao chip thấp hơn, như B4) với ≥ 3 chip đã đặt
+           bị phạt nặng hơn chip xa món, nhẹ hơn đè chip: kệ 5 chai khác chất mỗi chai một chip trước đây đặt cả 4–5 chip ngay trên nắp cùng một độ cao */
+        { /* "thẳng hàng" như B4: tâm lệch dưới nửa chiều cao chip thấp hơn. Không bắc cầu, nên đếm quanh TỪNG chip (chỗ đang thử và mọi chip đã đặt ngang nó) */
+          const cy = (tp + b) / 2, cung = (y1, h1, y2, h2) => Math.abs(y1 - y2) < Math.min(h1, h2) / 2, ds = placed.map((q) => [(q[1] + q[3]) / 2, q[3] - q[1]]).concat([[cy, th]]);
+          const n = Math.max(...ds.filter(([y, hh]) => cung(y, hh, cy, th)).map(([y, hh]) => ds.filter(([y2, h2]) => cung(y, hh, y2, h2)).length)); if (n >= 4) k += 8e4 * (n - 3); }
         if (eq) { const a = overlap(l, tp, r, b, eq); if (a) k += 1e5 + a; }
+        tam.forEach((o) => { const a = overlap(l, tp, r, b, o); if (a) k += 1e5 + a; });
         const per = {}; obs.forEach((o) => { const a = overlap(l + 2, tp + 2, r - 2, b - 2, o); if (a > (per[o[4]] || 0)) per[o[4]] = a; }); // mỗi món tính phần bị che lớn nhất
         for (const id in per) k += per[id] * (B.lop && B.items[id] && B.items[id].spec.lop === 'sau' && B.items[id].tang !== 'T3' ? 0.25 : 1); /* bàn theo lớp: chip lấn khung kệ, chậu ở mép sau (phối cảnh đẩy chúng vào giữa màn) nhẹ hơn lấn món trên trạm; chai trên kệ vẫn tính đủ */
         if (k < bk) { bk = k; best = i; }
@@ -1000,9 +1201,15 @@ export function createLab(host, decl) {
     if (key === FIT.key && FIT.pts.length && (FIT.age < 0.3 || B.seq.busy() || F)) return;
     FIT.key = key; FIT.age = 0; const pts = FIT.pts = [];
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    /* 05/12 (E11, LOGIC_FINAL 5.22 cho 3D): KHUNG THẤP thì món chính được ưu tiên như 2D. Sân khấu dưới 480 px (khung 850 có thanh chạy, thẻ dưới) mà vẫn canh vừa cả bàn
+       thì ống phản ứng chỉ còn ≈ 65 px. Bàn theo lớp, không cận cảnh: kệ chỉ cần thấy tới đỉnh món cao nhất đặt trên kệ (tấm kệ trên trống được ra ngoài khung),
+       chậu rửa của cụm rửa được tràn 30 % thân về phía phải (vòi, bình tia, cốc thải, mọi món khác giữ trọn). Khung từ 480 px giữ nguyên như đã chốt. */
+    const thap = B.lop && !F && !FR && host.clientHeight > 0 && host.clientHeight * (1 - ((stage.insets || {}).t || 0) - ((stage.insets || {}).b || 0)) < 480;
+    let capKe = -Infinity; if (thap) Object.values(B.items).forEach((it) => { if (!it.obj.visible || it.tang !== 'T3') return; const p = it.obj.getWorldPosition(V3()); partBoxes(it).forEach(([, b]) => { capKe = Math.max(capKe, p.y + b.y + 0.1); }); });
     Object.values(B.items).forEach((it) => {
       if (!it.obj.visible || (F && !F.ids.includes(it.id)) || (FR && !FR.ids.includes(it.id))) return; const p = it.obj.getWorldPosition(V3()); pts.push(p);
-      partBoxes(it).forEach(([a, b]) => { for (let i = 0; i < 8; i++) pts.push(V3(p.x + (i & 1 ? b.x : a.x), p.y + (i & 2 ? b.y : a.y), p.z + (i & 4 ? b.z : a.z))); });
+      const ke = thap && it.kind === 'ke' && capKe > -Infinity, chau = thap && it.kind === 'sink' && it.spec.tram === 'rua';
+      partBoxes(it).forEach(([a, b]) => { const bx = chau ? a.x + 0.7 * (b.x - a.x) : b.x, cy = capKe - p.y, ay = ke ? Math.min(a.y, cy) : a.y, by = ke ? Math.min(b.y, cy) : b.y; /* tấm kệ nằm hẳn trên mức cắt: cả hộp hạ về mức cắt */ for (let i = 0; i < 8; i++) pts.push(V3(p.x + (i & 1 ? bx : a.x), p.y + (i & 2 ? by : ay), p.z + (i & 4 ? b.z : a.z))); });
     });
     if (F) F.extra.forEach((p) => pts.push(p.clone()));
     pts.forEach((p) => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
@@ -1108,6 +1315,7 @@ export function createLab(host, decl) {
     act(bid, sid, k) {
       const B = benches[bid], s = B.d.steps.find((x) => x.id === sid); if (!s) return false;
       if (active !== bid || !hands) return false;
+      { const o = s.options && pickOpt(B, s, k); if (o && can(B, s) && optOff(B, s, o)) { say(`"${o.label}" đã gán ở việc khác. Mỗi nhãn chỉ gán một lần.`); return false; } }
       const g = s.guard && can(B, s) && s.guard(B, pickOpt(B, s, s.range ? undefined : k) || optsOf(s)[0]); if (g) { say(g); return false; } // giáo án chặn việc: chỉ nói lời của giáo án
       if (act(B, s, pickOpt(B, s, s.range ? undefined : k))) return true;
       if (!B.seq.busy()) { const n = nextStep(B); say(B.run ? 'Thí nghiệm đã chạy. Rửa dụng cụ rồi mới làm lại được.' : n && n !== s ? `Làm việc này trước: ${n.label}.` : `Việc "${s.label}" đã làm.`); }
@@ -1117,6 +1325,14 @@ export function createLab(host, decl) {
     reset(bid) { const B = benches[bid]; B.seq.flush(); reset(B); syncScene(); emit(B); },
     // Đặt sẵn bàn: làm ngay (không hoạt cảnh) một số việc đầu. todo = [[id việc, số thứ tự lựa chọn], ...]
     preset(bid, todo) { const B = benches[bid]; B.seq.flush(); reset(B); todo.forEach(([sid, k]) => { if (sid === 'rinse') { reset(B); return; } const s = B.d.steps.find((x) => x.id === sid); if (!s) return; act(B, s, pickOpt(B, s, k), true); finishRun(B); }); B.focus = null; syncScene(); emit(B); }, // dựng lại trạng thái đã lưu thì không vào cận cảnh (cận cảnh chỉ dành cho lúc tay đang làm)
+    /* DỰNG LẠI MỘT LƯỢT ĐÃ CHẠY (03/12, lỗi G1): level = mức của lượt (dòng kết quả đã lưu). Làm ngay mọi việc của bàn với đúng mức đó rồi chạy xong lần chạy,
+       để màn xem lại (màn Giải thích) thấy bình, xi-lanh, đồng hồ, đồ thị đúng như lúc đo, không phải bàn trống. Việc tuỳ chọn chỉ làm khi lượt có mức khác mức của bài. */
+    replay(bid, level) {
+      const B = benches[bid]; if (!B || !level) return false; const ref = B.d.ref || {};
+      const todo = B.d.steps.filter((s) => !B.off.has(s.id) && !(s.optional && (!s.var || level[s.var] == null || level[s.var] === ref[s.var])))
+        .map((s) => [s.id, s.options ? Math.max(0, s.options.findIndex((o) => o.v === level[s.var])) : s.range ? level[s.var] : undefined]);
+      api.preset(bid, todo); return true;
+    },
     // Chế độ một bình: key = 'ref' | 'exp' | null. Món khai of khác key thì ẩn đi. Bàn được dọn sạch khi đổi chế độ.
     solo(bid, key) { const B = benches[bid]; B.seq.flush(); B.solo = key || null; Object.values(B.items).forEach((it) => { if (it.spec.of) it.obj.visible = !B.solo || it.spec.of === B.solo; }); reset(B); syncScene(); emit(B); },
     // Đặt con số cho một việc có lượng tự chọn (chưa làm gì trên bàn). Trả về con số sau khi làm tròn và chặn theo dụng cụ.
@@ -1139,7 +1355,7 @@ export function createLab(host, decl) {
       return {
         busy, run: B.run, level: B.level,
         steps: B.d.steps.filter((s) => !B.off.has(s.id)).map((s, i) => ({ id: s.id, n: i + 1, label: s.label, role: s.role, done: !!B.st[s.id], next: n === s && !busy, can: can(B, s),
-          options: s.options ? s.options.map((o, k) => ({ k, label: o.label, on: !!B.st[s.id] && B.level[s.var] === o.v })) : null,
+          options: s.options ? s.options.map((o, k) => ({ k, label: o.label, on: !!B.st[s.id] && B.level[s.var] === o.v, off: optOff(B, s, o) })) : null,
           range: s.range ? { ...s.range, want: wantOf(B, s), ref: (B.d.ref || {})[s.var], value: B.st[s.id] ? B.level[s.var] : null } : null })),
         rinse: B.d.rinse ? { label: B.d.rinse.label || 'Rửa dụng cụ, làm lại', can: !busy && (!!B.run || Object.keys(B.st).length > 0), next: !!(B.run && B.run.done) && !busy } : null,
       };
@@ -1159,16 +1375,18 @@ export function createLab(host, decl) {
         mon.push({ id: it.id, kind: it.kind, lop: it.spec.lop || null, tang: it.tang || 'T0', tram: it.spec.tram ?? null, gan: !!it.spec.in || it.kind === 'gasrig', dung: used.has(it.id), coDinh: coDinh(it), day: p.y, dinh: top, dangCam: it.obj.position.distanceTo(it.home) > 0.05, l: x0, t: y0, r: x1, b: y1, bx0, bx1 });
       });
       const tren = mon.filter((q) => !q.gan), cao = Math.max(...tren.map((q) => q.dinh)) - Math.min(...tren.map((q) => q.day));
-      const chip = [], oTag = (el, ids, s) => { if (!el || el.style.display === 'none' || !el.offsetWidth) return; const r = el.getBoundingClientRect(); chip.push({ s, ids, l: r.left - hr.left, t: r.top - hr.top, r: r.right - hr.left, b: r.bottom - hr.top }); };
+      const chip = [], oTag = (el, ids, s) => { if (!el || el.style.display === 'none' || !el.offsetWidth || !/translate\(/.test(el.style.transform)) return; /* chip chưa được đặt (chưa có translate, nằm ở góc 1,1): chưa đo */ const r = el.getBoundingClientRect(); chip.push({ s, ids, l: r.left - hr.left, t: r.top - hr.top, r: r.right - hr.left, b: r.bottom - hr.top }); };
       B.tags.forEach(([, itemId]) => oTag(B.tagEls[itemId], [itemId], B.items[itemId].spec.tag));
       B.keTags.forEach(([, ids, el, text]) => oTag(el, ids, text));
-      return { mode: '3d', ban: B.id, vung: { l: ins.l * w, t: ins.t * h, r: w - ins.r * w, b: h - ins.b * h }, rot: !!B.stream.visible || B.seq.busy(), cao, mon, chip };
+      /* canh: cụm đang cận cảnh (H1, H2; null = khung cả bàn); toi: máy quay đã tới khung cận cảnh (không còn lia) */
+      return { mode: '3d', ban: B.id, vung: { l: ins.l * w, t: ins.t * h, r: w - ins.r * w, b: h - ins.b * h }, rot: !!B.stream.visible || B.seq.busy(), cao, mon, chip, canh: B.focus ? B.focus.ids.slice() : null, toi: !FIT.g && FIT.slow <= 0 };
     },
     update(dt) {
+      if (PHONG_MOI && (pmT += dt) > 0.4) { pmT = 0; list.forEach((B) => { apPhongCach(B.g); apPhongCach(B.root); }); } /* món dựng lại giữa chừng (kệ, ống thêm) cũng được tô + viền */
       if (active && tagFocus && benches[active].d.tagFocus && (tagT += dt) > 0.25) { tagT = 0; const B0 = benches[active], fs = focusSet(B0), k = fs ? [...fs].sort().join() : ''; if (k !== B0.tagKey) syncTags(B0); } // việc kế tiếp đổi thì đổi theo bộ thẻ đang hiện
       // Máy quay ở một bàn: tâm nhìn (dời bằng Shift + kéo, kéo chuột phải, hai ngón, hoặc cuộn vào chỗ con trỏ) không rời khỏi bàn đang xem
       if (active) {
-        const t = CTRL.target, v = benches[active].view.target, isl = benches[active].d.island !== false, hx = isl ? 3.3 : 5.5, hz = isl ? 1.8 : 0.6, y0 = isl ? 0.15 : v[1] - 3.2, y1 = isl ? 3.4 : v[1] + 3.2;
+        const t = CTRL.target, v = benches[active].view.target, isl = benches[active].d.island !== false, hx = benches[active].hx || (isl ? 3.3 : 5.5), hz = benches[active].hx ? 3 : isl ? 1.8 : 0.6, /* bàn theo lớp sâu 6: tâm nhìn tới mép sau (bồn, kệ) */ y0 = isl ? 0.15 : v[1] - 3.2, y1 = isl ? 3.4 : v[1] + 3.2;
         const nx = clamp(t.x, v[0] - hx, v[0] + hx), ny = clamp(t.y, y0, y1), nz = clamp(t.z, v[2] - hz, v[2] + hz);
         if (nx !== t.x || ny !== t.y || nz !== t.z) { stage.camera.position.x += nx - t.x; stage.camera.position.y += ny - t.y; stage.camera.position.z += nz - t.z; t.set(nx, ny, nz); }
       }
@@ -1187,7 +1405,7 @@ export function createLab(host, decl) {
           // TÍN HIỆU PHẢN ỨNG XONG của từng bình: nhãn của bình đổi sang màu "xong" + nháy, vòng sáng dưới bình nháy, và báo cho bài học
           B.run.marks.forEach((m) => { if (m.fired || B.run.t < m.at) return; m.fired = true; stage.setTag(B.id + '/' + m.tag, { done: true }); const el = B.tagEls[m.tag]; if (el) { el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop'); } if (m.ring) B.pulse[m.ring] = 2.4; syncRings(B); if (cb.mark) cb.mark(B.id, m); });
           if (r && r.done && r.end) { B.run = null; emit(B); } // lần chạy kết thúc hẳn (ví dụ bàn tự khoá phễu khi khí thoát ra): làm tiếp được, không cần rửa
-          else if (r && r.done) { B.run.done = true; B.run.row = B.d.chem.row ? B.d.chem.row(B) : null; emit(B); if (cb.done) cb.done(B.id, B.run.row); }
+          else if (r && r.done) { B.run.done = true; B.run.row = B.d.chem.row ? B.d.chem.row(B) : null; dipVe(B); emit(B); if (cb.done) cb.done(B.id, B.run.row); }
         }
         const pk = Object.keys(B.pulse); if (pk.length) { pk.forEach((id) => { B.pulse[id] -= dt; if (B.pulse[id] <= 0) delete B.pulse[id]; }); if (Object.keys(B.pulse).length !== pk.length) syncRings(B); }
         Object.entries(B.rings).forEach(([id, r]) => { const p = B.items[id].obj.position; r.position.x = p.x; r.position.z = p.z; r.userData.update(dt); });

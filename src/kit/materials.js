@@ -1,6 +1,7 @@
 // Bảng màu và vật liệu dùng chung. Visual style S2 "phòng lab hiện đại" (chủ chốt 18/11):
 // trắng, xám lạnh, mặt bàn đen mờ, inox, thuỷ tinh trong và nâu, đúng MỘT màu nhấn là xanh lam.
 import * as THREE from 'three';
+import { PHONG_MOI } from './phong_cach_moi.js';
 
 export const PAL = {
   wall: 0xf2f4f5, floor: 0xd3d7da, ceiling: 0xffffff,
@@ -27,7 +28,8 @@ export function glassMat(color = 0xffffff, opacity = 0.16, side = THREE.FrontSid
   // Thuỷ tinh thật: nhìn thẳng thì gần như trong suốt, nhìn xiên ở mép thì đậm và sáng. Chỉ bật khi QUALITY.fresnel.
   // QUALITY.edge (bản thử ?look=g): giữa thân trong hơn để không phủ mờ thứ bên trong, mép ngả xám xanh sẫm để còn đọc được trên nền sáng.
   const edge = !!QUALITY.edge;
-  if (QUALITY.fresnel) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float lkF = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); ' + (edge ? 'float lkE = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.11, 0.14), smoothstep(0.12, 0.7, lkE)); diffuseColor.a = clamp(diffuseColor.a * mix(0.12, 4.2, lkE), 0.0, 0.96);' : 'diffuseColor.a = clamp(diffuseColor.a * mix(0.4, 3.2, lkF), 0.0, 0.95);') + '\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'lkglass' + (edge ? 1 : 0); }
+  const net = edge && PHONG_MOI; /* phong cách mới (làm thử 04/12): mép kính thành nét tối hẹp, rõ như viền khối đặc */
+  if (QUALITY.fresnel) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float lkF = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2); ' + (net ? 'float lkE = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.35); float lkN = smoothstep(0.42, 0.62, lkE); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.18, 0.21), lkN); diffuseColor.a = clamp(mix(diffuseColor.a * 0.5, 0.95, lkN), 0.0, 0.96);' : edge ? 'float lkE = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.11, 0.14), smoothstep(0.12, 0.7, lkE)); diffuseColor.a = clamp(diffuseColor.a * mix(0.12, 4.2, lkE), 0.0, 0.96);' : 'diffuseColor.a = clamp(diffuseColor.a * mix(0.4, 3.2, lkF), 0.0, 0.95);') + '\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'lkglass' + (net ? 2 : edge ? 1 : 0); }
   return m;
 }
 // Một vật thuỷ tinh = 2 lưới cùng hình: mặt sau (thành trong) + mặt trước (thành ngoài).

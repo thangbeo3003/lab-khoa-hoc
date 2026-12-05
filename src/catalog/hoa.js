@@ -83,7 +83,20 @@ export const LESSONS = [
   {"code": "CHEM12-59", "order": 75, "grade": 12, "chapter": 8, "chapterTitle": "Sơ lược về dãy kim loại chuyển tiếp thứ nhất và phức chất", "lesson": 30, "lessonTitle": "Ôn tập chương 8", "pages": "142–143", "wave": 3, "kind": "mo-hinh"},
 ];
 
+// DANG_DUNG (04/12, đợt Antigravity): bài đang dựng theo đợt. Bài học chạy như bài trong READY (nút mode, &buoc=N) nhưng KHÔNG hiện trên menu chọn bài.
+// Chủ duyệt bài thì Lead chuyển dòng sang READY. QUY_TRINH_DOT_ANTIGRAVITY.md mục 3 (M6).
+export const DANG_DUNG = {
+  'CHEM10-25': { modes: ['2d', '3d'] }, 'CHEM12-12': { modes: ['2d', '3d'] }, 'CHEM12-05': { modes: ['2d', '3d'] },
+  /* đợt 02 (05/12): */ 'CHEM10-12': { modes: ['2d', '3d'] },
+  /* đợt 03 (05/12): */ 'CHEM11-43': { modes: ['2d', '3d'] }, 'CHEM12-07': { modes: ['2d', '3d'] }, 'CHEM10-17': { modes: ['2d', '3d'] }, 'CHEM12-24': { modes: ['2d', '3d'] }, 'CHEM12-35': { modes: ['2d', '3d'] },
+  /* đợt 04 (05/12): */ 'CHEM11-01': { modes: ['2d', '3d'] }, 'CHEM12-15': { modes: ['2d', '3d'] }, 'CHEM11-47': { modes: ['2d', '3d'] },
+};
 export const READY = {
+  'CHEM11-35': { href: './index.html?bai=CHEM11-35', modes: ['2d', '3d'], title: 'Arene với KMnO₄: vòng bền, nhánh –CH₃ bị oxi hoá', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
+  'CHEM11-27': { href: './index.html?bai=CHEM11-27', modes: ['2d', '3d'], title: 'Alkane: vì sao C₆H₁₄ trơ ở điều kiện thường?', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
+  'CHEM12-21': { href: './index.html?bai=CHEM12-21', modes: ['2d', '3d'], title: 'Aniline gặp nước Br₂: kết tủa trắng nói lên điều gì?', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
+  'CHEM11-42': { href: './index.html?bai=CHEM11-42', modes: ['2d', '3d'], title: 'Phenol: vòng benzene dễ bị thế', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
+  'CHEM11-36': { href: './index.html?bai=CHEM11-36', modes: ['2d', '3d'], title: 'Dẫn xuất halogen: tách ion Br⁻ khỏi C₂H₅Br', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
   'CHEM11-16': {href:'./index.html?bai=CHEM11-16',modes:['2d','3d'],title:'Mưa acid từ NOₓ và SO₂',label:'Thử nghiệm'},
   'CHEM10-04': { href: './index.html?bai=CHEM10-04&bo-thu=blender', modes: ['2d', '3d'], title: 'Tốc độ phản ứng: nhanh hay chậm do đâu?' },
   'CHEM10-08': { href: './index.html?bai=CHEM10-08', modes: ['2d', '3d'], title: 'Nguyên tố hoá học · Khối phổ kế', label: 'Thử nghiệm' },

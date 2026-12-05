@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PAL, glassMat, glassPair, glassShell, liquidMat, solidMat, steelMat, canvasTexture, contactShadow, FONT } from './materials.js';
 import { gradDecal } from './labware.js';
+import { PHONG_MOI } from './phong_cach_moi.js';
 
 const V2 = (p) => new THREE.Vector2(p[0], p[1]);
 const lathe = (pts, seg = 48) => new THREE.LatheGeometry(pts.map(V2), seg);
@@ -201,8 +202,8 @@ export function makeGasSyringe({ L = 1.25, r = 0.17, travel = 1.1, max = 100, di
 // ---------- Chậu rửa inox nhỏ đặt trên bàn + vòi cổ ngỗng. userData.setFlow(true) cho nước chảy ----------
 export function makeSink({ w = 1.4, d = 1.25 } = {}) {
   const g = new THREE.Group(), steel = steelMat(), box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
-  const rim = box(w, 0.06, d, steel); rim.position.y = 0.03; rim.receiveShadow = true;
-  const bowl = box(w - 0.2, 0.02, d - 0.2, solidMat(0x565d66, 0.35, { metalness: 0.8 })); bowl.position.y = 0.065;
+  const rim = PHONG_MOI ? box(w, 0.42, d, solidMat(0xf1f1ee, 0.5)) : box(w, 0.06, d, steel); rim.position.y = PHONG_MOI ? 0.21 : 0.03; rim.receiveShadow = true; rim.castShadow = PHONG_MOI; /* phong cách mới: chậu sứ trắng đặt trên bàn như ảnh 2D (H7) */
+  const bowl = box(w - 0.2, 0.02, d - 0.2, PHONG_MOI ? solidMat(0xc9ccd0, 0.5) : solidMat(0x565d66, 0.35, { metalness: 0.8 })); bowl.position.y = PHONG_MOI ? 0.425 : 0.065;
   const zb = -d / 2 + 0.13;
   const curve = new THREE.CatmullRomCurve3([[0, 0, zb], [0, 1.45, zb], [0, 1.8, zb + 0.2], [0, 1.8, -0.12], [0, 1.6, 0.04]].map((q) => new THREE.Vector3(...q)));
   const tap = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.05, 12), steel); tap.castShadow = true;

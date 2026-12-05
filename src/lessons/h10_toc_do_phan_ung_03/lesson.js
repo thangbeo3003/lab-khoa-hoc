@@ -72,7 +72,7 @@ export function createLesson(shell) {
   // ---------- Cảnh: vùng an toàn, tới bàn ----------
   const syncInsets = bindSafeArea(shell, stage, () => (eqCard.hidden ? 0 : eqCard.offsetHeight));
   tuckHandles(shell, () => requestAnimationFrame(() => syncInsets())); // nút thu gọn hai bảng nổi: bảng thu vào thì cảnh 3D lấy lại chỗ
-  if (!flat) zoomBox(lab, shell.els.stage);  /* thanh mức zoom − 100% + ở góc trên của cảnh */
+  zoomBox(lab, shell.els.stage); /* 04/12: 2D cũng phóng to, dời khung được (LOGIC_FINAL 5.20) nên thanh − % + hiện ở cả hai mode */  /* thanh mức zoom − 100% + ở góc trên của cảnh */
   let shown = null;
   function showEq(id) {
     const b = id && BENCH[id]; eqCard.hidden = !b; if (!b) return;
@@ -281,6 +281,8 @@ export function createLesson(shell) {
     lab, state: S,
     mix: {
       bid: () => steps[S.step].bench, reset: resetStep,
+      /* màn Giải thích đọc lại kết quả (shell/mix.js, lỗi G1): dựng lại lượt gần nhất của bước i bằng lab.replay; lần sau vào lại bước i thì bàn đặt lại như thường */
+      replay(i) { const b = steps[i] && steps[i].bench, r = b && latest(i); if (!r || !lab.replay) return; lab.replay(b, r.level); S.at[b] = -1; },
       knob: {
         rows: () => Object.entries(D.rows).flatMap(([step, list]) => list.map(r => ({ ...r, step: Number(step), id: step + '/' + r.key }))),
         same: r => r.step === S.step && r.key === lab.benches[steps[S.step].bench]?.run?.row?.key,

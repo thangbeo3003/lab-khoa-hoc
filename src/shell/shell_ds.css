@@ -548,6 +548,7 @@ dialog.hg-compare.hg-dock { position:absolute; inset:auto 12px 10px 12px; width:
 @media (max-width:899px) {
   .ds.is-v3 .lk-stage.has-modes .lk-eqcard.is-bottom { top:auto; bottom:8px; }
   .ds.is-v3 .lk-stage.has-modes .lk-eqcard.is-bottom em { display:none; }
+  .ds.is-v3 .lk-stage.has-modes .lk-eqcard.is-bottom:not(:has(b:not(:empty))) { display:none; } /* 05/12: bước chấm để eq trống (CH5) thì khung hẹp không còn viên trắng rỗng */
   .ds.is-v3 .lk-stage.has-modes .lk-toast { top:60px; left:12px; right:12px; max-width:none; }
 }
 

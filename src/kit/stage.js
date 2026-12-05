@@ -10,14 +10,20 @@ import { addLights } from './room.js';
 // và khi trình duyệt đang thu nhỏ trang). Vẫn bị chặn ở 2 lần điểm ảnh CSS như cũ. Mặc định 1 = như cũ. Không áp cho điện thoại.
 // smooth (27/11, đối chiếu Lab-SML): máy quay lia tới khung mới theo kiểu rời chậm, đi nhanh ở giữa, hãm trước đích, thời lượng cố định (p.dur, mặc định 0,7 giây).
 // maxRatio: chặn trên của tỉ lệ điểm ảnh vẽ. Cả hai mặc định như cũ, nên bản 1 và bản 2 không đổi; bộ máy bài học (kit/labset.js) mới bật.
-export function createStage(host, { leader = false, oversample = 1, smooth = false, maxRatio = 2 } = {}) {
+export function createStage(host, { leader = false, oversample = 1, smooth = false, maxRatio = 2, adaptiveQuality = false } = {}) {
   const mobile = matchMedia('(max-width: 899px)').matches || navigator.maxTouchPoints > 1;
   QUALITY.mobile = mobile;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   const FILM = /[?&]film=1/.test(location.search); // chế độ quay phim: không tự chạy, vẽ dày gấp ba để phóng to vẫn nét
-  const ratio = () => (FILM ? 3 : Math.min((window.devicePixelRatio || 1) * (window.__uiZoom || 1) * (mobile ? 1 : oversample), maxRatio)); // vẽ đủ điểm ảnh của màn hình, kể cả khi trang được phóng bằng CSS zoom
+  const forcedQuality = adaptiveQuality && new URLSearchParams(location.search).get('hinh');
+  const qualityKey = 'sa_ban:muc_hinh';
+  let lightQuality = forcedQuality === 'nhe';
+  if (adaptiveQuality && !forcedQuality) {
+    try { lightQuality = localStorage.getItem(qualityKey) === 'nhe'; } catch { /* lưu trữ riêng tư */ }
+  }
+  const ratio = () => (FILM ? 3 : lightQuality ? 1 : Math.min((window.devicePixelRatio || 1) * (window.__uiZoom || 1) * (mobile ? 1 : oversample), maxRatio)); // vẽ đủ điểm ảnh của màn hình, kể cả khi trang được phóng bằng CSS zoom
   renderer.setPixelRatio(ratio());
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !lightQuality; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
   renderer.domElement.className = 'lk-canvas';
   host.appendChild(renderer.domElement);
@@ -197,8 +203,27 @@ export function createStage(host, { leader = false, oversample = 1, smooth = fal
     after.forEach((f) => f(dt)); // vẽ thêm sau khung chính (ví dụ khung cận cảnh)
     layoutTags();
   }
+  let sampleStart = 0;
+  const frameTimes = [];
+  let sampling = adaptiveQuality && !forcedQuality && !lightQuality && !FILM;
+  function sampleQuality(now) {
+    if (!sampling) return;
+    if (document.hidden || now-last > 500) { sampleStart=0; frameTimes.length=0; return; }
+    if (!sampleStart) { sampleStart=now; return; }
+    frameTimes.push(now-last);
+    if (now-sampleStart < 2000 || frameTimes.length < 8) return;
+    sampling=false;
+    frameTimes.sort((a,b)=>a-b);
+    if (frameTimes[Math.floor(frameTimes.length/2)] > 33) {
+      lightQuality=true;
+      renderer.shadowMap.enabled=false;
+      resize();
+      try { localStorage.setItem(qualityKey,'nhe'); } catch { /* máy vẫn dùng mức nhẹ cho lượt này */ }
+    }
+  }
   function tick(now) {
     if (!running) return;
+    sampleQuality(now);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     advance(dt);
     requestAnimationFrame(tick);

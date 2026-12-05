@@ -2,7 +2,7 @@
 // Bài học cắm vào qua shell.attach(lesson) với: enter(i), renderPanel(i, host), isDone(i).
 // Trang có <html data-ui="ds">: thêm vỏ app theo DESIGN_SYSTEM.md (sidebar, topbar có breadcrumb); kiểu dáng ở ds.css + shell_ds.css. Logic bước, lưu tiến độ, phím tắt không đổi.
 import { icon } from '../free/icons.js';
-import { READY } from '../catalog/hoa.js';
+import { READY, DANG_DUNG } from '../catalog/hoa.js';
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -65,7 +65,7 @@ export function createShell(root, { meta, steps }) {
   // BA NÚT MODE trên sân khấu (chủ 26/11: "vào bài chọn mode cho trực quan hơn"): 2D · 3D · Thực tế, chỉ ở bài có meta.book và có trong READY của danh mục.
   // Mode đang xem sáng; mode chưa có mờ, chạm thì báo "Sắp ra mắt". Bấm mode khác: đổi &mode= trên địa chỉ, giữ bước khi đổi giữa hai cách xem cùng hoạt động.
   // Cụm nút nằm trong cảnh; kit/labui.js (zoomBox) đặt nó sát bên trái ô phóng to.
-  const Q = new URLSearchParams(location.search), READY_ = FULL && meta.book && READY[meta.book.code];
+  const Q = new URLSearchParams(location.search), READY_ = FULL && meta.book && (READY[meta.book.code] || DANG_DUNG[meta.book.code]); /* bài đang dựng theo đợt: chạy như bài READY, chỉ không lên menu */
   if (READY_) {
     // mode đang xem THẬT: theo &mode= trên địa chỉ; không có thì là 3D (bài mở 3D khi không ghi mode), bài chưa có 3D thì mode đầu tiên của danh mục
     const has = READY_.modes || [], ALL = ['2d', '3d', 'thuc-te'], cur = ALL.includes(Q.get('mode')) ? Q.get('mode') : has.includes('3d') ? '3d' : has[0];
@@ -136,7 +136,8 @@ export function createShell(root, { meta, steps }) {
     }
     els.card.replaceChildren(...kids.filter(Boolean));
   }
-  const canEnter = (i) => !lesson?.canEnter || lesson.canEnter(i);
+  let boKhoa = false; /* 04/12: Trình chiếu bỏ mọi khoá bước (DEFINE_UX mục 3b, dòng "Chế độ Trình chiếu bỏ mọi khoá"); khung MIX bật qua setBoKhoa, bài chỉ khai canEnter theo D.done, không tự dò lớp CSS của khung */
+  const canEnter = (i) => boKhoa || !lesson?.canEnter || lesson.canEnter(i);
   function renderRail() {
     [...els.rail.children].forEach((b, i) => { b.disabled = !canEnter(i); b.classList.toggle('is-on', i === state.step); b.classList.toggle('is-done', !!lesson && lesson.isDone(i)); if (i === state.step) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
     // Chuỗi nhân quả sáng theo bước: bước nào khai báo link (số thứ tự mắt xích, hoặc mảng) thì mắt xích đó sáng
@@ -145,8 +146,8 @@ export function createShell(root, { meta, steps }) {
     els.count.textContent = `Bước ${state.step + 1} / ${steps.length}`;
     els.prev.disabled = state.step === 0; els.next.disabled = state.step === steps.length - 1 || !canEnter(state.step + 1);
   }
-  function go(i) {
-    if (i < 0 || i >= steps.length || !canEnter(i)) return;
+  function go(i, quaKhoa = false) { /* quaKhoa: mở bằng link ?buoc= (attach), không qua khoá bước */
+    if (i < 0 || i >= steps.length || (!quaKhoa && !canEnter(i))) return;
     state.step = i; save();
     if (READY_ && Q.has('buoc')) {
       const url = new URL(location.href);
@@ -165,14 +166,17 @@ export function createShell(root, { meta, steps }) {
 
   const shell = {
     els, state, save, go,
+    setBoKhoa(v) { boKhoa = !!v; if (lesson) renderRail(); },
     refresh: () => { renderCard(); renderRail(); },
     rerenderPanel: () => { els.panel.replaceChildren(); lesson.renderPanel(state.step, els.panel); },
     setScore: (t) => { els.score.textContent = t; },
     attach(l) {
       lesson = l;
       let i = startStep();
-      while (i > 0 && !canEnter(i)) i--;
-      go(i);
+      /* link ?buoc=N (đổi 2D/3D, link giáo viên, bộ chụp kiểm) mở đúng bước được gọi, không qua khoá bước; khoá chỉ áp khi mở bài không có ?buoc và khi bấm lộ trình (04/12, đợt 01 CHEM10-25: bài đầu tiên có khoá bước) */
+      const coLink = READY_ && Number.isInteger(Number(Q.get('buoc'))) && i === Number(Q.get('buoc')) - 1;
+      while (!coLink && i > 0 && !canEnter(i)) i--;
+      go(i, coLink);
     },
     full: FULL,
   };

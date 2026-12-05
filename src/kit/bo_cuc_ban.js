@@ -40,10 +40,17 @@ export const LOP = { sau: 0, giua: 1, truoc: 2 };
 // sơ đồ chủ duyệt 03/12 (mặt kệ cỡ 1,5–2 lần bình nón): kệ 38 cm làm cả bàn cao gấp đôi, bình phản ứng còn 40 px ở khung 850 (soát 03/12).
 export const KE_CAO = 26;
 export const coLop = (d) => !!(d && d.items && d.items.some((it) => it.lop));
-const CHAI = new Set(['bottle', 'jar', 'dropper']);
+const CHAI = new Set(['bottle', 'jar', 'dropper']), BINH = new Set(['flask', 'tube']); /* BINH: bình phản ứng, tâm trạm tính theo nó */
 const DE = new Set(['xpaper', 'rack', 'hotplate', 'tray', 'balance']); /* đế thấp T1 */
 const GIA = new Set(['clamp', 'stand']); /* giá kẹp T2 */
 export const laKe = (it) => it.kind === 'ke';
+// KỆ DÀI TỰ NHIÊN (04/12, chủ: "k cần gom n về 1 góc nữa-hãy để thật tự nhiên"): mặc định (hình B) và bản minh hoạ; &ke=gon hoặc &phong-cach=cu xem lại kệ gọn.
+// Kệ chạy dọc mép sau bàn sau toàn bộ dải trạm và dụng cụ (như kệ thuốc thử của bàn thí nghiệm thật, Lab-SML), chai đứng ở đầu trái kệ; trạm ở trước kệ che một phần kệ.
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+// HÌNH CHUẨN B (chủ 04/12 "Chọn B đồ thật", "ổn quá"; LOGIC_FINAL_BAN_THI_NGHIEM mục 4b): MẶC ĐỊNH khi link không có phong-cach; &phong-cach=cu xem hình cũ, &phong-cach=moi bản minh hoạ.
+const PC = QS ? QS.get('phong-cach') : null;
+export const PHONG_THUC = !!QS && (PC === 'thuc' || PC == null);
+export const KE_DAI = !!QS && (PHONG_THUC || PC === 'moi') && QS.get('ke') !== 'gon';
 const laRua = (it) => it.tram === 'rua';
 const laTram = (t) => typeof t === 'string' && t !== 'mau' && t !== 'thu' && t !== 'rua';
 
@@ -74,8 +81,10 @@ export const coDinh = (it) => ['xpaper', 'rack', 'clamp', 'stand', 'ke', 'sink',
 // sau = kệ GỌN bên trái dải trạm (03/12 tối), chai xếp mẫu (nhịp trái) → thuốc thử (nhịp phải); trước = đồ đo dưới trạm nó đo (đồ đo chung ở giữa các trạm), dụng cụ không trạm
 // xếp theo at[0] (âm thì sang trái, dương thì sang phải); cụm rửa (tram 'rua') dồn mép phải, bồn ở lớp sau, bình tia ngay trước bồn.
 export function xepLop(d, rong, o = {}) {
-  const K = { khe: 2, kheChai: 1, leKe: 2, longKe: 0, cot: 0, ...o }; /* cot: bề ngang trụ giữa kệ (0 = kệ không trụ giữa). longKe: chỗ trống thêm mỗi bên giữa trụ kệ và trạm ngoài cùng (2D: chỗ cho chip tên trạm) */
-  const all = d.items.filter((it) => it.lop), ke = all.find(laKe) || null, chai = all.filter((it) => ke && trenKe(d, it));
+  const K = { khe: 2, kheChai: 1, leKe: 2, longKe: 0, cot: 0, an: null, ...o }; /* cot: bề ngang trụ giữa kệ (0 = kệ không trụ giữa). longKe: chỗ trống thêm mỗi bên giữa trụ kệ và trạm ngoài cùng (2D: chỗ cho chip tên trạm) */
+  /* K.an(spec) (04/12, chủ "DUYỆT LÀM LUÔN"): món đang cất theo bước (show(B) trả false, như bếp điện bàn 1) KHÔNG chiếm chỗ; bộ máy 2D, 3D xếp lại khi món hiện hay ẩn.
+     Trước đây món ẩn vẫn giữ chỗ: bàn có khoảng trống, cảnh rộng ra, đồ vật thu nhỏ (B6 bàn 1 khung 1440) */
+  const all = d.items.filter((it) => it.lop && !(K.an && K.an(it))), ke = all.find(laKe) || null, chai = all.filter((it) => ke && trenKe(d, it));
   const x = {}, lop = {}, tang = {}, cot = {};
   all.forEach((it) => { lop[it.id] = it.lop; });
   // khối: món cùng trạm (khác cụm rửa) gộp một khối; trong khối, món cùng at[0] đứng chồng một cột
@@ -84,7 +93,10 @@ export function xepLop(d, rong, o = {}) {
     all.filter((it) => it.lop === lp && it !== ke && !chai.includes(it) && !laRua(it)).forEach((it) => {
       const key = laTram(it.tram) ? 't:' + it.tram : 'm:' + it.id;
       let b = B.find((q) => q.key === key); if (!b) B.push((b = { key, tram: laTram(it.tram) ? it.tram : null, cols: [], at: Infinity }));
-      let c = b.cols.find((q) => Math.abs(q.at - it.at[0]) < 0.05); if (!c) b.cols.push((c = { at: it.at[0], ids: [], w: 0 }));
+      /* ỐNG TRONG GIÁ (04/12, đợt 01 CHEM10-25): ống cùng trạm, đứng trong tầm giá (lệch tâm giá dưới 0,75 = nửa giá 5 lỗ cách 0,32) cắm vào lỗ giá,
+         nên chung cột với giá; trước đây ống lệch lỗ giữa bị tách thành cột riêng đứng ngoài giá, dải trạm phình ra (B6). 2D, 3D tự dời ống theo lỗ */
+      const gia = it.kind === 'tube' && all.find((q) => q.kind === 'rack' && q.tram === it.tram && laTram(it.tram) && Math.abs(q.at[0] - it.at[0]) < 0.75), atCot = gia ? gia.at[0] : it.at[0];
+      let c = b.cols.find((q) => Math.abs(q.at - atCot) < 0.05); if (!c) b.cols.push((c = { at: atCot, ids: [], w: 0 }));
       c.ids.push(it.id); c.w = Math.max(c.w, rong(it)); b.at = Math.min(b.at, it.at[0]);
     });
     B.forEach((b) => { b.cols.sort((p, q) => p.at - q.at); b.w = b.cols.reduce((a, c) => a + c.w, 0) + (b.cols.length - 1) * K.khe * 0.5; });
@@ -94,8 +106,11 @@ export function xepLop(d, rong, o = {}) {
   const xep = (list, x0) => { let cur = x0, prev = null; list.forEach((b) => { if (prev) cur += prev.tram && b.tram ? K.khe : 2 * K.khe; datKhoi(b, cur); cur = b.x1; prev = b; }); };
   const span = (list) => (list.length ? [Math.min(...list.map((b) => b.x0)), Math.max(...list.map((b) => b.x1))] : null);
   // 1. lớp giữa: các trạm, canh giữa bàn
-  const G = khoi('giua'); xep(G, 0); const sg = span(G); if (sg) { const dx = -(sg[0] + sg[1]) / 2; G.forEach((b) => { b.x0 += dx; b.x1 += dx; b.cols.forEach((c) => c.ids.forEach((id) => { x[id] += dx; })); }); }
-  const tram = {}; G.forEach((b) => { if (b.tram) tram[b.tram] = (b.x0 + b.x1) / 2; });
+  const G = khoi('giua'); xep(G, 0); const sg = span(G); if (sg) { const dx = -(sg[0] + sg[1]) / 2; G.forEach((b) => { b.x0 += dx; b.x1 += dx; b.cols.forEach((c) => c.ids.forEach((id) => { x[id] += dx; })); }); sg[0] += dx; sg[1] += dx; /* 04/12: sg phải dời theo; trước đây sg giữ số trước khi canh giữa nên cụm rửa (bước 4) bị đẩy lệch phải thêm nửa bề ngang dải trạm (bàn 1 có bếp: 24 cm trống trước chậu) */ }
+  /* tâm trạm = tâm BÌNH PHẢN ỨNG của trạm (bình, ống), không phải tâm cả khối: khối có chỗ nghỉ của món chỉ dùng ở bước khác (bếp điện bàn 1) thì tâm khối lệch,
+     đồ đo chung đứng ngay dưới một bình thay vì giữa hai bình (lỗi 1d, 03/12). Khối không có bình thì lấy tâm khối như cũ. LOGIC_FINAL_BAN_THI_NGHIEM mục 4.5 */
+  const tamBinh = (b) => { const ids = b.cols.flatMap((c) => c.ids).filter((id) => BINH.has((all.find((q) => q.id === id) || {}).kind)); return ids.length ? ids.reduce((a, id) => a + x[id], 0) / ids.length : (b.x0 + b.x1) / 2; };
+  const tram = {}; G.forEach((b) => { if (b.tram) tram[b.tram] = tamBinh(b); });
   const st = G.filter((b) => b.tram), dai = st.length ? [Math.min(...st.map((b) => b.x0)), Math.max(...st.map((b) => b.x1))] : sg ? [...sg] : [0, 0];
   /* o.tran(it) → [trái, phải]: phần món vươn ra ngoài tâm cột của nó (xi-lanh đo khí nằm ngang cạnh bình): dải trạm tính cả phần này, kệ và cụm rửa không bị xi-lanh đè */
   if (o.tran) st.forEach((b) => b.cols.forEach((cc) => cc.ids.forEach((id) => { const it = all.find((q) => q.id === id), e = it && o.tran(it); if (e) { dai[0] = Math.min(dai[0], x[id] - e[0]); dai[1] = Math.max(dai[1], x[id] + e[1]); } })));
@@ -111,8 +126,10 @@ export function xepLop(d, rong, o = {}) {
     // Kệ có TRỤ GIỮA (K.cot): nhịp trái = nhóm mẫu (và nhóm khác), nhịp phải = nhóm thuốc thử; nhịp trống vẫn chừa tối thiểu một chai rưỡi.
     const trai = nhom.filter((n) => n.ten !== 'thu'), phai = nhom.filter((n) => n.ten === 'thu'), rongNhom = (ns) => (ns.length ? ns[ns.length - 1].x1 - ns[0].x0 : 0), giuaNhom = (ns) => (ns[0].x0 + ns[ns.length - 1].x1) / 2;
     const can = (ns) => Math.max(rongNhom(ns), pitch * 1.5) + 2 * K.kheChai; /* bề ngang nhịp cần cho nhóm chai */
-    let x0, w, tru = null; const dd = [], x1k = dai[0] - 2 * K.khe;
-    if (K.cot) {
+    let x0, w, tru = null; const dd = [], x1k = dai[0] - (KE_DAI ? 1 : 2) * K.khe; /* kệ dài (04/12, đợt 01): trạm đứng trước kệ nên đoạn chai cách trạm đầu MỘT khe; 2 khe là của kệ gọn đứng riêng. Trước đây dư 3 cm, B6 2D 1440 của 10-25, 12-21, 12-05 hụt 0,34 */
+    /* KỆ DÀI MỘT NHÓM CHAI (04/12, đợt 01: 10-25, 12-21, 12-05 chỉ có nhóm thuốc thử): kệ dài không vẽ trụ giữa, nên không chừa trụ và nhịp trống 1,5 chai
+       cho nhóm không có; trước đây đoạn chai dư ~36 cm, cảnh rộng ra, B6 2D 1440 chỉ 0,338–0,348. Kệ có đủ hai nhóm (bài mốc 10-04) giữ như cũ */
+    if (K.cot && !(KE_DAI && (!trai.length || !phai.length))) {
       const nL = can(trai), nR = can(phai); w = 2 * K.leKe + nL + K.cot + nR; x0 = x1k - w; tru = x0 + K.leKe + nL + K.cot / 2;
       const cL = x0 + K.leKe + nL / 2, cR = tru + K.cot / 2 + nR / 2;
       nhom.forEach((n) => dd.push(n.ten === 'thu' ? cR - giuaNhom(phai) : cL - giuaNhom(trai)));
@@ -121,6 +138,7 @@ export function xepLop(d, rong, o = {}) {
     }
     nhom.forEach((n, i) => { n.ids.forEach((id) => { x[id] += dd[i]; }); n.x0 += dd[i]; n.x1 += dd[i]; }); /* độ dời tính hết trước khi dời: giuaNhom đọc cả nhịp */
     const c = x0 + w / 2; x[ke.id] = c; cot[ke.id] = 'ke'; keOut = { id: ke.id, x0, x1: x0 + w, w, nhom, tru: tru == null ? null : tru - c }; /* tru: tâm trụ giữa so với tâm kệ */
+    if (KE_DAI) keOut.dai = true;
     xep(S, dai[1] + 2 * K.khe); /* món khác của lớp sau: sau dải trạm, bên phải */
   } else { xep(S, 0); const ss = span(S); if (ss) { const dx = (dai[0] + dai[1]) / 2 - (ss[0] + ss[1]) / 2; S.forEach((b) => { b.x0 += dx; b.x1 += dx; b.cols.forEach((cc) => cc.ids.forEach((id) => { x[id] += dx; })); }); } }
   S.forEach((b) => { if (b.tram) tram[b.tram] = (b.x0 + b.x1) / 2; });
@@ -149,6 +167,16 @@ export function xepLop(d, rong, o = {}) {
   } else {
     tu.filter((it) => it.at[0] < 0).sort((a, b) => b.at[0] - a.at[0]).forEach(datTrai);
     tu.filter((it) => it.at[0] >= 0).sort((a, b) => a.at[0] - b.at[0]).forEach(datPhai);
+  }
+  // 3b. kệ dài: đoạn chai như kệ gọn, kệ kéo dài sang phải ra sau dải trạm tới món phải nhất (trừ cụm rửa)
+  if (keOut && keOut.dai) {
+    const ds2 = all.filter((it) => it !== ke && !chai.includes(it) && !laRua(it) && x[it.id] != null), L0 = Math.min(dai[0], ...ds2.map((it) => x[it.id] - rong(it) / 2)), R0 = Math.max(dai[1], ...ds2.map((it) => x[it.id] + rong(it) / 2));
+    /* 04/12 bàn 3, 4: chai dời ra sau dải trạm thì bị xi-lanh đo khí, giá kẹp che. Nên đoạn chai giữ như kệ gọn (trái dải trạm, không gì che, bảng tên đọc được),
+       kệ chỉ kéo dài sang PHẢI ra sau các trạm tới món phải nhất (trừ cụm rửa), lề nửa trụ */
+    /* mép phải kệ dừng NGAY mép phải món cuối (tấm hông đứng sau trạm cuối, trạm đứng trước kệ là bình thường): kệ thò thêm ra thì chậu rửa bị đẩy xa, cảnh rộng ra,
+       đồ vật thu nhỏ (04/12: lề nửa trụ làm B6 khung 1440 tụt 0,383 → 0,349) */
+    const x0 = Math.min(keOut.x0, L0 - K.leKe * 0.5), x1 = Math.max(keOut.x1, R0), w = x1 - x0;
+    Object.assign(keOut, { x0, x1, w, tru: null }); x[ke.id] = x0 + w / 2;
   }
   // 4. cụm rửa: mép phải, mọi lớp cùng một tâm (bình tia ngay trước bồn)
   const rua = all.filter(laRua);

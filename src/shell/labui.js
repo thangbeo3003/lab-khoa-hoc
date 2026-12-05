@@ -11,7 +11,7 @@ export function procList(lab, bid) {
     box.append(h('li', { class: cls }, h('span', { class: 'lk-pn', text: s.done ? '✓' : String(s.n) }),
       s.range ? amount(lab, bid, s) : s.options
         ? h('div', { class: 'lk-pb' }, h('span', { class: 'lk-pl', text: s.label }),
-          h('div', { class: 'lk-seg', role: 'radiogroup', 'aria-label': s.label }, s.options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.on), class: o.on ? 'is-on' : '', disabled: !s.can || null, onclick: () => lab.act(bid, s.id, o.k) }, o.label))))
+          h('div', { class: 'lk-seg', role: 'radiogroup', 'aria-label': s.label }, s.options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.on), class: o.on ? 'is-on' : '', disabled: !s.can || o.off || null, onclick: () => lab.act(bid, s.id, o.k) }, o.label))))
         : h('div', { class: 'lk-pb' }, h('button', { class: 'lk-btn' + (s.next ? ' is-pri' : ''), type: 'button', disabled: !s.can || null, onclick: () => lab.act(bid, s.id) }, s.label))));
   });
   if (P.rinse) box.append(h('li', { class: 'lk-pstep is-rinse' + (P.rinse.next ? ' is-next' : '') + (P.rinse.can ? '' : ' is-lock') }, h('span', { class: 'lk-pn', text: '↺' }),
@@ -108,6 +108,9 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
     const side = SIDE / s.width, TOP = Math.max(TOP0, nac(bang.t + 8));
     last = { l: l ? l + side : 0, r: r ? r + side : 0, t: Math.max(0.07, TOP / hh), b: e };
     stage.insets = last; // kit/labset.js đọc để xếp nhãn dụng cụ trong đúng phần cảnh không bị che
+    /* 03/12 (lỗi 1g, V1 bài 10-04): vùng chừa theo điểm ảnh cho CSS: lớp phủ (.lk-overlay, ví dụ đua viên sủi) nằm giữa băng đỉnh và băng đáy;
+       lời nhắc (.lk-toast) của khung MIX đứng ngay trên MỌI tấm nổi ở đáy dải giữa, kể cả ô So các lượt cao hơn DAY (mix.css đọc --chua-t, --chua-b, --toast-b) */
+    el.style.setProperty('--chua-t', Math.round(last.t * hh) + 'px'); el.style.setProperty('--chua-b', Math.round(last.b * hh) + 'px'); el.style.setProperty('--toast-b', Math.round(dayToan(s) + 8) + 'px');
     stage.setInsets(last);
   }
   const SIDE = 28, TOP0 = 48, DAY = 72, nac = (v) => Math.ceil(v / 8) * 8; // DAY: tấm nổi là một dải chữ mỏng; cao hơn thế là bảng mở ra, không tính vào băng
@@ -141,15 +144,73 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
     const day = (ds) => { let v = 0; for (let i = 0; i < ds.length; i++) { const t = ds.filter((c) => c.xa <= v + 24).reduce((m, c) => Math.max(m, c.het), v); if (t === v) break; v = t; } return v; };
     return { t: Math.max(0, day(tren)), b: Math.max(0, day(duoi)) };
   }
+  /* Đáy của mọi tấm nổi dán mép dưới phủ qua dải giữa (± 30 % bề rộng), không giới hạn chiều cao (ô So các lượt đang mở), trừ lớp phủ cả sân khấu: chỗ đặt lời nhắc */
+  function dayToan(s) {
+    let v = 0; const gx = s.left + s.width / 2, bg = s.width * 0.3;
+    for (const c of tamNoi(el, 1, [])) {
+      const r = c.getBoundingClientRect(); if (!r.width || !r.height || r.height > s.height * 0.6 || c.classList.contains('lk-overlay')) continue;
+      if (r.right < gx - bg || r.left > gx + bg || r.top - s.top < s.height * 0.4) continue;
+      v = Math.max(v, s.bottom - r.top);
+    }
+    return v;
+  }
+  /* 05/12 (E3, FINAL HT): LỜI NHẮC KHÔNG ĐÈ CHIP VÀ MÓN. Khung MIX đặt lời nhắc ở đáy (trên băng tấm đáy); cận cảnh 3D thì đáy ống, chip ống nằm đúng chỗ đó.
+     Thử hai chỗ: đáy (mặc định) và đỉnh (ngay dưới băng tấm đỉnh), đo phần đè lên chip (.lk-tag) và hộp món (stage.monRect) của từng chỗ, chọn chỗ đè ít hơn;
+     chỗ đang đứng được ưu tiên một khoảng để lời nhắc không nhảy qua lại. Đo lại mỗi 250 ms khi lời nhắc đang hiện (máy quay còn lia). */
+  const LN = { cho: 'day|giua' };
+  function datLoiNhac() {
+    const to = el.querySelector(':scope > .lk-toast:not([hidden])'); if (!to || !el.closest('.ux-mix')) { LN.cho = 'day|giua'; return; }
+    if (to.dataset.top0 == null) { to.dataset.top0 = to.style.top || ''; to.dataset.left0 = to.style.left || ''; } /* trang khác (thực tế, nhiệm vụ) có top riêng trong thẻ: chỗ mặc định trả lại đúng giá trị đó */
+    const s = el.getBoundingClientRect(), th = to.offsetHeight, tw = to.offsetWidth; if (!s.height || !th || !tw) return;
+    const hh = el.clientHeight, ww = el.clientWidth, tb = parseFloat(el.style.getPropertyValue('--toast-b')) || 14, yDay = hh - tb - th, hop = [];
+    const them = (q, k) => { if (q.width && q.height) hop.push([q.left - s.left, q.top - s.top, q.right - s.left, q.bottom - s.top, k]); };
+    /* tấm nổi (chip câu hỏi, dải lượt, cụm nút, ô So, thẻ phương trình) kể cả tấm ở góc: lời nhắc tuyệt đối không đè (lỗi 1g, review 05/12) */
+    for (const c of tamNoi(el, 1, [])) if (TEN_TAM(c)) them(c.getBoundingClientRect(), 1000);
+    el.querySelectorAll('.lk-tag').forEach((e) => { if (e.style.display !== 'none' && e.offsetWidth) them(e.getBoundingClientRect(), 3); }); /* chip 3D (DOM) */
+    const cv = el.querySelector(':scope > .lk2d-canvas'), M = window.__lab && window.__lab.lesson && window.__lab.lesson.mix, bid = M && M.bid && M.bid();
+    if (cv && cv.offsetWidth && bid) { /* chip 2D vẽ trên canvas: lấy chỗ bộ nhãn đã ghi (điểm ảnh canvas) */
+      const k = cv.width / cv.offsetWidth, c0 = cv.getBoundingClientRect(), g = ((window.__kiemChuCanh || {})['ban_' + bid] || {}).nhan || [];
+      g.forEach((q) => hop.push([c0.left - s.left + q.x / k, c0.top - s.top + q.y / k, c0.left - s.left + (q.x + q.w) / k, c0.top - s.top + (q.y + q.h) / k, 3]));
+    }
+    (stage.monRect ? stage.monRect() : []).forEach((m) => hop.push([m.l, m.t, m.r, m.b, 1]));
+    /* 6 chỗ thử: hàng đáy (mặc định) và hàng đỉnh (dưới mọi tấm đỉnh chồng bề ngang) × giữa, sát trái, sát phải của phần cảnh không bị bảng che */
+    const xL = (last.l || 0) * ww + 12, xR = ww - (last.r || 0) * ww - 12 - tw, xG = (xL + xR) / 2, cho = [];
+    [['giua', xG], ['trai', xL], ['phai', xR]].forEach(([n, x]) => {
+      if (x < xL - 1 || x > xR + 1) return;
+      let yDinh = Math.round(last.t * hh) + 6; hop.forEach((o) => { if (o[4] === 1000 && o[1] < hh * 0.4 && o[0] < x + tw + 4 && o[2] > x - 4) yDinh = Math.max(yDinh, o[3] + 6); });
+      cho.push({ k: 'day|' + n, x, y: yDay }); if (yDinh + th < yDay) cho.push({ k: 'dinh|' + n, x, y: yDinh });
+    });
+    const de = (x, y) => hop.reduce((a, o) => a + o[4] * Math.max(0, Math.min(x + tw + 4, o[2]) - Math.max(x - 4, o[0])) * Math.max(0, Math.min(y + th + 4, o[3]) - Math.max(y - 4, o[1])), 0);
+    const nguong = 0.15 * tw * th; /* chống nhảy: chỗ khác phải ít đè hơn hẳn (15 % diện tích lời nhắc) mới đổi; hoà thì ưu tiên chỗ mặc định (đáy giữa) */
+    let tot = null; cho.forEach((c, i) => { c.d = de(c.x, c.y) + (c.k === LN.cho ? 0 : nguong) + i * 0.01; if (!tot || c.d < tot.d) tot = c; });
+    if (!tot) return; LN.cho = tot.k;
+    if (tot.k === 'day|giua') { to.style.top = to.dataset.top0; to.style.bottom = ''; to.style.left = to.dataset.left0; to.style.right = ''; return; }
+    if (tot.k.startsWith('dinh')) { to.style.top = tot.y + 'px'; to.style.bottom = 'auto'; } else { to.style.top = to.dataset.top0; to.style.bottom = ''; }
+    to.style.left = Math.round(tot.x) + 'px'; to.style.right = 'auto';
+  }
+  setInterval(datLoiNhac, 250);
+  new MutationObserver(() => requestAnimationFrame(datLoiNhac)).observe(el, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true });
   let last = { l: 0, r: 0, t: 0, b: 0 }; sync.insets = () => ({ ...last }); // vùng an toàn hiện tại, để cắt ảnh chụp cảnh cho đúng phần không bị thẻ che
-  const ro = new ResizeObserver(sync); [el, shell.els.card, shell.els.panel].forEach((x) => ro.observe(x));
+  /* sync có thể dời thẻ phương trình sang một vùng bố cục khác. Đợi hết lượt đo
+     của ResizeObserver trước khi sửa DOM, kể cả khi nhiều bảng đổi cỡ cùng lúc. */
+  let syncPending = false;
+  function scheduleSync() {
+    if (syncPending) return;
+    syncPending = true;
+    requestAnimationFrame(() => { syncPending = false; sync(); });
+  }
+  const ro = new ResizeObserver(scheduleSync); [el, shell.els.card, shell.els.panel].forEach((x) => ro.observe(x));
   const theo = () => { for (const c of el.children) if (!QUA(c)) ro.observe(c); }; // tấm nổi do khung bài thêm vào sau: theo dõi luôn, đổi cỡ thì tính lại băng
   theo(); new MutationObserver(theo).observe(el, { childList: true });
   wide.addEventListener('change', sync); cols.addEventListener('change', sync);
   // Tự kiểm: vùng chừa phải phủ hết băng tấm nổi (không tấm nào đè lên phần cảnh dành cho món và nhãn).
   window.__kiemKhung = () => {
     const s = el.getBoundingClientRect(), g = bangNoi(s), ct = Math.round(last.t * s.height), cb = Math.round(last.b * s.height);
-    return { sanKhau: [Math.round(s.width), Math.round(s.height)], bang: { t: Math.round(g.t), b: Math.round(g.b) }, chua: { t: ct, b: cb }, dat: ct >= g.t && cb >= g.b };
+    /* 03/12: lớp phủ đang mở (V1) phải nằm trong vùng chừa; lời nhắc đang hiện (1g) không chạm tấm nổi nào (chip câu hỏi, dải lượt, cụm nút, thẻ phương trình, ô so) */
+    const ov = el.querySelector(':scope > .lk-overlay:not([hidden])'), o = ov && ov.getBoundingClientRect(), phu = o && o.width ? { t: Math.round(o.top - s.top), b: Math.round(s.bottom - o.bottom), dat: o.top - s.top >= g.t - 1 && s.bottom - o.bottom >= g.b - 1 } : null;
+    const to = el.querySelector(':scope > .lk-toast:not([hidden])'), tr = to && to.getBoundingClientRect(), cham = [];
+    if (tr && tr.width) for (const c of tamNoi(el, 1, [])) { const ten = TEN_TAM(c), r = c.getBoundingClientRect(); if (ten && r.width && Math.min(r.right, tr.right) - Math.max(r.left, tr.left) > 1 && Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top) > 1) cham.push(ten); }
+    return { sanKhau: [Math.round(s.width), Math.round(s.height)], bang: { t: Math.round(g.t), b: Math.round(g.b) }, chua: { t: ct, b: cb }, phu, loiNhac: tr && tr.width ? { cham, dat: !cham.length } : null, dat: ct >= g.t && cb >= g.b && (!phu || phu.dat) && !cham.length };
   };
   // Tự kiểm E12: bộ máy chỉ chừa chỗ cho tấm phủ dải giữa, nên bài không được đặt món cao ở đúng góc có tấm. Đo phần hộp của từng món bị tấm nổi phủ.
   // Sa bàn 2D tự vẽ cả cảnh trong một hộp nên không tách được từng món: những tấm chồng lên cảnh ghi riêng ở "canh", không tính là lỗi, soát bằng ảnh.
@@ -215,7 +276,7 @@ export function zoomBox(lab, host) {
   lab.stage.onFrame(() => {
     const zoom = lab.zoomPct(), t = zoom + '%'; if (t !== shown) { shown = t; pct.textContent = t; }
     const m = lab.dragMode(); if (m !== mode) {
-      mode = m; hint.textContent = m === 'pan' ? 'Kéo để dời khung · Shift + kéo để xoay' : 'Kéo để xoay · cuộn để phóng to';
+      mode = m; hint.textContent = m === 'doi2d' ? 'Kéo để dời khung · bấm số % để về khung chuẩn' : m === 'phong2d' ? 'Cuộn để phóng to' : m === 'pan' ? 'Kéo để dời khung · Shift + kéo để xoay' : 'Kéo để xoay · cuộn để phóng to'; /* 2D (04/12): phóng to + dời khung, không xoay */
       box.title = hint.textContent;
     }
     if (zoom >= 130) host.classList.add('is-zoomed');

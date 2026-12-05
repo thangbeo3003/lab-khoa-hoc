@@ -102,9 +102,12 @@ export const MIX = {
 // BỐ CỤC THEO LỚP (03/12, DEFINE_SAP_XEP_BAN mục 8): mỗi món khai lop ('sau' kệ hoá chất + bồn · 'giua' các trạm · 'truoc' đồ đo, dụng cụ) và tram
 // (tên trạm; 'mau' / 'thu' = nhóm chai trên kệ; 'rua' = cụm rửa; mảng = đồ đo chung). Bộ máy 2D và 3D tự xếp (kit/bo_cuc_ban.js xepLop); at[0] chỉ còn là thứ tự.
 const KE = { id: 'ke', kind: 'ke', at: [-1.6, -1.6], lop: 'sau' }; // kệ hoá chất ở mép sau bàn: chai dự trữ đứng trên kệ, rót xong trở về đúng chỗ
-const SINK = { id: 'sink', kind: 'sink', at: [3.35, 1.5], opts: { w: 2.4 }, tag: 'Vòi nước: rửa dụng cụ', lop: 'sau', tram: 'rua' }; /* chậu rửa cỡ thật hơn (chủ 03/12 "đừng có kiểu bóp nhỏ các lọ vật liệu-dụng cụ- tỉ lệ cân đối"): mặc định 22 cm (3D 14 cm) thấp hơn cả bình tia đứng trước; 2D ~28 cm (lớp sau thu 0,9), 3D 24 cm, cao hơn bình tia; không to hơn để khung hẹp đồ vật không bị thu nhỏ; bai_tu_dat */
+const SINK = { id: 'sink', kind: 'sink', at: [3.35, 1.5], opts: { w: 3.2 }, tag: 'Vòi nước: rửa dụng cụ', lop: 'sau', tram: 'rua' }; /* chậu rửa cỡ thật hơn (chủ 03/12 "đừng có kiểu bóp nhỏ các lọ vật liệu-dụng cụ- tỉ lệ cân đối"): mặc định 22 cm (3D 14 cm) thấp hơn cả bình tia đứng trước; 2D ~28 cm (lớp sau thu 0,9), 3D 24 cm. 04/12 chủ "xem tỉ lệ đồ đạc vật dụng nữa": chậu thật ~40 cm → w 3.2 (3D 32 cm, 2D ~37 cm), cao hơn bình tia; không to hơn để khung hẹp đồ vật không bị thu nhỏ; bai_tu_dat */
 // Bình tia nước cất: bàn nào cũng có, để tráng dụng cụ sau khi rửa ở vòi (chủ 20/11: "trên bàn phải có nước cất để tráng cốc nữa chứ"). Đứng ngay trước bồn.
 const WASH = { id: 'wash', kind: 'wash', at: [2.55, 0.25], tag: 'Nước cất: tráng dụng cụ', lop: 'truoc', tram: 'rua' };
+// CỐC THẢI (03/12, LUAT_THAO_TAC T8, mục 4): dung dịch đã dùng đổ vào đây rồi mới mang bình ra vòi; đứng ngay cạnh bình tia trong cụm rửa. 3D là khối thật (opts.khoi).
+const WASTE = { id: 'waste', kind: 'beaker', at: [2.3, 0.25], opts: { h: 0.85, fill: 0, sort: 0, khoi: true }, tag: 'Cốc thải', role: 'dung dịch đã dùng đổ vào đây, không đổ xuống bồn rửa', lop: 'truoc', tram: 'rua' };
+const RINSE = { sink: 'sink', wash: 'wash', waste: 'waste', wasteMl: 250, label: 'Làm lại: đổ vào cốc thải, rửa ở vòi, tráng nước cất' };
 // Món có "of" thuộc về một bình: bước chỉ dùng một bình thì món của bình kia được cất đi.
 const PAIR = [{ id: 'ref', kind: 'flask', at: [-0.62, 0], of: 'ref', lop: 'giua', tram: 'ref' }, { id: 'exp', kind: 'flask', at: [0.62, 0], of: 'exp', lop: 'giua', tram: 'exp' }];
 const RIGS = [
@@ -164,11 +167,11 @@ export const lab = {
   },
   benches: [
     // ---------- Bàn 1 · Nồng độ: Na₂S₂O₃ + H₂SO₄ trên giấy chữ X ----------
-    { id: 'conc', name: 'Bàn 1 · Nồng độ', short: 'Nồng độ', color: '#087b91', at: [-9.0, -5.9], ref: { conc: REF.conc, temp: REF.temp },
+    { id: 'conc', name: 'Bàn 1 · Nồng độ', short: 'Nồng độ', color: '#087b91', at: [-9.0, -5.9], ref: { conc: REF.conc, temp: REF.temp }, closeup: true, closeupHold: 1.6, /* cận cảnh lúc thao tác và lúc phản ứng (H1, H2; LOGIC_FINAL mục Động tác) */
       eq: 'Na₂S₂O₃ + H₂SO₄ → Na₂SO₄ + S↓ + SO₂↑ + H₂O',
       nhanKe: { mau: 'Na₂S₂O₃ · mẫu' }, // một chip cho cả nhóm chai mẫu trên kệ (sơ đồ 03/12); nồng độ in trên nhãn từng chai, chip bình đối chứng ghi 0,05 M khi đã rót
       cond: (B) => (B.level.temp !== REF.temp ? 'cùng lượng acid · ĐANG KHÁC HAI THỨ: nồng độ và nhiệt độ' : 'cùng lượng acid · cùng 25 °C · chỉ khác nồng độ Na₂S₂O₃'),
-      text: 'Hai bình đặt trên giấy có chữ X. Rót sodium thiosulfate rồi rót sulfuric acid: bình đục dần tới lúc không còn thấy chữ X.', note: 'Khí SO₂ độc: ngoài thật phải làm ở nơi thoáng.',
+      text: 'Hai bình đặt trên giấy có chữ X. Rót Na₂S₂O₃ rồi rót H₂SO₄: bình đục dần tới lúc không còn thấy chữ X.', note: 'Khí SO₂ độc: ngoài thật phải làm ở nơi thoáng.',
       view: { target: [0.3, 0.95, 0.25], w: 8.5, h: 2.7, el: 17, az: -5 },
       items: [
         // Sơ đồ chủ duyệt 03/12 (SO_DO_BO_CUC_BAN_0312.html): kệ sau Na₂S₂O₃ 0,05 / 0,10 / 0,30 (mẫu, trái) + H₂SO₄ (thuốc thử, phải); giữa trạm Đối chứng và
@@ -180,7 +183,7 @@ export const lab = {
         { id: 'acid', kind: 'bottle', at: [1.7, -0.85], opts: { title: 'H₂SO₄', sub: '0,5 M', name: 'Sulfuric acid' }, tag: 'H₂SO₄ 0,5 M', lop: 'sau', tram: 'thu' },
         { id: 'timer', kind: 'timer', make3d: equipment?.timer, at: [-1.95, 1.05], ry: 0.2, tag: 'Đồng hồ', say: TIMER_SAY, lop: 'truoc', tram: ['ref', 'exp'] },
         { id: 'plate', kind: 'hotplate', make3d: equipment?.hotplate, at: [1.3, 0.05], tag: 'Bếp điện', lop: 'giua', tram: 'exp', show: (B) => !B.off.has('temp') }, // luật 8.3.5: bước không dùng bếp thì bếp không nằm trên bàn
-        SINK, WASH,
+        SINK, WASH, WASTE,
       ],
       steps: [
         { id: 'ref', role: 'prepare', label: 'Rót Na₂S₂O₃ 0,05 M vào bình đối chứng', verb: 'pour', item: 'b0', into: ['ref'], fill: [0, 0.7] },
@@ -191,7 +194,7 @@ export const lab = {
           options: TEMPS.map((t) => ({ v: t, label: t + ' °C' })), show: (B, t) => B.tag('exp', `Thí nghiệm · ${fmt(B.level.conc, 2)} M · ${Math.round(t)} °C`) },
         { id: 'go', role: 'start', label: 'Rót H₂SO₄ vào cả hai bình (đồng hồ chạy)', verb: 'pour', item: 'acid', into: ['ref', 'exp'], fill: [0.7, 1] },
       ],
-      rinse: { sink: 'sink', wash: 'wash', label: 'Rửa ở vòi, tráng nước cất, làm lại' },
+      rinse: RINSE,
       cols: ['Bình thí nghiệm', 'Mất chữ X sau', 'Đối chứng', 'Nhanh gấp'],
       chem: {
         speed: 14,
@@ -217,9 +220,9 @@ export const lab = {
       } },
 
     // ---------- Bàn 2 · Nhiệt độ: Mg + nước có phenolphthalein, ống thí nghiệm kẹp trên đèn cồn ----------
-    { id: 'temp', name: 'Bàn 2 · Nhiệt độ', short: 'Nhiệt độ', color: '#c2410c', at: [9.0, -5.9], ref: { temp: REF.temp }, prefill: true, tagY: 3.9,
+    { id: 'temp', name: 'Bàn 2 · Nhiệt độ', short: 'Nhiệt độ', color: '#c2410c', at: [9.0, -5.9], ref: { temp: REF.temp }, prefill: true, tagY: 3.9, closeup: true, closeupHold: 1.6,
       eq: 'Mg + 2H₂O → Mg(OH)₂ + H₂↑', cond: 'cùng lượng Mg và nước · chỉ khác nhiệt độ',
-      text: 'Hai ống nghiệm đựng nước: ống đối chứng trên giá, ống thí nghiệm kẹp phía trên đèn cồn. Nhỏ phenolphthalein, thả magnesium: dung dịch hoá hồng khi phản ứng đã xảy ra.',
+      text: 'Hai ống nghiệm đựng nước: ống đối chứng trên giá, ống thí nghiệm kẹp trên giá sắt phía trên đèn cồn. Nhỏ phenolphthalein vào cả hai ống, dùng kẹp gắp thả Mg: dung dịch hoá hồng khi phản ứng đã xảy ra.',
       view: { target: [0.25, 1.6, 0.4], w: 7.6, h: 3.9, el: 12, az: 5 },
       items: [
         // Trạm Đối chứng: ống trên giá (T1). Trạm Thí nghiệm: ống kẹp trên giá kẹp (T2) phía trên đèn cồn. Lọ phenolphthalein lên kệ; Mg và đồng hồ là đồ chung ở lớp trước.
@@ -231,19 +234,22 @@ export const lab = {
         { id: 'exp', kind: 'tube', at: [0.7, 1.42, 0.2], tag: 'Thí nghiệm · chưa đun', tagAt: [0, 2.05, 0], pick: false, fixed: true, lop: 'giua', tram: 'exp' },
         { id: 'thExp', kind: 'thermo', in: 'exp', at: [0.02, 0.12, 0] },
         { id: 'lamp', kind: 'lamp', at: [0.7, 0.2], tag: 'Đèn cồn', lop: 'giua', tram: 'exp' },
-        { id: 'pp', kind: 'dropper', at: [-2.9, 0.9], opts: { title: 'PP', name: 'Phenolphthalein' }, tag: 'Phenolphthalein', lop: 'sau', tram: 'thu' },
-        { id: 'mg', kind: 'dish', at: [-0.35, 1.3], opts: { chem: 'Mg', n: 2 }, tag: 'Dây magnesium (2 đoạn bằng nhau)', lop: 'truoc', tram: ['ref', 'exp'] },
+        // 03/12: lọ phenolphthalein có ỐNG HÚT rời (opts.pip, T1): nhỏ giọt bằng ống hút, không nghiêng cả lọ; lọ nằm trên kệ, lúc nhỏ được mang xuống bàn.
+        { id: 'pp', kind: 'dropper', at: [-2.9, 0.9], opts: { title: 'PP', name: 'Phenolphthalein', pip: true, clear: true }, tag: 'Phenolphthalein', lop: 'sau', tram: 'thu' },
+        // Đĩa Mg và kẹp gắp (T5) là dụng cụ chung, không phải đồ đo của trạm: đứng trước chân kệ (LOGIC_FINAL 4.6), đồng hồ một mình giữa hai ống.
+        { id: 'mg', kind: 'dish', at: [-0.35, 1.3], opts: { chem: 'Mg', n: 2 }, tag: 'Mg · 2 đoạn bằng nhau', lop: 'truoc' },
+        { id: 'tongs', kind: 'tongs', at: [-0.5, 1.5], tag: 'Kẹp gắp', lop: 'truoc' },
         { id: 'timer', kind: 'timer', make3d: equipment?.timer, at: [2.15, 1.0], ry: -0.2, tag: 'Đồng hồ', say: TIMER_SAY, lop: 'truoc', tram: ['ref', 'exp'] },
-        { ...SINK, tag: 'Vòi nước: rửa ống' }, WASH,
+        { ...SINK, tag: 'Vòi nước: rửa ống' }, WASH, WASTE,
       ],
       steps: [
-        { id: 'pp', role: 'prepare', label: 'Nhỏ phenolphthalein vào hai ống nước', verb: 'pour', thin: true, item: 'pp', into: ['ref', 'exp'], fill: [1, 1] },
+        { id: 'pp', role: 'prepare', label: 'Nhỏ phenolphthalein vào hai ống nước', verb: 'drip', item: 'pp', into: ['ref', 'exp'], n: 3, drop: '#f2f4f6' }, // T1: 3 giọt mỗi ống bằng ống hút (bai_tu_dat)
         { id: 'temp', role: 'choose', var: 'temp', repeat: true, label: 'Đun ống thí nghiệm bằng đèn cồn tới', verb: 'heat', item: 'lamp', thermo: 'thExp',
           options: TEMPS.map((t) => ({ v: t, label: t + ' °C' })), show: (B, t) => B.tag('exp', `Thí nghiệm · ${Math.round(t)} °C`) },
-        { id: 'go', role: 'start', label: 'Thả dây Mg vào cả hai ống (đồng hồ chạy)', verb: 'drop', item: 'mg', pieces: [['mg', 'ref'], ['mg', 'exp']],
+        { id: 'go', role: 'start', label: 'Thả dây Mg vào cả hai ống (đồng hồ chạy)', verb: 'drop', item: 'mg', tool: 'tongs', pieces: [['mg', 'ref'], ['mg', 'exp']],
           solid: { chem: 'Mg', scale: 0.36, rot: { z: 1.25 } } },
       ],
-      rinse: { sink: 'sink', wash: 'wash', label: 'Rửa ở vòi, tráng nước cất, làm lại' },
+      rinse: RINSE,
       cols: ['Ống thí nghiệm', 'Hoá hồng sau', 'Đối chứng', 'Nhanh gấp'],
       chem: {
         speed: 11,
@@ -274,10 +280,10 @@ export const lab = {
         x: { hcl: -41, cyl: -33, ref: -9, dRef: -17.8, timer: 0, exp: 9, dExp: 17.8, scale: 36, sink: 43, wash: -38 },
       },
       tagFocus: boThu || params.get('mode') === '2d' ? ['rigRef', 'rigExp'] : undefined,
-      name: 'Bàn 3 · Bề mặt', short: 'Bề mặt', color: '#6254f4', at: [-9.0, 5.9], ref: { vAcid: REF3.vAcid, mass: REF3.mass },
+      name: 'Bàn 3 · Bề mặt', short: 'Bề mặt', color: '#6254f4', at: [-9.0, 5.9], ref: { vAcid: REF3.vAcid, mass: REF3.mass }, closeup: true, closeupHold: 1.6,
       eq: 'CaCO₃ + 2HCl → CaCl₂ + CO₂↑ + H₂O',
       cond: (B) => `${B.solo ? 'trong bình:' : 'mỗi bình'} ${B.st.vol ? B.level.vAcid + ' mL' : 'chưa đong'} HCl 0,5 M · ${B.st.mass ? g2(B.level.mass) : 'chưa cân'} đá vôi · 25 °C` + (B.solo ? '' : ' · chỉ khác cỡ hạt'),
-      text: 'Hai bình cùng lượng hydrochloric acid và cùng số gam đá vôi: bình trái đá vôi viên, bình phải đá vôi đập nhỏ. Mỗi bình nối một xi-lanh: khí sinh ra đẩy pit-tông nên đọc được thể tích khí.',
+      text: 'Hai bình cùng lượng HCl và cùng số gam đá vôi (CaCO₃): bình trái đá vôi viên, bình phải đá vôi đập nhỏ. Mỗi bình nối một xi-lanh: khí CO₂ sinh ra đẩy pit-tông nên đọc được thể tích khí.',
       view: { ...VIEW_GAS, az: -5 }, viewSolo: { target: [-1.35, 1.2, 0.35], w: 5.6, h: 3.2, el: 13, az: -5 },
       items: [
         ...PAIR.map(it => ({ ...it, make3d: boThu?.flask })),
@@ -288,7 +294,7 @@ export const lab = {
         { id: 'dRef', kind: 'dish', at: [-0.62, 1.2], of: 'ref', opts: { form: 'vien', makeSample: boThu?.makeSample }, tag: 'Đá vôi viên', lop: 'truoc', tram: 'ref' },
         { id: 'dExp', kind: 'dish', at: [0.62, 1.2], of: 'exp', opts: { form: 'vun', makeSample: boThu?.makeSample }, tag: 'Đá vôi đập nhỏ', lop: 'truoc', tram: 'exp' },
         { id: 'scale', kind: 'balance', at: [1.95, 1.4], tag: 'Cân', lop: 'truoc' },
-        SINK, WASH,
+        SINK, WASH, WASTE,
       ],
       steps: [
         { id: 'vol', role: 'choose', var: 'vAcid', repeat: true, until: 'fill', label: 'Đong HCl vào ống đong: tự chọn lượng', verb: 'measure', item: 'hcl', tool: 'cyl', range: RANGE.vAcid },
@@ -297,7 +303,7 @@ export const lab = {
         { id: 'go', role: 'start', label: 'Thả đá vôi vào bình, đậy nút', verb: 'drop', items: ['ref', 'exp', 'dRef', 'dExp'], ring: ['ref', 'exp'], rigs: ['rigRef', 'rigExp'],
           pieces: [['dRef', 'ref', 'vien'], ['dExp', 'exp', 'vun']], solid: { color: STONE, makeSample: boThu?.makeSample, size: (B) => 0.95 * Math.min(1.3, Math.cbrt(B.level.mass / REF3.mass)) } },
       ],
-      rinse: { sink: 'sink', wash: 'wash', rigs: ['rigRef', 'rigExp'], label: 'Rửa ở vòi, tráng nước cất, làm lại' },
+      rinse: { ...RINSE, rigs: ['rigRef', 'rigExp'] },
       cols: ['Lượng mỗi bình', 'Đập nhỏ: nửa khí sau', 'Viên', 'Nhanh gấp'],
       chem: {
         runs: (B) => [run3('vun', B.level.mass, B.level.vAcid), run3('vien', B.level.mass, B.level.vAcid)], // [thí nghiệm, đối chứng]
@@ -361,9 +367,9 @@ export const lab = {
       } },
 
     // ---------- Bàn 4 · Xúc tác: H₂O₂ ở cả hai bình, bình thí nghiệm thêm một thìa MnO₂ ----------
-    { id: 'cat', name: 'Bàn 4 · Xúc tác', short: 'Xúc tác', color: '#14624f', at: [9.0, 5.9], ref: { vPerox: REF3.vPerox },
+    { id: 'cat', name: 'Bàn 4 · Xúc tác', short: 'Xúc tác', color: '#14624f', at: [9.0, 5.9], ref: { vPerox: REF3.vPerox }, closeup: true, closeupHold: 1.6,
       eq: '2H₂O₂ → 2H₂O + O₂↑', cond: (B) => `mỗi bình ${B.st.vol ? B.level.vPerox + ' mL' : 'chưa đong'} dung dịch H₂O₂ · 25 °C · chỉ khác có hay không có MnO₂`,
-      text: 'Hai bình cùng lượng hydrogen peroxide, mỗi bình nối một xi-lanh đo khí oxygen. Bình trái để nguyên, bình phải thêm một thìa bột manganese dioxide.',
+      text: 'Hai bình cùng lượng dung dịch H₂O₂, mỗi bình nối một xi-lanh đo khí O₂. Bình trái để nguyên, bình phải thêm một thìa bột MnO₂.',
       view: { ...VIEW_GAS, az: 5 },
       items: [
         ...PAIR, ...RIGS,
@@ -371,8 +377,9 @@ export const lab = {
         { id: 'h2o2', kind: 'bottle', at: [-3.3, 0.35], opts: { title: 'H₂O₂', sub: 'dung dịch', name: 'Hydrogen peroxide', amber: true }, tag: 'H₂O₂', lop: 'sau', tram: 'mau' },
         CYL, TIMER,
         { id: 'mno2', kind: 'jar', at: [2.0, 1.25], opts: { title: 'MnO₂', sub: 'bột', name: 'Manganese dioxide', content: 0x1a1a1c }, tag: 'Bột MnO₂ (xúc tác)', lop: 'sau', tram: 'thu' },
-        { id: 'spatula', kind: 'spatula', at: [1.25, 1.55], ry: Math.PI - 0.12, tag: 'Thìa xúc', lop: 'truoc', tram: 'exp' }, // thìa chỉ dùng cho bình thí nghiệm: nghỉ ngay trước trạm đó
-        SINK, WASH,
+        // thìa nghỉ trong cốc khô (chủ 21/11), là dụng cụ không trạm (03/12, lỗi 4b: cốc thìa đứng trước trạm thí nghiệm chồng lên chân bình): đứng trước chân kệ, cạnh lọ MnO₂
+        { id: 'spatula', kind: 'spatula', at: [1.25, 1.55], ry: Math.PI - 0.12, tag: 'Thìa xúc', lop: 'truoc' },
+        SINK, WASH, WASTE,
       ],
       steps: [
         { id: 'vol', role: 'choose', var: 'vPerox', repeat: true, until: 'fill', label: 'Đong H₂O₂ vào ống đong: tự chọn lượng', verb: 'measure', item: 'h2o2', tool: 'cyl', range: RANGE.vPerox },
@@ -380,7 +387,7 @@ export const lab = {
         { id: 'scoop', role: 'prepare', label: 'Xúc một thìa MnO₂ cho bình thí nghiệm', verb: 'scoop', item: 'mno2', tool: 'spatula', powder: 'MnO2' },
         { id: 'go', role: 'start', label: 'Đổ bột vào bình thí nghiệm, đậy nút, bấm đồng hồ', verb: 'tip', items: ['spatula', 'timer', 'ref', 'exp'], ring: ['spatula', 'timer'], tool: 'spatula', into: 'exp', rigs: ['rigRef', 'rigExp'] },
       ],
-      rinse: { sink: 'sink', wash: 'wash', rigs: ['rigRef', 'rigExp'], label: 'Rửa ở vòi, tráng nước cất, làm lại' },
+      rinse: { ...RINSE, rigs: ['rigRef', 'rigExp'] },
       cols: ['Lượng mỗi bình', `Có MnO₂: O₂ sau ${WINDOW_CAT} s`, 'Không MnO₂', 'Nửa O₂ sau'],
       chem: {
         speed: 3,

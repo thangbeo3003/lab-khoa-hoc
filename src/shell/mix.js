@@ -84,13 +84,14 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     plan();
   }
   function openScene(sc) {
+    { const ix = idxOf(sc); if (ix && partLocked(parts[ix.pi])) { U.lockMsg = { pi: ix.pi, part: true, text: `Phần ${ix.pi + 1} mở khi làm xong các phần trước nó.` }; U.left = true; draw(); return; } } /* 05/12 (E7) */
     { const ix = idxOf(sc); /* kiểm khoá trước khi thu lộ trình: khung hẹp vẫn thấy lời báo */ if (ix && locked(parts[ix.pi], ix.mi)) { U.lockMsg = { pi: ix.pi, text: ((k) => `Làm xong B${k + 1} · ${parts[ix.pi].scenes[k].n} trước: ${k === ix.mi - 1 ? 'bước này dùng kết luận của bước đó' : 'các bước sau dùng kết luận của nó'}.`)(parts[ix.pi].scenes.findIndex((s, k) => k < ix.mi && !sceneDone(s))) }; draw(); return; } }
     if (innerWidth < HEP) U.left = false; // khung hẹp: lộ trình mở ra thì nổi trên sân khấu, chọn xong màn là thu lại
     if (TT && !sc.mode) { const u = new URL(location.href); u.searchParams.set('mode', other().mode || '3d'); u.searchParams.set('man', sidOf(sc)); u.searchParams.delete('buoc'); location.href = u.toString(); return; } // từ trang Thực tế về đúng màn của bài
     if (sc.mode) { if (TT) { draw(); return; } const u = new URL(location.href); D.mix.mode = u.searchParams.get('mode') === '2d' ? '2d' : '3d'; shell.save(); u.searchParams.set('mode', sc.mode); u.searchParams.delete('buoc'); u.searchParams.delete('man'); location.href = u.toString(); return; } // nhiệm vụ Thực tế: mở mode của nó, nhớ mode đang dùng để quay về
     hideSum();
     U.lockMsg = null;
-    if (sc.giai) { U.tab = 'guide'; U.sc = idxOf(sc); const G = sc.giai; if (G.buoc != null && shell.state.step !== G.buoc) shell.go(G.buoc); if (G.hinh === 'lens' && hook.lens) setTimeout(() => hook.lens(), 400); draw(); return; } // màn giải thích không gắn với bước nào của bài
+    if (sc.giai) { U.tab = 'guide'; U.sc = idxOf(sc); const G = sc.giai; if (G.buoc != null && shell.state.step !== G.buoc) shell.go(G.buoc); if (G.buoc != null && hook.replay) hook.replay(G.buoc); /* 03/12 (lỗi G1): màn giải thích đọc lại kết quả thì bàn hiện lượt đã chạy (bình, xi-lanh, đồng hồ, đồ thị), không đặt lại bàn trống */ if (G.hinh === 'lens' && hook.lens) setTimeout(() => hook.lens(), 400); draw(); return; } // màn giải thích không gắn với bước nào của bài
     U.sc = null; const ls = luotOf(sc);
     if (ls.length) enterLuot(sc, ls.find((l) => !l.ok) || ls[0]); else { const i = sc.steps.find((k) => !lesson.isDone(k)), go = i == null ? sc.steps[0] : i; if (go !== shell.state.step) shell.go(go); }
     draw();
@@ -128,7 +129,9 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   const runBtn = h('button', { class: 'mx-run-main', type: 'button', onclick: () => { if (U.next && U.next.act && !U.next.disabled) U.next.act(); } });
   const resetBtn = h('button', { class: 'mx-icon', type: 'button', title: 'Đặt lại màn này', 'aria-label': 'Đặt lại màn này', onclick: () => { const c = where(), M = parts[c.pi].scenes[c.mi]; if (M.giai) { delete D.mix.giai[M.id]; shell.save(); draw(); } else if (hook.reset) hook.reset(shell.state.step); } }, icon('rotate-ccw'));
   const runHint = h('span', { class: 'mx-run-hint' }), pill = h('span', { class: 'mx-pill' });
-  const run = h('div', { class: 'mx-run', role: 'group', 'aria-label': 'Thanh chạy' }, runBtn, resetBtn, runHint, h('span', { class: 'mx-space' }), pill);
+  /* 05/12 (FINAL CH1, E1): việc kế tiếp là việc CHỌN thì các nút lựa chọn hiện ngay trên thanh chạy, ở mọi chế độ kể cả Trình chiếu (bảng phải bị giấu) */
+  const runOpts = h('div', { class: 'lk-seg mx-run-opts', role: 'radiogroup', hidden: true });
+  const run = h('div', { class: 'mx-run', role: 'group', 'aria-label': 'Thanh chạy' }, runBtn, runOpts, resetBtn, runHint, h('span', { class: 'mx-space' }), pill);
 
   // ---------- Vùng 5 · bảng phải: dải tab + hai ngăn mới (Số liệu, Đồ thị); thẻ "Bước này" là tab Hướng dẫn, "Bảng điều khiển" là tab Tham số ----------
   const TABS = [['guide', 'Hướng dẫn'], ['param', 'Tham số'], hook.cols && ['data', 'Số liệu'], hook.chart && ['chart', 'Đồ thị']].filter(Boolean); // tab chỉ có khi bài có nội dung thật cho nó
@@ -158,7 +161,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     const ls = M.giai || M.mode ? [] : luotOf(M), ran = ranHere(M);
     if (M.hoi && ls.every(l => l.ok) && !sceneDone(M)) return {
       label: 'Trả lời câu hỏi kết luận',
-      act: () => { U.present = false; setTab('guide'); els.card.querySelector('.mx-hoi')?.scrollIntoView({ block: 'nearest' }); },
+      act: () => { U.present = false; shell.setBoKhoa?.(false); setTab('guide'); els.card.querySelector('.mx-hoi')?.scrollIntoView({ block: 'nearest' }); },
     };
     const chuaChay = !M.giai && !!M.luot && !!kb && !ran; // cài đặt đang đặt chưa có lượt nào trong màn: cho chạy, kể cả khi màn đã xong (lượt tự chọn)
     if (!M.giai && !M.mode && (!lesson.isDone(st) || ls.some((l) => !l.ok) || chuaChay)) {
@@ -170,7 +173,8 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
       const con = ls.find((l) => !l.ok); if (con && con.dat && kb && ran && (!isCur(con) || con.step !== st)) return { next: true, label: 'Tiếp: lượt ' + con.label, act: () => enterLuot(M, con, true) };
       // việc kế tiếp; không có việc nào đang được gợi ý thì lấy việc còn làm được (thường là chạy thêm một lượt)
       const nx = pr.steps.find((s) => s.next && s.can) || pr.steps.filter((s) => s.can).pop(); // không có việc đến hạn thì là việc cuối danh sách (chạy). Không gợi ý bừa các công tắc tuỳ chọn như rút Fe
-      if (nx && (nx.options || nx.range)) return { label: nx.label, hint: 'Chọn mức ở danh sách việc bên phải', act: () => setTab('guide') };
+      if (nx && nx.options) { const bid = bidOf(); return { label: nx.label, opts: { bid, s: nx }, hint: '', act: () => { if (!U.present) setTab('guide'); } }; }
+      if (nx && nx.range) { const bid = bidOf(); return { label: nx.label.replace(/: tự chọn.*$/, ''), rng: { bid, s: nx }, hint: '', act: () => lab.act(bid, nx.id) }; } /* việc tự chọn lượng: chỉnh mức ngay trên thanh chạy (−, +), nút chính làm ở mức đang đặt; làm được ở mọi chế độ kể cả Trình chiếu (CH7, 05/12) */
       if (nx) return { label: nx.label + (nx.id === 'run' && M.bien && kb ? ` ở ${kb.get(M.bien)} ${M.unit}` : nx.id === 'run' && M.luot && kb ? ' · lượt ' + ((ls.find(isCur) || {}).label || 'tự chọn') : ''), act: () => lab.act(bidOf(), nx.id) };
       return { label: pr.steps.length ? 'Làm tiếp trên sân khấu' : 'Xem trên sân khấu', hint: steps[st].goal || '', disabled: true };
     }
@@ -184,14 +188,16 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   }
 
   // ---------- Vẽ lộ trình ----------
+  /* 05/12 (E7): phần mà mọi bước của nó chưa vào được (canEnter của bài, theo D.done) thì ghi Khoá + ổ khoá, không ghi "Mở"; Trình chiếu bỏ khoá */
+  function partLocked(P) { if (U.present || !lesson.canEnter) return false; const st = P.scenes.flatMap((sc) => sc.steps || (sc.giai && sc.giai.buoc != null ? [sc.giai.buoc] : [])); return st.length > 0 && st.every((i) => !lesson.canEnter(i)); }
   function partBox(P, pi, cur) {
-    const active = pi === cur.pi, full = partDone(P), n = real(P).filter(sceneDone).length, one = single(P);
-    const badge = one ? h('span', { class: 'mx-cnt', text: full ? 'Xong' : 'Mở' }) : h('span', { class: 'mx-cnt is-num', text: `${n}/${real(P).length}` });
+    const active = pi === cur.pi, full = partDone(P), n = real(P).filter(sceneDone).length, one = single(P), khoa = !full && partLocked(P);
+    const badge = khoa ? h('span', { class: 'mx-cnt is-lock', title: 'Làm xong phần trước' }, lockIcon(), 'Khoá') : one ? h('span', { class: 'mx-cnt', text: full ? 'Xong' : 'Mở' }) : h('span', { class: 'mx-cnt is-num', text: `${n}/${real(P).length}` });
     const head = h('button', { class: 'mx-part-btn', type: 'button', 'aria-expanded': one ? null : String(active), onclick: () => openScene(P.scenes[0]) },
       h('span', { class: 'mx-num' }, full ? icon('check') : String(pi + 1)),
       h('span', { class: 'mx-meta' }, h('span', { class: 'mx-name', text: P.name }), h('span', { class: 'mx-sub', text: one && full && P.scenes[0].kq ? P.scenes[0].kq : P.sub })), badge);
-    const box = h('div', { class: 'mx-part' + (active ? ' is-on' : '') + (full ? ' is-full' : '') }, head);
-    if (!active || one) return box;
+    const box = h('div', { class: 'mx-part' + (active ? ' is-on' : '') + (full ? ' is-full' : '') + (khoa ? ' is-lock' : '') }, head);
+    if (!active || one) { if (U.lockMsg && U.lockMsg.pi === pi && U.lockMsg.part) box.append(h('p', { class: 'mx-lockmsg', role: 'status', text: U.lockMsg.text })); return box; }
     const chain = P.kind === 'quytrinh', list = h('div', { class: chain ? 'mx-chain' : 'mx-grid' });
     P.scenes.forEach((sc, mi) => {
       const ok = sceneDone(sc), on = mi === cur.mi;
@@ -314,7 +320,9 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   function pinsOf(sc, sid) {
     const runs = runsOf(sc), mine = (D.mix.pin[sid] || []).map(k => runs.find(x => x.key === k)).filter(Boolean);
     if (mine.length) return { list: mine.slice(-2), own: true };
-    const records = (sc.luot || []).flatMap((l, k) => banGhi(kb.rows(), sc, k) || []);
+    const records = sc.luot
+      ? sc.luot.flatMap((l, k) => banGhi(kb.rows(), sc, k) || [])
+      : hook.compareRows?.(runs.map(({ r }) => r)) || [];
     return { list: records.slice(-2).map(r => runs.find(x => x.r === r)).filter(Boolean), own: false };
   }
   function togglePin(sc, sid, key) {
@@ -347,7 +355,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     { const now = runsOf(M).findLast((x) => kb.same(x.r)); if (now && !list.some((o) => o.x && o.x.key === now.key)) list.push({ x: now, lu: luotRow(M, now.r) }); } // lượt đang hiện trên máy không nằm trong hai lượt ghim: thêm một dòng, để luôn thấy nó cạnh cặp đang so
     if (!list.some((o) => o.x)) { soBox.hidden = true; return; } // chưa có lượt nào chạy: chưa có gì để so
     const gon = innerWidth < 1000 && !U.soOpen, key = M.so || M.cot[M.cot.length - 1]; // khung hẹp: thu thành một dòng (kết quả chính của màn, cả hai lượt), bấm để mở bảng đủ
-    const sig = sid + '|' + list.map((o) => (o.x ? o.x.key + (kb.same(o.x.r) ? '*' : '') : 'chua' + o.lu.k)).join('/') + '|' + pins.own + '|' + gon; soBox.hidden = false; if (sig === U.soSig) return; U.soSig = sig;
+    const sig = sid + '|' + list.map((o) => (o.x ? o.x.key + (kb.same(o.x.r) ? '*' : '') + ':' + M.cot.map((c) => C[c][1](o.x.r)).join(',') : 'chua' + o.lu.k)).join('/') + '|' + pins.own + '|' + gon; /* 05/12 (E2): chữ ký gồm cả số trong ô, số đổi thì vẽ lại */ soBox.hidden = false; if (sig === U.soSig) return; U.soSig = sig;
     soBox.classList.toggle('is-gon', gon);
     if (gon) { soBox.replaceChildren(h('button', { type: 'button', class: 'mx-so-line', 'aria-expanded': 'false', title: 'Mở bảng so', onclick: () => { U.soOpen = true; U.soSig = ''; draw(); } }, h('b', { text: C[key][0] + ':' }),
       ...list.map(({ x, lu }) => h('span', { class: x && kb.same(x.r) ? 'is-on' : '' }, h('em', { text: x ? C[M.cot[0]][1](x.r) : lu.label }), ' ', x ? C[key][1](x.r) : 'chưa chạy')), icon('chevron-down'))); return; }
@@ -371,14 +379,21 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     if (M.luot && kb && !nx.hint && (M.bien || luotOf(M).some(isCur) || ranHere(M))) { const cl = luotOf(M).find(isCur), v = M.bien ? kb.get(M.bien) : null, own = !cl; const muc = M.muc ? new Set(kb.rows().filter((r) => M.steps.includes(r.step)).map((r) => r[M.bien])).size : 0;
       nx.hint = (ranHere(M) ? 'Đã chạy ' : 'Chưa chạy ') + (M.bien ? `ở ${v} ${M.unit}` : cl ? `lượt ${cl.label}` : 'ở cài đặt này') + (own ? ' · lượt tự chọn, không tính vào màn' : '') + (M.muc && muc < M.muc && !done0(M) ? ` · màn này cần ${M.muc} mức khác nhau, đã có ${muc}` : ''); }
     if (!nx.hint && !nx.next && !M.giai && !done) nx.hint = steps[shell.state.step].goal || ''; // màn chưa xong: nhắc mục tiêu của màn ngay cạnh nút chính
-    const sig = [nx.label, !!nx.disabled, !!nx.next, done, nx.hint].join('|'); U.next = nx; if (sig === U.sig) return; U.sig = sig;
+    const oSig = nx.opts ? nx.opts.s.can + nx.opts.s.options.map((o) => +o.on + '' + +!!o.off).join('') : nx.rng ? 'r' + nx.rng.s.range.want : '';
+    const sig = [nx.label, !!nx.disabled, !!nx.next, done, nx.hint, oSig].join('|'); U.next = nx; if (sig === U.sig) return; U.sig = sig;
+    const rgo = nx.rng && nx.rng.s.range, soR = (v) => String(+v.toFixed(rgo.digits || 0)).replace('.', ','), buoc = rgo && [1, 5, 10, 50].map((k) => k * rgo.step).find((d) => (rgo.max - rgo.min) / d <= 20) || (rgo && rgo.step);
+    const datR = (v) => { lab.setWant(nx.rng.bid, nx.rng.s.id, v); U.sig = ''; shell.refresh?.(); };
+    runOpts.hidden = !nx.opts && !rgo; if (rgo) { runOpts.setAttribute('aria-label', nx.label); runOpts.replaceChildren(
+      h('button', { type: 'button', 'aria-label': 'Bớt', disabled: rgo.want <= rgo.min || null, onclick: () => datR(rgo.want - buoc) }, '−'),
+      h('span', { class: 'mx-run-val', text: `${soR(rgo.want)} ${rgo.unit || ''}`.trim() }),
+      h('button', { type: 'button', 'aria-label': 'Thêm', disabled: rgo.want >= rgo.max || null, onclick: () => datR(rgo.want + buoc) }, '+')); } else if (nx.opts) { const { bid, s } = nx.opts; runOpts.setAttribute('aria-label', s.label); runOpts.replaceChildren(...s.options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.on), class: o.on ? 'is-on' : '', disabled: !s.can || o.off || null, onclick: () => lab.act(bid, s.id, o.k) }, o.label))); } else runOpts.replaceChildren();
     runBtn.textContent = nx.label; runBtn.disabled = !!nx.disabled; runBtn.classList.toggle('is-next', !!nx.next); if (nx.next) runBtn.append(icon('arrow-right'));
     runHint.textContent = nx.hint || ''; pill.textContent = done ? 'Đã làm' : 'Chưa làm'; pill.classList.toggle('is-done', done);
   }
   // Trạng thái "đang chạy" đổi mà thẻ không vẽ lại: soát nhẹ nút chính mỗi 0,6 giây
   setInterval(() => { if (pend) return; if ((innerWidth < 1000) !== U.hep) { plan(); return; } const cur = where(), M = parts[cur.pi].scenes[cur.mi]; if (M.luot && kb && JSON.stringify(kb.cur()) !== U.kv) { plan(); return; } drawRun(cur); }, 600); // núm trên máy hay công tắc đổi thì dải lượt và ô so vẽ lại
 
-  function togglePresent() { U.present = !U.present; draw(); }
+  function togglePresent() { U.present = !U.present; shell.setBoKhoa?.(U.present); draw(); }
   // Phím: mũi tên phải là "đi tiếp" (thay cho sang bước kế của vỏ cũ), P là trình chiếu
   window.addEventListener('keydown', (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -391,7 +406,9 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
   if (!TT) {
     const current = where();
     const hasStep = parts.some(p => p.scenes.some(sc => sc.steps?.includes(shell.state.step)));
-    if (!hasStep || locked(parts[current.pi], current.mi)) {
+    /* link ?buoc=N (04/12, đợt 01 CHEM12-05): mở đúng màn của bước được gọi, không lùi theo khoá chuỗi (an toàn, sản phẩm, kết luận); khoá vẫn áp khi mở không link và khi bấm lộ trình. Cùng luật với shell.attach */
+    const coLink = Number(new URLSearchParams(location.search).get('buoc')) - 1 === shell.state.step;
+    if (!hasStep || (!coLink && locked(parts[current.pi], current.mi))) {
       const first = parts.flatMap(p => p.scenes).find(sc => !sceneDone(sc));
       openScene(first || parts[0].scenes[0]);
     }

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PAL, glassPair, glassShell, liquidMat, solidMat, steelMat, canvasTexture, labelTexture, contactShadow, FONT } from './materials.js';
 import { gradDecal, makeBottle } from './labware.js';
+import { PHONG_MOI } from './phong_cach_moi.js';
 
 const V2 = (p) => new THREE.Vector2(p[0], p[1]);
 const lathe = (pts, seg = 48, a0 = 0, a1 = Math.PI * 2) => new THREE.LatheGeometry(pts.map(V2), seg, a0, a1);
@@ -180,7 +181,7 @@ export function makeChemSolid(id) {
   else if (id === 'Mg') { const geo = new THREE.PlaneGeometry(0.4, 0.035, 24, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, 0.02 + 0.03 * Math.sin(x * 9) + 0.5 * x * x); } geo.computeVertexNormals(); add(geo, metalMat('Mg', { side: THREE.DoubleSide }), 0, 0, 0, [-Math.PI / 2, 0, 0]); }
   else if (id === 'Al') { const geo = new THREE.PlaneGeometry(0.3, 0.22, 14, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 + 0.01 * Math.sin(p.getX(i) * 31 + 1) * Math.cos(p.getY(i) * 27)); geo.computeVertexNormals(); add(geo, metalMat('Al', { side: THREE.DoubleSide }), 0, 0, 0, [-Math.PI / 2, 0, 0.3]); }
   else if (id === 'Zn') { for (let i = 0; i < 6; i++) { const a = i * 1.05 + rand(), d = i === 0 ? 0 : 0.07 + rand() * 0.06, s = 0.028 + rand() * 0.014; const m = add(blob(s, i + 2, 0.3, 14), metalMat('Zn'), Math.cos(a) * d, s * 0.7, Math.sin(a) * d, [rand() * 3, rand() * 3, 0]); m.scale.y = 0.75; } }
-  else if (id === 'Fe') { for (const [z, ry] of [[-0.03, 0.15], [0.035, -0.25]]) { const nail = new THREE.Group(); const b = new THREE.Mesh(cyl(0.012, 0.012, 0.3, 12), metalMat('Fe')), hd = new THREE.Mesh(cyl(0.03, 0.03, 0.008, 16), metalMat('Fe')), tp = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 12), metalMat('Fe')); hd.position.y = 0.154; tp.position.y = -0.167; tp.rotation.x = Math.PI; nail.add(b, hd, tp); nail.rotation.set(0, ry, Math.PI / 2); nail.position.set(0, 0.03, z); nail.rotation.order = 'YXZ'; g.add(nail); } }
+  else if (id === 'Fe') { for (const [z, ry] of [[0, 0.15]]) { /* E17: một mẩu = một đinh (đĩa n: 2 thì hai đinh) */ const nail = new THREE.Group(); const b = new THREE.Mesh(cyl(0.012, 0.012, 0.3, 12), metalMat('Fe')), hd = new THREE.Mesh(cyl(0.03, 0.03, 0.008, 16), metalMat('Fe')), tp = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.035, 12), metalMat('Fe')); hd.position.y = 0.154; tp.position.y = -0.167; tp.rotation.x = Math.PI; nail.add(b, hd, tp); nail.rotation.set(0, ry, Math.PI / 2); nail.position.set(0, 0.03, z); nail.rotation.order = 'YXZ'; g.add(nail); } }
   else if (id === 'Cu' || id === 'Ag') { const pts = []; if (id === 'Cu') for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * Math.PI * 2 * 6; pts.push(new THREE.Vector3(-0.15 + 0.3 * t, 0.05 + 0.04 * Math.sin(a), 0.04 * Math.cos(a))); } else for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(new THREE.Vector3(-0.17 + 0.34 * t, 0.009 + 0.03 * Math.sin(t * Math.PI) ** 2, 0.03 * Math.sin(t * 7))); }
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), id === 'Cu' ? 360 : 80, 0.008, 8), metalMat(id)); }
   else if (id === 'CaCO3' || id === 'CaO') { const n = id === 'CaCO3' ? 6 : 4; for (let i = 0; i < n; i++) { const a = i * (6.28 / n) + rand(), d = i === 0 ? 0 : 0.09 + rand() * 0.05, s = (id === 'CaCO3' ? 0.04 : 0.055) + rand() * 0.02; const m = add(blob(s, i * 3 + 1, 0.32, 12), powderMat(id), Math.cos(a) * d, s * 0.72, Math.sin(a) * d, [rand() * 3, rand() * 3, 0]); m.scale.y = 0.8; } }
@@ -257,9 +258,9 @@ export function makeStopperBottle({ title = 'HCl', sub = '', name = '', amber = 
 }
 
 // ---------- Giá để ống nghiệm (danh mục mục 1.38): nhựa hai tầng, 180 × 110 × 56 mm, dày 2,5 mm, 5 lỗ Φ19 mm và 5 cọc cắm.
-// Mặt trước để hở nên thấy được chất trong ống. Màu xám đậm (danh mục không quy định màu) để dung dịch không màu, kết tủa trắng, bọt khí nổi rõ. ----------
+// Mặt trước để hở nên thấy được chất trong ống. Màu gỗ sáng như giá 2D (05/12, E6; danh mục không quy định màu). ----------
 export function makeSchoolRack() {
-  const g = new THREE.Group(), mat = solidMat(0x3a3f45, 0.55), W = 1.8, D = 1.1, H = 0.56, T = 0.025, pitch = 0.32, HOLE_Z = 0.22, xs = [];
+  const g = new THREE.Group(), mat = solidMat(0xd9a35c, 0.55) /* 05/12 (E6): giá gỗ sáng như 2D ở mọi phong cách; giá xám đậm cũ làm nền tối sau đáy ống, dung dịch không màu và ống hai lớp gần như không thấy */, W = 1.8, D = 1.1, H = 0.56, T = 0.025, pitch = 0.32, HOLE_Z = 0.22, xs = [];
   for (let i = 0; i < 5; i++) xs.push((i - 2) * pitch);
   const sh = new THREE.Shape(); sh.moveTo(-W / 2, -D / 2); sh.lineTo(W / 2, -D / 2); sh.lineTo(W / 2, D / 2); sh.lineTo(-W / 2, D / 2); sh.closePath();
   xs.forEach((x) => { const hole = new THREE.Path(); hole.absarc(x, -HOLE_Z, 0.095, 0, Math.PI * 2, true); sh.holes.push(hole); }); // hình phẳng (x, y) → sau khi xoay, y thành -z
