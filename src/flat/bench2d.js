@@ -586,7 +586,7 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
 // Mọi hàm nhận ctx của canvas gọi tới, toạ độ đã đặt gốc ở GIỮA ĐÁY ảnh (y âm là đi lên), s = hệ số co ảnh (điểm cảnh trên một điểm ảnh gốc).
 export { META as FLAT_META, IM as FLAT_IMG, rgba as flatRgba, FONT as FLAT_FONT };
 // Ảnh nền xám 50% (kính, khí cụ chụp): trộn hard-light nên phần xám trong suốt. Ảnh có kênh alpha (đồ đục: cân, đồng hồ, bình tia): vẽ thường.
-export const isGlassImg = (k) => !!IM[k] && !!META[k] && META[k].file.endsWith('.webp') && !('left' in META[k]) && !['dish', 'stand', 'clamp', 'ring', 'tripod', 'holder', 'washbottle', 'rack'].includes(k);
+export const isGlassImg = (k) => !!IM[k] && !!META[k] && META[k].file.endsWith('.webp') && !('left' in META[k]) && !['dish', 'stand', 'clamp', 'ring', 'tripod', 'holder', 'washbottle', 'rack', 'pipette_filler'].includes(k); /* pipette_filler: quả bóp cao su đục (đợt 06) */
 export function drawFlatImg(c, k, s, { alpha = 1, sx = 0, sw = null, flip = false } = {}) {
   const m = META[k], im = IM[k]; if (!m || !im) return false; const w = sw ?? m.w - sx;
   if (PHONG_MOI_2D && sx === 0 && sw == null && alpha > 0.5) { c.save(); if (flip) c.scale(-1, 1); veVien(c, k, s); c.restore(); }

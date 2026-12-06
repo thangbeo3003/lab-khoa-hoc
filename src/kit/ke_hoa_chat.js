@@ -6,13 +6,15 @@
 // userData.dung(w, gap, tru): dựng lại theo bề ngang w (theo số chai và dải trạm, kit/bo_cuc_ban.js xepLop), khoảng gap từ mặt kệ dưới tới tấm trên,
 // tru = tâm trụ giữa so với tâm kệ (trụ giữa đứng ở khe giữa hai trạm, hai nhịp có thể dài khác nhau). userData.seat = độ cao mặt kệ dưới.
 import * as THREE from 'three';
+import { vanGo } from './materials.js';
 import { KE_CAO, KE_DAI } from './bo_cuc_ban.js';
 import { PHONG_MOI } from './phong_cach_moi.js';
 
 // mặt kệ dưới cao KE_CAO (chung với 2D), sâu 15 cm, trụ 3 cm; tấm kệ dày 2,5 cm (trên 3 cm); tấm ổ điện cao 7 cm; đế chân 1 cm
 export const KE3 = { seat: KE_CAO / 10, sau: 1.5, tru: 0.3, day: 0.25, dayTren: 0.3, oDien: 0.7, de: 0.1 };
 
-const KHUNG = new THREE.MeshStandardMaterial({ color: 0xa9b0b8, roughness: 0.6 }), VAN = new THREE.MeshStandardMaterial({ color: 0xd9a35c, roughness: 0.7 }) /* 04/12 chủ: "cái kệ kiểu kệ gỗ hôm nay cũng đc thay": tấm gỗ sồi mật ong, khung xám nhạt (như ảnh LAB-023) */, CHAN = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.8 });
+/* E39 (06/12, chủ "backround 3d đang sáng quá"): tấm gỗ có vân sồi như ảnh LAB-018 (trước là màu trơn, dưới đèn thành vàng nhạt bệt); màu gốc dò theo ảnh 2D (gỗ ~ #d2a573, khung ~ #a7adb1) */
+const KHUNG = new THREE.MeshStandardMaterial({ color: 0x8f969c, roughness: 0.55, metalness: 0.15 }), VAN = new THREE.MeshStandardMaterial({ color: 0xaa7442, /* E40: kho đồ đo thân kệ 3D [218,176,140] sáng hơn 2D [170–212,155–182,130–170] */ roughness: 0.62, map: typeof document !== 'undefined' ? vanGo() : null }) /* 04/12 chủ: "cái kệ kiểu kệ gỗ hôm nay cũng đc thay": tấm gỗ sồi mật ong, khung xám nhạt (như ảnh LAB-023) */, CHAN = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.8 });
 export function makeKeHoaChat({ M } = {}) {
   const g = new THREE.Group();
   const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };

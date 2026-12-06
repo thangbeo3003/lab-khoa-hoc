@@ -66,7 +66,7 @@ export function makeTestTube({ h = 1.5, r = 0.09 } = {}) {
 
 // ---------- Lọ hoá chất 250 mL kiểu lọ phòng thí nghiệm nắp vặn ----------
 // Lọ trong nắp xanh có vòng rót cho dung dịch; lọ nâu nắp đen cho chất kị sáng; lọ miệng rộng cho chất rắn.
-export function makeBottle({ title = 'HCl', sub = '', name = '', amber = false, content = PAL.water, contentOpacity = 0.5, h = 1.05, r = 0.35, fill = 0.62, wide = false, foot } = {}) {
+export function makeBottle({ title = 'HCl', sub = '', name = '', amber = false, content = PAL.water, contentOpacity = 0.5, h = 1.05, r = 0.35, fill = 0.62, wide = false, foot, nutMai = false } = {}) { /* nutMai (E40, 06/12): lọ thuỷ tinh NÚT MÀI như ảnh 2D bottle (bàn hình B truyền vào); mặc định chai nắp vặn như cũ (bản 1 dùng) */
   const g = new THREE.Group();
   const T = 0.025, rn = wide ? r * 0.7 : 0.15, ys = h * 0.8, yn = h, nt = h + 0.2; // vai bo tròn, cổ ngắn có ren
   const outer = [[0, 0], [r - 0.05, 0], [r, 0.05], [r, ys - 0.06], [r - 0.03, ys + 0.03], [rn + 0.07, yn - 0.02], [rn, yn + 0.03], [rn, nt]];
@@ -88,6 +88,14 @@ export function makeBottle({ title = 'HCl', sub = '', name = '', amber = false, 
   );
   label.position.y = ys * 0.47; label.renderOrder = 6;
   const shadow = contactShadow(r * 1.7);
+  if (nutMai) { /* cổ thuỷ tinh mài + nút thuỷ tinh: bỏ nắp vặn màu và vòng rót */
+    capM.visible = false; ring.visible = false;
+    const mai = new THREE.MeshPhysicalMaterial({ color: amber ? PAL.amber : 0xe6eef0, roughness: 0.55, transmission: 0.35, transparent: true, opacity: 0.82, thickness: 0.05 });
+    const co = new THREE.Mesh(cyl(rn + 0.012, rn + 0.012, 0.14, 40), mai); co.position.y = nt - 0.09; co.castShadow = true; /* cổ mài mờ */
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(rn + 0.04, 32, 16), mai); nut.scale.set(1, 0.55, 1); nut.position.y = nt + 0.05; nut.castShadow = true; /* núm nút dẹt */
+    const than = new THREE.Mesh(cyl(rn - 0.01, rn - 0.03, 0.1, 32), mai); than.position.y = nt - 0.01;
+    g.add(co, nut, than);
+  }
   g.add(shadow, innerM, body, ring, capM, label);
   g.userData = { label, cap: capM, inner: innerM, shadow, h, top: nt, setLabel: (t, sb) => { label.material.map.dispose(); label.material.map = labelTexture(t, sb, name, foot); } };
   return g;

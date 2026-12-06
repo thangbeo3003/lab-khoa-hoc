@@ -86,17 +86,29 @@ export const LESSONS = [
 // DANG_DUNG (04/12, đợt Antigravity): bài đang dựng theo đợt. Bài học chạy như bài trong READY (nút mode, &buoc=N) nhưng KHÔNG hiện trên menu chọn bài.
 // Chủ duyệt bài thì Lead chuyển dòng sang READY. QUY_TRINH_DOT_ANTIGRAVITY.md mục 3 (M6).
 export const DANG_DUNG = {
-  'CHEM10-25': { modes: ['2d', '3d'] }, 'CHEM12-12': { modes: ['2d', '3d'] }, 'CHEM12-05': { modes: ['2d', '3d'] },
-  /* đợt 02 (05/12): */ 'CHEM10-12': { modes: ['2d', '3d'] },
-  /* đợt 03 (05/12): */ 'CHEM11-43': { modes: ['2d', '3d'] }, 'CHEM12-07': { modes: ['2d', '3d'] }, 'CHEM10-17': { modes: ['2d', '3d'] }, 'CHEM12-24': { modes: ['2d', '3d'] }, 'CHEM12-35': { modes: ['2d', '3d'] },
-  /* đợt 04 (05/12): */ 'CHEM11-01': { modes: ['2d', '3d'] }, 'CHEM12-15': { modes: ['2d', '3d'] }, 'CHEM11-47': { modes: ['2d', '3d'] },
+  /* đợt 02 (05/12): */
+  /* đợt 03 (05/12): */ 'CHEM10-17': { modes: ['2d', '3d'] }, 'CHEM12-35': { modes: ['2d', '3d'] },
+  /* đợt 04 (05/12): */ 'CHEM12-15': { modes: ['2d', '3d'] }, 'CHEM11-47': { modes: ['2d', '3d'] },
+  /* đợt 05 (05/12): */ 'CHEM11-03': { modes: ['2d', '3d'] }, 'CHEM10-03': { modes: ['2d', '3d'] }, 'CHEM12-08': { modes: ['2d', '3d'] },
+  /* đợt 06 (06/12): */ 'CHEM11-02': { modes: ['2d', '3d'] }, 'CHEM12-48': { modes: ['2d', '3d'] }, 'CHEM12-02': { modes: ['2d', '3d'] }, 'CHEM12-01': { modes: ['2d', '3d'] }, 'CHEM12-46': { modes: ['2d', '3d'] },
+  /* đợt 07 (06/12): */ 'CHEM12-04': { modes: ['2d', '3d'] }, 'CHEM11-20': { modes: ['2d', '3d'] }, 'CHEM11-32': { modes: ['2d', '3d'] }, 'CHEM11-05': { modes: ['2d', '3d'] }, 'CHEM10-10': { modes: ['2d', '3d'] },
+  /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 'CHEM11-40': { modes: ['2d', '3d'] },
 };
 export const READY = {
+  'CHEM12-12': { href: './index.html?bai=CHEM12-12', modes: ['2d', '3d'], title: 'Glucose: hai phép thử, ba loại đường', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM12-05': { href: './index.html?bai=CHEM12-05', modes: ['2d', '3d'], title: 'Phức chất của Cu²⁺: NH₃ và Cl⁻ tranh chỗ quanh ion đồng', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM10-25': { href: './index.html?bai=CHEM10-25', modes: ['2d', '3d'], title: 'Nhận biết ion halide: một lọ AgNO₃, bốn ống trong suốt', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM10-12': { href: './index.html?bai=CHEM10-12', modes: ['2d', '3d'], title: 'Oxide và hydroxide trong một chu kì: từ kiềm mạnh sang acid', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM11-43': { href: './index.html?bai=CHEM11-43', modes: ['2d', '3d'], title: 'Hợp chất carbonyl: phản ứng tráng bạc với thuốc thử Tollens', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM12-07': { href: './index.html?bai=CHEM12-07', modes: ['2d', '3d'], title: 'Thuỷ phân ester: thuận nghịch trong acid, một chiều trong kiềm', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM12-24': { href: './index.html?bai=CHEM12-24', modes: ['2d', '3d'], title: 'Protein: đông tụ bởi nhiệt và phản ứng màu với HNO₃ đặc', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
+  'CHEM11-01': { href: './index.html?bai=CHEM11-01', modes: ['2d', '3d'], title: 'Cân bằng hoá học: chuyển dịch theo nhiệt độ', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
   'CHEM11-35': { href: './index.html?bai=CHEM11-35', modes: ['2d', '3d'], title: 'Arene với KMnO₄: vòng bền, nhánh –CH₃ bị oxi hoá', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
   'CHEM11-27': { href: './index.html?bai=CHEM11-27', modes: ['2d', '3d'], title: 'Alkane: vì sao C₆H₁₄ trơ ở điều kiện thường?', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
   'CHEM12-21': { href: './index.html?bai=CHEM12-21', modes: ['2d', '3d'], title: 'Aniline gặp nước Br₂: kết tủa trắng nói lên điều gì?', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
   'CHEM11-42': { href: './index.html?bai=CHEM11-42', modes: ['2d', '3d'], title: 'Phenol: vòng benzene dễ bị thế', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
   'CHEM11-36': { href: './index.html?bai=CHEM11-36', modes: ['2d', '3d'], title: 'Dẫn xuất halogen: tách ion Br⁻ khỏi C₂H₅Br', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity, chủ bảo commit 05/12 */
+  'CHEM12-03': {href:'./index.html?bai=CHEM12-03',modes:['2d','3d'],title:'Ăn mòn điện hoá và bảo vệ vỏ tàu',label:'Thử nghiệm'},
   'CHEM11-16': {href:'./index.html?bai=CHEM11-16',modes:['2d','3d'],title:'Mưa acid từ NOₓ và SO₂',label:'Thử nghiệm'},
   'CHEM10-04': { href: './index.html?bai=CHEM10-04&bo-thu=blender', modes: ['2d', '3d'], title: 'Tốc độ phản ứng: nhanh hay chậm do đâu?' },
   'CHEM10-08': { href: './index.html?bai=CHEM10-08', modes: ['2d', '3d'], title: 'Nguyên tố hoá học · Khối phổ kế', label: 'Thử nghiệm' },

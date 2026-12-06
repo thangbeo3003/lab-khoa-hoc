@@ -97,5 +97,17 @@ export function contactShadow(radius, strength = 0.5) {
     new THREE.MeshBasicMaterial({ map: _shadowTex, transparent: true, opacity: strength, depthWrite: false }),
   );
   m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 0;
+  m.userData.bong = true; /* E40 (06/12): bóng đổ không phải thân món: hộp món (boCucDo, khung máy quay) bỏ qua; không đổi hình */
   return m;
+}
+
+/* E39 (06/12): vân gỗ dùng chung (kệ gỗ, giá ống): sọc dọc thớ sáng tối quanh màu gốc, nhân với color của vật liệu */
+let VAN_GO = null;
+export function vanGo() {
+  if (VAN_GO) return VAN_GO;
+  const t = canvasTexture(512, 128, (c, w, h) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const y = Math.random() * h, a = 0.05 + Math.random() * 0.13, v = 150 + Math.floor(Math.random() * 60); c.strokeStyle = `rgba(${v},${Math.round(v * 0.8)},${Math.round(v * 0.6)},${a})`; c.lineWidth = 0.6 + Math.random() * 2.2; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x / (40 + i)) * 2.5); c.stroke(); }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); return (VAN_GO = t);
 }

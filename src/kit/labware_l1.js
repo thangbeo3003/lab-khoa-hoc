@@ -34,9 +34,9 @@ export function makeMeasuringCylinder({ r = 0.13, h = 2.0, max = 50 } = {}) {
 }
 
 // ---------- Tờ giấy trắng có chữ X đậm, lót dưới bình (thí nghiệm sodium thiosulfate) ----------
-export function makeXPaper({ s = 1.15 } = {}) {
+export function makeXPaper({ s = 1.15, trang = false } = {}) { /* trang (7b, 06/12): giấy trắng trơn lót dưới bình chuẩn độ, không chữ X */
   const tex = canvasTexture(256, 256, (c, w, h) => {
-    c.fillStyle = '#fbfbf8'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fbfbf8'; c.fillRect(0, 0, w, h); if (trang) return;
     c.strokeStyle = '#111418'; c.lineWidth = 30; c.lineCap = 'round';
     c.beginPath(); c.moveTo(w * 0.3, h * 0.3); c.lineTo(w * 0.7, h * 0.7); c.moveTo(w * 0.7, h * 0.3); c.lineTo(w * 0.3, h * 0.7); c.stroke();
   });
@@ -65,7 +65,7 @@ export function makeTimer(model = null) {
       lcd.addColorStop(1, '#b6c1b4');
       c.fillStyle = lcd;
     } else {
-      c.fillStyle = '#dfe8dc';
+      c.fillStyle = '#a9b8a6'; /* E40: LCD xám xanh như ảnh 2D */
     }
     c.fillRect(0, 0, cv.width, cv.height);
     c.fillStyle = '#14181c';
@@ -92,10 +92,20 @@ export function makeTimer(model = null) {
     face.position.set(0, .286, .226);
     g.add(model);
   } else {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(W,H,D), solidMat(0x202428,.5));
-    body.position.y = H / 2; body.castShadow = true;
-    const btn = new THREE.Mesh(cyl(0.05, 0.05, 0.05, 16), solidMat(0xc0392b, 0.5)); btn.position.set(W / 2 - 0.14, H + 0.02, 0);
-    g.add(body, btn);
+    /* E40 (06/12, kho đồ F12; chủ "Sửa luôn"): đồng hồ bấm giây như ảnh 2D stopwatch (Codex): thân nhựa xanh đen bo tròn, đứng, cao 7,5 cm rộng 6 cm,
+       mặt LCD xám xanh lõm ở nửa trên, rãnh ngang ở nửa dưới, nút vàng giữa đỉnh, hai nút xám hai vai. Trước là hộp đen mặt trắng nút đỏ, khác hẳn 2D */
+    const HW = 0.61, HH = 0.75, DD = 0.2, bv = 0.035, navy = solidMat(0x1a2752, 0.59), xam = solidMat(0x8b9097, 0.5);
+    const sh = new THREE.Shape(), rx = HW / 2, ry = HH / 2;
+    sh.moveTo(0, -ry); sh.bezierCurveTo(rx * 0.95, -ry, rx, -ry * 0.45, rx, 0); sh.bezierCurveTo(rx, ry * 0.55, rx * 0.72, ry * 0.86, rx * 0.42, ry * 0.9);
+    sh.lineTo(-rx * 0.42, ry * 0.9); sh.bezierCurveTo(-rx * 0.72, ry * 0.86, -rx, ry * 0.55, -rx, 0); sh.bezierCurveTo(-rx, -ry * 0.45, -rx * 0.95, -ry, 0, -ry);
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: DD - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 24 }); bg.translate(0, 0, -(DD - 2 * bv) / 2);
+    const body = new THREE.Mesh(bg, navy); body.position.y = ry + bv; body.castShadow = true;
+    const vien = new THREE.Mesh(new THREE.BoxGeometry(HW * 0.82, HH * 0.36, 0.02), solidMat(0x101a33, 0.5)); vien.position.set(0, ry + bv + HH * 0.14, DD / 2 + 0.002); /* khung tối quanh LCD */
+    const ranh = new THREE.Mesh(new THREE.BoxGeometry(HW * 0.6, 0.012, 0.012), solidMat(0x13224a, 0.5)); ranh.position.set(0, ry + bv - HH * 0.22, DD / 2 + 0.004);
+    const nutV = new THREE.Mesh(cyl(0.055, 0.06, 0.06, 18), solidMat(0xf2c21b, 0.4)); nutV.position.set(0, ry + bv + ry * 0.9 + 0.03, 0);
+    const nutX = [-1, 1].map((sg) => { const m = new THREE.Mesh(cyl(0.04, 0.045, 0.05, 16), xam); m.position.set(sg * HW * 0.3, ry + bv + ry * 0.84 + 0.02, 0); m.rotation.z = -sg * 0.35; return m; });
+    face.geometry.dispose(); face.geometry = new THREE.PlaneGeometry(HW * 0.74, HH * 0.29); face.position.set(0, ry + bv + HH * 0.14, DD / 2 + 0.014);
+    g.add(body, vien, ranh, nutV, ...nutX);
     g.rotation.x = -.12; // hơi ngửa cho dễ đọc
   }
   g.userData = { setTime };
@@ -200,10 +210,33 @@ export function makeGasSyringe({ L = 1.25, r = 0.17, travel = 1.1, max = 100, di
 }
 
 // ---------- Chậu rửa inox nhỏ đặt trên bàn + vòi cổ ngỗng. userData.setFlow(true) cho nước chảy ----------
-export function makeSink({ w = 1.4, d = 1.25 } = {}) {
-  const g = new THREE.Group(), steel = steelMat(), box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
-  const rim = PHONG_MOI ? box(w, 0.42, d, solidMat(0xf1f1ee, 0.5)) : box(w, 0.06, d, steel); rim.position.y = PHONG_MOI ? 0.21 : 0.03; rim.receiveShadow = true; rim.castShadow = PHONG_MOI; /* phong cách mới: chậu sứ trắng đặt trên bàn như ảnh 2D (H7) */
-  const bowl = box(w - 0.2, 0.02, d - 0.2, PHONG_MOI ? solidMat(0xc9ccd0, 0.5) : solidMat(0x565d66, 0.35, { metalness: 0.8 })); bowl.position.y = PHONG_MOI ? 0.425 : 0.065;
+const SAU_CHAU = (w) => Math.min(1.0, Math.max(0.42, 0.33 * w)); /* E40: chậu sứ cao ≈ 1/3 bề ngang như ảnh 2D sink */
+export function makeSink({ w = 1.4, d = 1.25, su = false } = {}) { /* su (E37, 06/12): chậu sứ trắng men như ảnh chậu 2D hình B (kit/labset.js truyền cho bàn theo lớp) */
+  const g = new THREE.Group(), steel = steelMat(), box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m), SU = PHONG_MOI || su;
+  const men = su ? new THREE.MeshPhysicalMaterial({ color: 0xc8c7c2, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 }) /* E40: màu thân chậu 2D ~[192,193,193]; trước 0xe9e8e3 lên 238 (chói, như khối trắng) */ : solidMat(0xf1f1ee, 0.5);
+  let rim, bowl;
+  if (su && !PHONG_MOI) { /* E39 (06/12, chủ "backround 3d đang sáng quá"): chậu sứ là khối rỗng thật như ảnh 2D: bốn thành dày 9 cm cao 42 cm, lòng chậu sâu, đáy xám nhạt; trước là một khối đặc trắng (trông như nắp hộp) */
+    const t = 0.09, H = SAU_CHAU(w); rim = new THREE.Group(); /* E40: sâu như ảnh 2D (cao ≈ 1/3 bề ngang, 0,42–1,0) */
+    [[w, H, t, 0, d / 2 - t / 2], [w, H, t, 0, -d / 2 + t / 2], [t, H, d - 2 * t, w / 2 - t / 2, 0], [t, H, d - 2 * t, -w / 2 + t / 2, 0]].forEach(([a, b, c, x, z]) => { const o = box(a, b, c, men); o.position.set(x, H / 2, z); o.castShadow = o.receiveShadow = true; rim.add(o); });
+    bowl = box(w - 2 * t, 0.06, d - 2 * t, solidMat(0xc9ced1, 0.45)); bowl.position.y = 0.03; bowl.receiveShadow = true;
+  } else {
+    rim = SU ? box(w, 0.42, d, men) : box(w, 0.06, d, steel); rim.position.y = SU ? 0.21 : 0.03; rim.receiveShadow = true; rim.castShadow = SU; /* phong cách mới: chậu sứ trắng đặt trên bàn như ảnh 2D (H7) */
+    bowl = box(w - 0.2, 0.02, d - 0.2, SU ? solidMat(su ? 0xd8dcdf : 0xc9ccd0, 0.5) : solidMat(0x565d66, 0.35, { metalness: 0.8 })); bowl.position.y = SU ? 0.425 : 0.065;
+  }
+  if (su && !PHONG_MOI && !/[?&]e40=0/.test(globalThis.location?.search || '')) { /* E40 (06/12, kho đồ F12; chủ "Sửa luôn"): vòi cổ ngỗng crôm như ảnh 2D sink:
+       trụ đứng ở GÓC SAU BÊN TRÁI trên thành chậu, cong sang phải, mỏ vòi chúc xuống lòng chậu có đầu khía, tay gạt đen ở chân trụ. Trước là ống chữ L xám giữa chậu */
+    const H = SAU_CHAU(w), Hf = Math.max(0.9, H * 1.05), xr = -w / 2 + Math.max(0.16, 0.12 * w), R = Math.min(0.8, 0.27 * w), zr = -d / 2 + 0.045, zs = -d / 2 + 0.3;
+    const crom = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: 0.16 }), den = solidMat(0x1d2024, 0.45);
+    const P = [[xr, H, zr], [xr, H + Hf * 0.8, zr], [xr + R * 0.12, H + Hf * 0.98, zr + 0.04], [xr + R * 0.5, H + Hf * 1.02, (zr + zs) / 2], [xr + R * 0.9, H + Hf * 0.94, zs], [xr + R, H + Hf * 0.78, zs], [xr + R, H + Hf * 0.62, zs]];
+    const tap2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((q) => new THREE.Vector3(...q))), 48, 0.045, 14), crom); tap2.castShadow = true;
+    const de = new THREE.Mesh(cyl(0.08, 0.09, 0.08, 20), crom); de.position.set(xr, H + 0.04, zr);
+    const khia = new THREE.Mesh(cyl(0.032, 0.04, 0.14, 14), crom); khia.position.set(xr + R, H + Hf * 0.62 - 0.07, zs);
+    const tay = box(0.32, 0.05, 0.07, den); tay.position.set(xr + 0.2, H + Hf * 0.3, zr + 0.04); tay.rotation.z = 0.25; const coTay = new THREE.Mesh(cyl(0.05, 0.05, 0.12, 14), crom); coTay.rotation.z = Math.PI / 2; coTay.position.set(xr + 0.05, H + Hf * 0.3, zr);
+    const yS = H + Hf * 0.62 - 0.14, water2 = new THREE.Mesh(cyl(0.03, 0.026, 1, 10), liquidMat(PAL.water, 0.7)); water2.scale.y = yS - 0.06; water2.position.set(xr + R, (yS + 0.06) / 2, zs); water2.visible = false; water2.renderOrder = 3;
+    g.add(rim, bowl, tap2, de, khia, tay, coTay, water2);
+    g.userData = { spout: new THREE.Vector3(xr + R, yS, zs), setFlow: (on) => { water2.visible = !!on; }, top: H };
+    return g;
+  }
   const zb = -d / 2 + 0.13;
   const curve = new THREE.CatmullRomCurve3([[0, 0, zb], [0, 1.45, zb], [0, 1.8, zb + 0.2], [0, 1.8, -0.12], [0, 1.6, 0.04]].map((q) => new THREE.Vector3(...q)));
   const tap = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.05, 12), steel); tap.castShadow = true;
@@ -239,7 +272,7 @@ export function makePost({ h = 3.0 } = {}) {
 }
 
 // ---------- Cân điện tử để bàn: thân trắng, đĩa cân inox, màn hình số ở mặt trước. userData.setValue(gam) hoặc setValue(null) để về 0 ----------
-export function makeBalance() {
+export function makeBalance({ digits = 2 } = {}) {
   const g = new THREE.Group(), W = 1.15, D = 1.3, H = 0.2, box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
   const body = box(W, H, D, solidMat(PAL.plastic, 0.45)); body.position.y = H / 2;
   const desk = box(W, 0.34, 0.3, solidMat(PAL.plastic, 0.45)); desk.position.set(0, 0.17, D / 2 - 0.15);
@@ -251,9 +284,10 @@ export function makeBalance() {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.26), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 0.18, D / 2 + 0.004);
   let shown;
   const setValue = (v) => {
-    const t = (v == null ? 0 : v).toFixed(2).replace('.', ','); if (t === shown) return; shown = t;
-    const c = cv.getContext('2d'); c.fillStyle = '#dfe8dc'; c.fillRect(0, 0, 384, 128);
-    c.fillStyle = '#14181c'; c.textBaseline = 'middle'; c.textAlign = 'right'; c.font = `700 92px ${FONT}`; c.fillText(t, 300, 68);
+    const val = v == null ? 0 : +v || 0, dg = Math.max(digits, Math.abs(Math.round(val * 100) - val * 100) > 5e-4 ? 4 : 2);
+    const t = val.toFixed(dg).replace('.', ','); if (t === shown) return; shown = t;
+    const c = cv.getContext('2d'), fs = t.length > 6 ? 64 : t.length > 5 ? 74 : 92; c.fillStyle = '#dfe8dc'; c.fillRect(0, 0, 384, 128);
+    c.fillStyle = '#14181c'; c.textBaseline = 'middle'; c.textAlign = 'right'; c.font = `700 ${fs}px ${FONT}`; c.fillText(t, 300, 68);
     c.textAlign = 'left'; c.font = `600 48px ${FONT}`; c.fillText('g', 312, 80); tex.needsUpdate = true; g.userData.value = v;
   };
   g.add(contactShadow(0.9), body, desk, neck, pan, face);

@@ -1,7 +1,7 @@
 // Bộ đồ dùng cho luồng 2 (phòng thực hành tự do), dựng bằng mã theo kích thước thật. Đơn vị: 1 = 10 cm.
 // Vân bề mặt (kim loại, chất rắn, gỗ, cao su) là ảnh Codex LAB-006 trong assets/tex/; thiếu ảnh thì dùng màu phẳng.
 import * as THREE from 'three';
-import { PAL, glassPair, glassShell, liquidMat, solidMat, steelMat, canvasTexture, labelTexture, contactShadow, FONT } from './materials.js';
+import { PAL, glassPair, glassShell, liquidMat, solidMat, steelMat, canvasTexture, labelTexture, contactShadow, FONT, vanGo } from './materials.js';
 import { gradDecal, makeBottle } from './labware.js';
 import { PHONG_MOI } from './phong_cach_moi.js';
 
@@ -47,7 +47,7 @@ export function makeBeaker({ r = 0.25, h = 0.73, max = 100 } = {}) {
   const yOf = (mL) => 0.035 + (mL / max) * (h * 0.76);
   const setVolume = (mL, color) => { liquid.visible = mL > 0; if (color != null) liquid.material.color.set(color); if (!liquid.visible) return; const l = yOf(mL); liquid.geometry.dispose(); liquid.geometry = lathe([[0, 0.035], [r - T - 0.034, 0.035], [r - T - 0.004, 0.055], [r - T - 0.004, l], [0, l]], 48); g.userData.mL = mL; };
   const marks = [20, 40, 60, 80, 100].map((v) => [(yOf(v) - 0.05) / (h * 0.86), String(v), v % 40 === 0 || v === 100]);
-  const decal = gradDecal([[r + 0.003, 0.05], [r + 0.003, 0.05 + h * 0.86]], marks, { arc: 0.9 }); // vạch quay về phía người nhìn (+z), mỏ ở +x
+  const decal = gradDecal([[r + 0.003, 0.05], [r + 0.003, 0.05 + h * 0.86]], marks, { arc: 0.9, ink: '#f3f5f6' }); /* E40 (06/12, kho đồ F12): vạch men trắng như cốc thuỷ tinh thật và ảnh 2D beaker; trước vạch xanh đậm trông như cốc nhựa */ // vạch quay về phía người nhìn (+z), mỏ ở +x
   g.add(contactShadow(r * 1.9), liquid, glass, decal);
   g.userData = { liquid, setVolume, r, h, max, mL: 0 };
   setVolume(0);
@@ -260,15 +260,18 @@ export function makeStopperBottle({ title = 'HCl', sub = '', name = '', amber = 
 // ---------- Giá để ống nghiệm (danh mục mục 1.38): nhựa hai tầng, 180 × 110 × 56 mm, dày 2,5 mm, 5 lỗ Φ19 mm và 5 cọc cắm.
 // Mặt trước để hở nên thấy được chất trong ống. Màu gỗ sáng như giá 2D (05/12, E6; danh mục không quy định màu). ----------
 export function makeSchoolRack() {
-  const g = new THREE.Group(), mat = solidMat(0xd9a35c, 0.55) /* 05/12 (E6): giá gỗ sáng như 2D ở mọi phong cách; giá xám đậm cũ làm nền tối sau đáy ống, dung dịch không màu và ống hai lớp gần như không thấy */, W = 1.8, D = 1.1, H = 0.56, T = 0.025, pitch = 0.32, HOLE_Z = 0.22, xs = [];
+  /* E40 (06/12, kho đồ F12; chủ "Sửa luôn"): giá như ảnh 2D rack (Codex): KHUNG GỖ HỞ, tấm trên có 5 lỗ, tấm đáy, hai trụ gỗ hai đầu, KHÔNG cọc úp ống.
+     Trước là khối sâu 11 cm có 5 cọc côn (nhìn như hộp đặc), khác hẳn 2D. Giữ đúng toạ độ lỗ (slotX, slotZ = 0,22, slotY = T) để mọi bài không đổi gì */
+  const g = new THREE.Group(), mat = (() => { const m0 = solidMat(0xb47a48, 0.62); if (typeof document !== 'undefined') m0.map = vanGo(); return m0; })(); /* gỗ dẻ có vân, tông như ảnh 2D (đo KD1: vân gỗ 2D trung vị [211,161,114]); tấm sâu 3,4 cm vừa ôm lỗ Φ19 như giá 2D mảnh, không thành mảng gỗ lớn khi nhìn từ trên */
+  const W = 1.8, Dp = 0.34, H = 0.56, T = 0.025, TT = 0.04, pitch = 0.32, HOLE_Z = 0.22, PW = 0.08, xs = [];
   for (let i = 0; i < 5; i++) xs.push((i - 2) * pitch);
-  const sh = new THREE.Shape(); sh.moveTo(-W / 2, -D / 2); sh.lineTo(W / 2, -D / 2); sh.lineTo(W / 2, D / 2); sh.lineTo(-W / 2, D / 2); sh.closePath();
-  xs.forEach((x) => { const hole = new THREE.Path(); hole.absarc(x, -HOLE_Z, 0.095, 0, Math.PI * 2, true); sh.holes.push(hole); }); // hình phẳng (x, y) → sau khi xoay, y thành -z
-  const top = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 24 }), mat); top.rotation.x = -Math.PI / 2; top.position.y = H - T;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), mat); base.position.y = T / 2;
-  const ends = [-1, 1].map((sgn) => { const m = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), mat); m.position.set(sgn * (W / 2 - T / 2), H / 2, 0); return m; });
-  const pegs = xs.map((x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.4, 14), mat); m.position.set(x, H + 0.2, -0.32); return m; }); // cọc cắm hình côn (Φ7 đến Φ10 mm) để úp ống nghiệm cho ráo
-  [top, base, ...ends, ...pegs].forEach((m) => { m.castShadow = true; m.receiveShadow = true; }); g.add(top, base, ...ends, ...pegs);
+  const z0 = -HOLE_Z - Dp / 2, z1 = -HOLE_Z + Dp / 2; /* toạ độ hình phẳng (y → -z sau khi xoay): mặt giá ôm quanh hàng lỗ */
+  const sh = new THREE.Shape(); sh.moveTo(-W / 2, z0); sh.lineTo(W / 2, z0); sh.lineTo(W / 2, z1); sh.lineTo(-W / 2, z1); sh.closePath();
+  xs.forEach((x) => { const hole = new THREE.Path(); hole.absarc(x, -HOLE_Z, 0.095, 0, Math.PI * 2, true); sh.holes.push(hole); });
+  const top = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: TT, bevelEnabled: false, curveSegments: 24 }), mat); top.rotation.x = -Math.PI / 2; top.position.y = H - TT;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W, T, Dp), mat); base.position.set(0, T / 2, HOLE_Z);
+  const ends = [-1, 1].map((sgn) => { const m = new THREE.Mesh(new THREE.BoxGeometry(PW, H - TT - T, Dp * 0.8), mat); m.position.set(sgn * (W / 2 - 0.06 - PW / 2), T + (H - TT - T) / 2, HOLE_Z); return m; });
+  [top, base, ...ends].forEach((m) => { m.castShadow = true; m.receiveShadow = true; }); g.add(top, base, ...ends);
   g.userData = { slotX: xs, slotY: T, slotZ: HOLE_Z, tube: { h: 1.6, r: 0.08, wall: 0.01 } };
   return g;
 }

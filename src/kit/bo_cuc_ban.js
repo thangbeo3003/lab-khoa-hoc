@@ -40,7 +40,9 @@ export const LOP = { sau: 0, giua: 1, truoc: 2 };
 // sơ đồ chủ duyệt 03/12 (mặt kệ cỡ 1,5–2 lần bình nón): kệ 38 cm làm cả bàn cao gấp đôi, bình phản ứng còn 40 px ở khung 850 (soát 03/12).
 export const KE_CAO = 26;
 export const coLop = (d) => !!(d && d.items && d.items.some((it) => it.lop));
-const CHAI = new Set(['bottle', 'jar', 'dropper']), BINH = new Set(['flask', 'tube']); /* BINH: bình phản ứng, tâm trạm tính theo nó */
+const CHAI = new Set(['bottle', 'jar', 'dropper']), BINH = new Set(['flask', 'tube', 'bowl', 'foamcup', 'cell']); /* cell: bình điện phân (đợt 06) */ /* BINH: bình phản ứng, tâm trạm tính theo nó (05/12 E24: thêm bát sứ, cốc xốp) */
+/* bình phản ứng (spec của giáo án): kind trong BINH, hoặc cốc thuỷ tinh khai opts.vessel không thuộc cụm rửa (E24: cốc thải WASTE không phải bình phản ứng) */
+export const laBinh = (it) => !!it && (BINH.has(it.kind) || (it.kind === 'beaker' && !!(it.opts && it.opts.vessel) && it.tram !== 'rua'));
 const DE = new Set(['xpaper', 'rack', 'hotplate', 'tray', 'balance']); /* đế thấp T1 */
 const GIA = new Set(['clamp', 'stand']); /* giá kẹp T2 */
 export const laKe = (it) => it.kind === 'ke';
@@ -65,10 +67,11 @@ export function monDung(d, off = new Set(), rua = false) {
     if (off.has(st.id)) return;
     [st.item, st.tool, st.vessel, st.thermo, st.into].forEach(add);
     [st.items, Array.isArray(st.into) ? st.into : null, st.dishes, st.rigs, st.ring].forEach((a) => (a || []).forEach(add));
+    (st.wires || []).forEach((wid) => { add(wid); const wsp = d.items.find((q) => q.id === wid), wo = wsp && wsp.opts; if (wo) { add(wo.tu); add(wo.den); } }); /* BM_01: connect khai wires thì dây và hai đầu cố định được tính đang dùng */
     (st.options || []).forEach((o) => add(o.item));
     if (Array.isArray(st.pieces)) st.pieces.forEach(([a, b]) => { add(a); add(b); });
   });
-  d.items.forEach((it) => { if (['flask', 'tube', 'timer', 'gasrig'].includes(it.kind) && it.lop !== 'sau') s.add(it.id); });
+  d.items.forEach((it) => { if ((laBinh(it) || ['timer', 'gasrig'].includes(it.kind)) && it.lop !== 'sau') s.add(it.id); });
   if (rua && d.rinse) [d.rinse.sink, d.rinse.wash, d.rinse.waste].forEach(add);
   return s;
 }
@@ -84,7 +87,7 @@ export function xepLop(d, rong, o = {}) {
   const K = { khe: 2, kheChai: 1, leKe: 2, longKe: 0, cot: 0, an: null, ...o }; /* cot: bề ngang trụ giữa kệ (0 = kệ không trụ giữa). longKe: chỗ trống thêm mỗi bên giữa trụ kệ và trạm ngoài cùng (2D: chỗ cho chip tên trạm) */
   /* K.an(spec) (04/12, chủ "DUYỆT LÀM LUÔN"): món đang cất theo bước (show(B) trả false, như bếp điện bàn 1) KHÔNG chiếm chỗ; bộ máy 2D, 3D xếp lại khi món hiện hay ẩn.
      Trước đây món ẩn vẫn giữ chỗ: bàn có khoảng trống, cảnh rộng ra, đồ vật thu nhỏ (B6 bàn 1 khung 1440) */
-  const all = d.items.filter((it) => it.lop && !(K.an && K.an(it))), ke = all.find(laKe) || null, chai = all.filter((it) => ke && trenKe(d, it));
+  const all = d.items.filter((it) => it.lop && !(K.an && K.an(it)) && it.kind !== 'hood'), tuSp = d.items.find((it) => it.kind === 'hood' && it.lop && !(K.an && K.an(it))), ke = all.find(laKe) || null, chai = all.filter((it) => ke && trenKe(d, it));
   const x = {}, lop = {}, tang = {}, cot = {};
   all.forEach((it) => { lop[it.id] = it.lop; });
   // khối: món cùng trạm (khác cụm rửa) gộp một khối; trong khối, món cùng at[0] đứng chồng một cột
@@ -109,11 +112,15 @@ export function xepLop(d, rong, o = {}) {
   const G = khoi('giua'); xep(G, 0); const sg = span(G); if (sg) { const dx = -(sg[0] + sg[1]) / 2; G.forEach((b) => { b.x0 += dx; b.x1 += dx; b.cols.forEach((c) => c.ids.forEach((id) => { x[id] += dx; })); }); sg[0] += dx; sg[1] += dx; /* 04/12: sg phải dời theo; trước đây sg giữ số trước khi canh giữa nên cụm rửa (bước 4) bị đẩy lệch phải thêm nửa bề ngang dải trạm (bàn 1 có bếp: 24 cm trống trước chậu) */ }
   /* tâm trạm = tâm BÌNH PHẢN ỨNG của trạm (bình, ống), không phải tâm cả khối: khối có chỗ nghỉ của món chỉ dùng ở bước khác (bếp điện bàn 1) thì tâm khối lệch,
      đồ đo chung đứng ngay dưới một bình thay vì giữa hai bình (lỗi 1d, 03/12). Khối không có bình thì lấy tâm khối như cũ. LOGIC_FINAL_BAN_THI_NGHIEM mục 4.5 */
-  const tamBinh = (b) => { const ids = b.cols.flatMap((c) => c.ids).filter((id) => BINH.has((all.find((q) => q.id === id) || {}).kind)); return ids.length ? ids.reduce((a, id) => a + x[id], 0) / ids.length : (b.x0 + b.x1) / 2; };
+  const tamBinh = (b) => { const ids = b.cols.flatMap((c) => c.ids).filter((id) => laBinh(all.find((q) => q.id === id))); return ids.length ? ids.reduce((a, id) => a + x[id], 0) / ids.length : (b.x0 + b.x1) / 2; };
   const tram = {}; G.forEach((b) => { if (b.tram) tram[b.tram] = tamBinh(b); });
   const st = G.filter((b) => b.tram), dai = st.length ? [Math.min(...st.map((b) => b.x0)), Math.max(...st.map((b) => b.x1))] : sg ? [...sg] : [0, 0];
   /* o.tran(it) → [trái, phải]: phần món vươn ra ngoài tâm cột của nó (xi-lanh đo khí nằm ngang cạnh bình): dải trạm tính cả phần này, kệ và cụm rửa không bị xi-lanh đè */
   if (o.tran) st.forEach((b) => b.cols.forEach((cc) => cc.ids.forEach((id) => { const it = all.find((q) => q.id === id), e = it && o.tran(it); if (e) { dai[0] = Math.min(dai[0], x[id] - e[0]); dai[1] = Math.max(dai[1], x[id] + e[1]); } })));
+  /* E32 (05/12, đề 11-03, T9 + KT11): TỦ HÚT trong bàn theo lớp là phông trùm DẢI TRẠM (bình phản ứng + đồ đo của trạm làm trong tủ), không phải một món của lớp sau.
+     Tủ rộng bằng dải trạm + 1 khe mỗi bên; kệ chai, dụng cụ không trạm, cụm rửa xếp ra ngoài hai bên tủ (dai = bề ngang tủ) */
+  let tuOut = null;
+  if (tuSp) { const c = (dai[0] + dai[1]) / 2, W = dai[1] - dai[0] + 2 * K.khe; x[tuSp.id] = c; lop[tuSp.id] = tuSp.lop; tang[tuSp.id] = 'T0'; cot[tuSp.id] = 'tu'; tuOut = { id: tuSp.id, x0: c - W / 2, x1: c + W / 2, w: W }; dai[0] = tuOut.x0; dai[1] = tuOut.x1; }
   // 2. lớp sau: kệ ngay sau dải trạm, chai theo nhóm; món khác của lớp sau đứng sau kệ
   let keOut = null; const S = khoi('sau');
   if (ke) {
@@ -150,10 +157,27 @@ export function xepLop(d, rong, o = {}) {
     const ax = ts.reduce((a, t) => a + tram[t], 0) / ts.length, key = ax.toFixed(3); if (!neo.has(key)) neo.set(key, { ax, its: [] }); neo.get(key).its.push(it);
   });
   const doan = []; /* đoạn đã chiếm ở lớp trước [x0, x1] */
+  /* E38 (06/12, chủ xem 11-27 3D: "che mẹ n hết rồi kết quả ống ấy… logic mấy cái này rõ ràng rồi mà"): ĐỒ ĐO KHÔNG ĐỨNG TRƯỚC BÌNH PHẢN ỨNG.
+     Trước đây đồ đo đứng ngay giữa phía trước trạm (tâm các bình), che đáy ống, chỗ đọc kết quả; luật "đứng trước một bình thì che bình" mới áp cho dụng cụ không trạm.
+     Nay: bề ngang thật của từng bình phản ứng lớp giữa (ống trong giá tính đúng lỗ giá) là vùng cấm; nhóm đồ đo chọn chỗ GẦN TÂM TRẠM NHẤT ngoài vùng cấm
+     (khe giữa hai bình, trước phần giá trống, hoặc sát cạnh dải bình), không chồng đồ lớp trước khác. Không còn chỗ nào thì như cũ. Một bộ xếp cho 2D và 3D. &e38=0 xem cũ */
+  const kGia = (g) => rong(g) / 1.8; /* độ lệch lỗ giá khai theo đơn vị 3D (lỗ cách 0,32, giá 5 lỗ ≈ 1,8): quy ra đơn vị của bộ xếp này */
+  const camX = all.filter((it) => it.lop === 'giua' && laBinh(it) && x[it.id] != null).map((it) => {
+    const g = it.kind === 'tube' && all.find((q) => q.kind === 'rack' && q.tram === it.tram && laTram(it.tram) && Math.abs(q.at[0] - it.at[0]) < 0.75), c = g ? x[g.id] + (it.at[0] - g.at[0]) * kGia(g) : x[it.id], le = g ? K.khe * 0.1 : K.khe * 0.85;
+    return [c - rong(it) / 2 - le, c + rong(it) / 2 + le]; /* E41 + BM_01: ống trong giá chừa 0,1 khe (12-07 B3); bình độc lập chừa 0,85 khe để lúc máy quay cận cảnh lệch bên đồ đo lớp trước không liếm cạnh bình (D12) */
+  });
+  const E38 = !(typeof location !== 'undefined' && /[?&]e38=0/.test(location.search));
   [...neo.values()].sort((a, b) => a.ax - b.ax).forEach(({ ax, its }) => {
     its.sort((a, b) => a.at[0] - b.at[0]); const w = its.reduce((a, it) => a + rong(it), 0) + (its.length - 1) * K.khe;
     let cur = Math.max(ax - w / 2, doan.length ? doan[doan.length - 1][1] + K.khe : -Infinity);
+    if (E38 && camX.length) {
+      const trong = (a) => !camX.some((q) => a < q[1] && a + w > q[0]) && !doan.some((q) => a < q[1] + K.khe && a + w > q[0] - K.khe);
+      const ung0 = [ax - w / 2, ...camX.flatMap((q) => [q[1], q[0] - w])].filter(trong), trongTu = (a) => !tuOut || (a >= tuOut.x0 + K.khe * 0.5 && a + w <= tuOut.x1 - K.khe * 0.5);
+      const ung = (ung0.some(trongTu) ? ung0.filter(trongTu) : ung0.filter((a) => !tuOut || a >= tuOut.x0)).sort((a, b) => Math.abs(a + w / 2 - ax) - Math.abs(b + w / 2 - ax)); /* có tủ hút: ưu tiên chỗ trong tủ; không có thì sang phải (bên trái là kệ chai) */
+      if (ung.length) cur = ung[0];
+    }
     its.forEach((it) => { x[it.id] = cur + rong(it) / 2; cot[it.id] = 'truoc:' + it.id; doan.push([cur, cur + rong(it)]); cur += rong(it) + K.khe; });
+    if (E38 && tuOut && cur - K.khe + K.khe * 0.5 > tuOut.x1) { tuOut.x1 = cur + K.khe * 0.5; tuOut.w = tuOut.x1 - tuOut.x0; x[tuOut.id] = (tuOut.x0 + tuOut.x1) / 2; dai[1] = tuOut.x1; } /* đồ đo của trạm trong tủ đứng cạnh dải bình: tủ nới sang phải trùm cả nó */
   });
   const lo = () => (doan.length ? Math.min(...doan.map((q) => q[0])) : dai[0]), hi = () => (doan.length ? Math.max(...doan.map((q) => q[1])) : dai[1]);
   /* dụng cụ không trạm đứng NGOÀI dải trạm (đứng trước một bình thì che bình) */
@@ -169,13 +193,13 @@ export function xepLop(d, rong, o = {}) {
     tu.filter((it) => it.at[0] >= 0).sort((a, b) => a.at[0] - b.at[0]).forEach(datPhai);
   }
   // 3b. kệ dài: đoạn chai như kệ gọn, kệ kéo dài sang phải ra sau dải trạm tới món phải nhất (trừ cụm rửa)
-  if (keOut && keOut.dai) {
-    const ds2 = all.filter((it) => it !== ke && !chai.includes(it) && !laRua(it) && x[it.id] != null), L0 = Math.min(dai[0], ...ds2.map((it) => x[it.id] - rong(it) / 2)), R0 = Math.max(dai[1], ...ds2.map((it) => x[it.id] + rong(it) / 2));
+  if (keOut && keOut.dai && !tuOut) { /* có tủ hút: kệ dài không chạy vào trong tủ */
+    const gj = all.filter((it) => it.kind === 'gasjar' && x[it.id] != null), gjX0 = gj.length ? Math.min(...gj.map((it) => x[it.id] - rong(it) / 2)) : Infinity; /* BM_01: bình thu khí đón muôi đốt cán dài hạ từ trên xuống nên kệ dừng trước bình thu khí */
+    const ds2 = all.filter((it) => it !== ke && !chai.includes(it) && !laRua(it) && x[it.id] != null && x[it.id] + rong(it) / 2 <= gjX0 + 1e-4), L0 = Math.min(dai[0], ...ds2.map((it) => x[it.id] - rong(it) / 2)), R0 = ds2.length ? Math.max(...ds2.map((it) => x[it.id] + rong(it) / 2)) : keOut.x1;
     /* 04/12 bàn 3, 4: chai dời ra sau dải trạm thì bị xi-lanh đo khí, giá kẹp che. Nên đoạn chai giữ như kệ gọn (trái dải trạm, không gì che, bảng tên đọc được),
-       kệ chỉ kéo dài sang PHẢI ra sau các trạm tới món phải nhất (trừ cụm rửa), lề nửa trụ */
-    /* mép phải kệ dừng NGAY mép phải món cuối (tấm hông đứng sau trạm cuối, trạm đứng trước kệ là bình thường): kệ thò thêm ra thì chậu rửa bị đẩy xa, cảnh rộng ra,
-       đồ vật thu nhỏ (04/12: lề nửa trụ làm B6 khung 1440 tụt 0,383 → 0,349) */
-    const x0 = Math.min(keOut.x0, L0 - K.leKe * 0.5), x1 = Math.max(keOut.x1, R0), w = x1 - x0;
+       kệ chỉ kéo dài sang PHẢI ra sau các trạm tới món phải nhất (trừ cụm rửa và bình thu khí), lề nửa trụ */
+    /* mép phải kệ dừng NGAY mép phải món cuối: kệ thò thêm ra thì chậu rửa bị đẩy xa, cảnh rộng ra, đồ vật thu nhỏ (04/12: lề nửa trụ làm B6 khung 1440 tụt 0,383 → 0,349) */
+    const x0 = Math.min(keOut.x0, L0 - K.leKe * 0.5), x1 = Math.max(keOut.x1, gjX0 < Infinity ? Math.min(R0, gjX0 - K.khe * 0.5) : Math.max(dai[1], R0)), w = x1 - x0;
     Object.assign(keOut, { x0, x1, w, tru: null }); x[ke.id] = x0 + w / 2;
   }
   // 4. cụm rửa: mép phải, mọi lớp cùng một tâm (bình tia ngay trước bồn)
@@ -193,5 +217,5 @@ export function xepLop(d, rong, o = {}) {
     tang[it.id] = !DE.has(it.kind) && !GIA.has(it.kind) && it.kind !== 'lamp' && ban.some((q) => GIA.has(q.kind)) && (it.at.length === 3 && it.at[1] > 0.5) ? 'T2'
       : !DE.has(it.kind) && !GIA.has(it.kind) && ban.some((q) => DE.has(q.kind)) ? 'T1' : 'T0';
   });
-  return { x, lop, tang, cot, ke: keOut };
+  return { x, lop, tang, cot, ke: keOut, tu: tuOut };
 }
