@@ -211,7 +211,7 @@ export function createLab2d(host, decl, opts = {}) {
     (d.pipes || []).forEach(([a, b]) => { if (B.items[a] && B.items[b]) B.pipes.push({ a: B.items[a], b: B.items[b], on: !d.pipesOff }); });
     if (d.scene2d && d.scene2d.attach) d.scene2d.attach(B); // CẢNH TỰ VẼ (sa bàn · 27/11): xem drawBench
     if (d.scene2d && d.scene2d.grab) cv.style.touchAction = 'none'; // có núm kéo: ngón tay kéo trên cảnh không cuộn trang
-    else if (!d.scene2d) cv.style.touchAction = 'pan-x pan-y'; /* bàn thường: hai ngón chụm là phóng cảnh (5.20), không phóng cả trang */
+    else cv.style.touchAction = 'pan-x pan-y'; /* bàn thường và sa bàn: hai ngón chụm là phóng cảnh (5.20), không phóng cả trang */
     benches[d.id] = B; list.push(B);
     layout(B); reset(B);
   }
@@ -1411,7 +1411,10 @@ export function createLab2d(host, decl, opts = {}) {
   // (sơ đồ nhà máy, mặt cắt lò…) và tự bắt chạm (hit trả về id món). Việc, lời nhắc, lần chạy, nút sinh đôi vẫn do bộ máy này lo như mọi bàn. Bàn không khai thì như cũ.
   function drawBench(B, R, { tags = true, dpr = 1 } = {}) {
     B_cur = B;
-    if (B.d.scene2d) { c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip(); B.d.scene2d.draw(c, B, R, { dpr, t: T0, names, tags }); c.restore(); B.view = { SC: 1, OX: 0, OY: 0, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; return []; }
+    if (B.d.scene2d) { /* phóng to 5.20 cho cảnh tự vẽ (06/12, chủ: "bản 2d đang k zoom to nhỏ đc à"): cảnh nhận khung đã phóng (R'), canh hình theo R' như khung chuẩn nên đồ vật phóng theo, chip giữ cỡ chữ;
+      info.vis = khung thật đang thấy, để cảnh đặt chip và đo tấm nổi trong phần nhìn thấy */
+      UZ.R = R; const k = UZ.k, px = R.x + R.w / 2, py = R.y + R.h / 2, Rz = k > 1.001 ? (uzKep(), { x: px + (R.x - px) * k + UZ.x, y: py + (R.y - py) * k + UZ.y, w: R.w * k, h: R.h * k }) : R;
+      c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip(); B.d.scene2d.draw(c, B, Rz, { dpr, t: T0, names, tags, vis: R, zoom: k }); c.restore(); B.view = { SC: 1, OX: 0, OY: 0, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; return []; }
     if (B.lop) return drawBenchLop(B, R, { tags, dpr });
     const rows = B.tagRows || { low: 1, high: 0 }, rowH = R.w < 620 * dpr ? 24 : 26, FRONT = tags ? (14 + Math.max(1, rows.low) * rowH) * dpr : 6 * dpr, TOP = tags ? (rows.high ? rows.high * rowH + 10 : 6) * dpr : 4 * dpr;
     const bd = B.bounds, sw = bd.x1 - bd.x0, SC0 = Math.min(R.w / sw, Math.max(10, R.h - FRONT - TOP) / bd.top), OX0 = R.x + (R.w - sw * SC0) / 2 - bd.x0 * SC0;
@@ -1759,7 +1762,7 @@ export function createLab2d(host, decl, opts = {}) {
     return { SC, OX: A.x + A.w / 2 - X * SC, OY: A.y + A.h / 2 - Y * SC };
   }
   // PHÓNG TO 2D (04/12 tối, chủ: "bản 2d cũng phóng to thu nhỏ đc chứ"; LOGIC_FINAL 5.20): người xem phóng 100–300 % quanh con trỏ (cuộn chuột, chụm hai ngón, nút − +) và kéo để dời khung.
-  // 100 % = khung chuẩn của bàn (kể cả lúc cận cảnh tự phóng). Đồ vật và chữ in trên nhãn lọ phóng theo; chip giữ cỡ chữ. Khung không dời quá mép khung chuẩn. Cảnh tự vẽ (scene2d, sa bàn) không dùng.
+  // 100 % = khung chuẩn của bàn (kể cả lúc cận cảnh tự phóng). Đồ vật và chữ in trên nhãn lọ phóng theo; chip giữ cỡ chữ. Khung không dời quá mép khung chuẩn. Cảnh tự vẽ (scene2d, sa bàn) dùng chung từ 06/12: cảnh nhận khung đã phóng (drawBench).
   const UZ = { k: 1, x: 0, y: 0, R: null }, UZ_MAX = 3;
   const uzKep = () => { const R = UZ.R, mx = ((UZ.k - 1) * R.w) / 2, my = ((UZ.k - 1) * R.h) / 2; UZ.x = clamp(UZ.x, -mx, mx); UZ.y = clamp(UZ.y, -my, my); };
   const uzVe0 = () => { UZ.k = 1; UZ.x = 0; UZ.y = 0; };
@@ -1890,7 +1893,7 @@ export function createLab2d(host, decl, opts = {}) {
     e.preventDefault();
   });
   /* 2D phóng to (5.20): bàn thường (không scene2d). Cuộn = phóng quanh con trỏ; đang phóng thì kéo ở đâu cũng dời khung (nhích dưới 5 px vẫn là chạm vào món); hai ngón = chụm để phóng */
-  const uzBan = () => { const B = active && benches[active]; return B && !B.d.scene2d ? B : null; }, ngon = new Map(); let chum = null;
+  const uzBan = () => { const B = active && benches[active]; return B || null; }, ngon = new Map(); let chum = null; /* cả bàn thường và cảnh tự vẽ (sa bàn, 06/12); núm kéo của cảnh vẫn được ưu tiên (bắt trước ở pointerdown trên) */
   cv.addEventListener('wheel', (e) => { if (!uzBan()) return; e.preventDefault(); const p = toCanvas(e); uzZoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.sx, p.sy); }, { passive: false });
   cv.addEventListener('pointerdown', (e) => {
     if (!uzBan() || e.button > 0) return; const p = toCanvas(e); ngon.set(e.pointerId, p);

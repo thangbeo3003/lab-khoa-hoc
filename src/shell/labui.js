@@ -167,7 +167,7 @@ export function bindSafeArea(shell, stage, bottom = () => 0) {
     /* tấm nổi (chip câu hỏi, dải lượt, cụm nút, ô So, thẻ phương trình) kể cả tấm ở góc: lời nhắc tuyệt đối không đè (lỗi 1g, review 05/12) */
     for (const c of tamNoi(el, 1, [])) if (TEN_TAM(c)) them(c.getBoundingClientRect(), 1000);
     el.querySelectorAll('.lk-tag').forEach((e) => { if (e.style.display !== 'none' && e.offsetWidth) them(e.getBoundingClientRect(), 3); }); /* chip 3D (DOM) */
-    const cv = el.querySelector(':scope > .lk2d-canvas'), M = window.__lab && window.__lab.lesson && window.__lab.lesson.mix, bid = M && M.bid && M.bid();
+    const cv = el.querySelector(':scope > .lk2d-canvas'), M = window.__lab && window.__lab.lesson && window.__lab.lesson.mix, bid = M && (typeof M.bid === 'function' ? M.bid() : M.bid); /* bid là hàm (bài nhiều bàn) hoặc chuỗi (Ammonia), như mix.js (06/12: qa_sa_ban bắt M.bid is not a function) */
     if (cv && cv.offsetWidth && bid) { /* chip 2D vẽ trên canvas: lấy chỗ bộ nhãn đã ghi (điểm ảnh canvas) */
       const k = cv.width / cv.offsetWidth, c0 = cv.getBoundingClientRect(), g = ((window.__kiemChuCanh || {})['ban_' + bid] || {}).nhan || [];
       g.forEach((q) => hop.push([c0.left - s.left + q.x / k, c0.top - s.top + q.y / k, c0.left - s.left + (q.x + q.w) / k, c0.top - s.top + (q.y + q.h) / k, 3]));

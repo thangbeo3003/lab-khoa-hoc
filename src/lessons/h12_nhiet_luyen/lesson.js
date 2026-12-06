@@ -115,7 +115,7 @@ export function createLesson(shell) {
   if (!MODE2D) shell.els.actions.append(tagBtn);
   const syncInsets = bindSafeArea(shell, stage, () => (eqCard.hidden ? 0 : eqCard.offsetHeight));
   tuckHandles(shell, () => requestAnimationFrame(() => syncInsets()));
-  if (!MODE2D) zoomBox(lab, shell.els.stage);
+  zoomBox(lab, shell.els.stage); /* 06/12: 2D sa bàn cũng phóng to, dời khung (LOGIC_FINAL_SA_BAN 3b.8, bộ máy labset2d) */
 
   // ---------- Cài đặt đang đặt và lượt đang hiện (luật lượt chung) ----------
   const curSet = () => { const d = (lab.benches.locao || {}).data || {}; return { oxit: d.oxit || null, khu: d.khu || 'none' }; };

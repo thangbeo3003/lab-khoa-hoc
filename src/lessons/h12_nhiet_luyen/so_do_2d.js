@@ -49,7 +49,7 @@ function sceneMoc() {
   const X3 = (x3) => G.cx + x3 * G.kx;
 
   let c = null;
-  const N = boNhan({ S, ctx: () => c, FONT, META, VW, VH, bien: () => (S.R ? [(S.R.x - S.ox) / S.k, Math.min(0, (S.R.y - S.oy) / S.k), (S.R.x + S.R.w - S.ox) / S.k, Math.max(VH, (S.R.y + S.R.h - S.oy) / S.k)] : [0, 0, VW, VH]) });
+  const N = boNhan({ S, ctx: () => c, FONT, META, VW, VH, anNgoai: () => S.zoom > 1.001, bien: () => (S.R ? [(S.R.x - S.ox) / S.k, (S.R.y - S.oy) / S.k, (S.R.x + S.R.w - S.ox) / S.k, (S.R.y + S.R.h - S.oy) / S.k] : [0, 0, VW, VH]) });
   const poly = (pts, color, w, dash) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = color; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
   const lenOf = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const at = (pts, d) => { for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= L) return [pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * d) / (L || 1), pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * d) / (L || 1)]; d -= L; } return pts[pts.length - 1]; };
@@ -82,7 +82,7 @@ function sceneMoc() {
     soHop = [X(r.left) - m, Y(r.top) - m, X(r.right) - X(r.left) + 2 * m, Y(r.bottom) - Y(r.top) + 2 * m]; return soHop;
   }
   function draw(ctx, B, R, info) {
-    c = ctx; const dt = Math.min(0.05, Math.max(0, info.t - S.last)); S.last = info.t; S.t += dt; S.dpr = info.dpr || 1; S.R = R;
+    c = ctx; const dt = Math.min(0.05, Math.max(0, info.t - S.last)); S.last = info.t; S.t += dt; S.dpr = info.dpr || 1; S.R = info.vis || R; S.zoom = info.zoom || 1; /* phần đang thấy (khung phóng 5.20 lớn hơn): chip và vùng cấm đặt trong đây */
     const k = (S.k = Math.min(R.w / VW, R.h / VH)); S.ox = R.x + (R.w - VW * k) / 2; S.oy = R.y + (R.h - VH * k) / 2;
     c.fillStyle = nenMau.tren; c.fillRect(R.x, R.y, R.w, R.h / 2); c.fillStyle = nenMau.duoi; c.fillRect(R.x, R.y + R.h / 2, R.w, R.h / 2);
     c.save(); c.setTransform(k, 0, 0, k, S.ox, S.oy); N.batDau(); const ve = (S.ve = { chip: [] }), chip = (t, x, y, o) => { ve.chip.push(t); return N.chip(t, x, y, o); };
@@ -160,7 +160,7 @@ function sceneMoc() {
     const hai = (id) => nm(id).replace(' · ', '\n');
     const NEO = {
       bonh2: () => { const v = V.bonh2, g = V.gio, d = N.chipDo(hai('bonh2')); return [v.x + v.w + 4 + d.w / 2, Math.max(v.y + v.h - d.h / 2 - 8, g ? g.y + g.h + d.h / 2 + 3 : 0)]; },
-      toa: () => { const v = V.toa, d = N.chipDo(nm('toa')); if (!v) return null; const day = S.R ? Math.max(VH, (S.R.y + S.R.h - S.oy) / S.k) : VH; /* khung hẹp: dưới toa là mép sân khấu thì đặt sát cạnh phải toa */
+      toa: () => { const v = V.toa, d = N.chipDo(nm('toa')); if (!v) return null; const day = S.R ? (S.R.y + S.R.h - S.oy) / S.k : VH; /* khung hẹp: dưới toa là mép sân khấu thì đặt sát cạnh phải toa */
         return v.y + v.h + 4 + d.h <= day - 3 ? [v.x + v.w / 2, v.y + v.h + 4 + d.h / 2] : [v.x + v.w + 4 + d.w / 2, v.y + v.h / 2]; },
     };
     const CHU = { bonh2: hai };

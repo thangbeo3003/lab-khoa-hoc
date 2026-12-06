@@ -64,7 +64,7 @@ function createSceneMoc() {
   const PAD = { w: 118, h: 44 }; PAD.x = pm.x + pm.w / 2 - PAD.w / 2 - 70; PAD.y = Math.min(LENS.y + LENS.r + 8, G.vung.cool.y - PAD.h - 6); /* dưới kính soi (kính mở không che nút), trên bộ làm lạnh */
 
   let c = null;
-  const N = boNhan({ S, ctx: () => c, FONT, META, VW, VH, bien: () => (S.R ? [(S.R.x - S.ox) / S.k, Math.min(0, (S.R.y - S.oy) / S.k), (S.R.x + S.R.w - S.ox) / S.k, Math.max(VH, (S.R.y + S.R.h - S.oy) / S.k)] : [0, 0, VW, VH]) }); /* chip được dùng cả sân khấu: dải nền trên, dưới ảnh cũng là chỗ đặt chip */
+  const N = boNhan({ S, ctx: () => c, FONT, META, VW, VH, anNgoai: () => S.zoom > 1.001, bien: () => (S.R ? [(S.R.x - S.ox) / S.k, (S.R.y - S.oy) / S.k, (S.R.x + S.R.w - S.ox) / S.k, (S.R.y + S.R.h - S.oy) / S.k] : [0, 0, VW, VH]) }); /* chip được dùng cả sân khấu: dải nền trên, dưới ảnh cũng là chỗ đặt chip */
   const rr = (x, y, w, h, r, fill, stroke, lw = 1.6) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); } };
   const lenOf = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   const at = (pts, d) => { for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= L) return [pts[i - 1][0] + ((pts[i][0] - pts[i - 1][0]) * d) / (L || 1), pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * d) / (L || 1)]; d -= L; } return pts[pts.length - 1]; };
@@ -112,7 +112,7 @@ function createSceneMoc() {
 
   function draw(ctx, B, R, info) {
     c = ctx; const dt = Math.min(0.05, Math.max(0, info.t - S.last)); S.last = info.t; S.phase += dt * 60;
-    S.dpr = info.dpr || 1; S.R = R; N.batDau(); const k = (S.k = Math.min(R.w / VW, R.h / VH)), ox = (S.ox = R.x + (R.w - VW * k) / 2), oy = (S.oy = R.y + (R.h - VH * k) / 2);
+    S.dpr = info.dpr || 1; S.R = info.vis || R; S.zoom = info.zoom || 1; /* phần đang thấy (khung phóng 5.20 lớn hơn): chip và vùng cấm đặt trong đây */ N.batDau(); const k = (S.k = Math.min(R.w / VW, R.h / VH)), ox = (S.ox = R.x + (R.w - VW * k) / 2), oy = (S.oy = R.y + (R.h - VH * k) / 2);
     c.fillStyle = nenMau.tren; c.fillRect(R.x, R.y, R.w, R.h / 2); c.fillStyle = nenMau.duoi; c.fillRect(R.x, R.y + R.h / 2, R.w, R.h / 2);
     c.save(); c.setTransform(k, 0, 0, k, ox, oy);
     const D = B.data, cfg = cfgOf(B), live = D.live, last = B.opts && B.opts.mixView ? B.opts.lastRow || null : D.last || (B.opts && B.opts.lastRow) || null, run = !!live, T = cfg.T, r = cfg.r, eq = xEq(T, cfg.p, r), out = run ? live.r.out * (D.prog || 0) : D.valve && last ? last.out : 0, step = (B.opts && B.opts.step) || 0;
@@ -169,12 +169,12 @@ function createSceneMoc() {
     { const kT = (T - RANGE.T[0]) / (RANGE.T[1] - RANGE.T[0]), d = kim(G.B.Tower_Dongho, kT, [0.4, 0.5]); S.dial.T = { ...d, k: kT }; ring('T', B);
       chip(`${T} °C`, d.x + 52, d.y, { moc: [d.x + d.r * 0.7, d.y], line: heat > 0.5 ? COL.loop : undefined, phu: true }); }
     chip(nm('tower'), tw.x + tw.w / 2, tw.y - 14);
-    { const t1 = `Ra tháp: ${hide ? 'ẩn tới khi em đoán xong' : res ? `${pctSo(run ? out : res.out)} NH₃` : 'chưa chạy'}`, t2 = `Lúc cân bằng: ${hide ? 'ẩn' : pct(eq)}`, yD = (R.y + R.h - oy) / k, y1 = Math.max(VH + 16, Math.min(yD - 40, VH + 16)); /* dải nền dưới ảnh (khung cao hơn 5 : 3): kết quả ra tháp đứng ngay dưới tháp, không chen giữa thiết bị */
+    { const t1 = `Ra tháp: ${hide ? 'ẩn tới khi em đoán xong' : res ? `${pctSo(run ? out : res.out)} NH₃` : 'chưa chạy'}`, t2 = `Lúc cân bằng: ${hide ? 'ẩn' : pct(eq)}`, yD = (S.R.y + S.R.h - oy) / k, y1 = Math.max(VH + 16, Math.min(yD - 40, VH + 16)); /* dải nền dưới ảnh (khung cao hơn 5 : 3): kết quả ra tháp đứng ngay dưới tháp, không chen giữa thiết bị */
       chip(t1, tw.x + tw.w / 2, yD > VH + 30 ? y1 : VH - 40, { huong: 1, phu: true }); chip(t2, tw.x + tw.w / 2, yD > VH + 54 ? y1 + 24 : VH - 14, { huong: 1, phu: true }); }
 
     // Thùng Fe trên sân: rút ra thì đống hạt hiện, đã nạp vào tháp thì thùng trống (như 3D)
     { const b = G.B.CatBox_DongHat; if (cfg.cat) { c.globalAlpha = 0.78; rr(b.x, b.y, b.w, b.h, 3, '#3a3f44'); c.globalAlpha = 1; }
-      const v = G.vung.catbox; const yD = (R.y + R.h - oy) / k; chip(nm('catbox'), v.x + v.w / 2 - 60, yD > VH + 30 ? VH + 16 : v.y + v.h / 2, { huong: 1, phu: true, moc: [v.x + v.w / 2, v.y + v.h] }); }
+      const v = G.vung.catbox; const yD = (S.R.y + S.R.h - oy) / k; chip(nm('catbox'), v.x + v.w / 2 - 60, yD > VH + 30 ? VH + 16 : v.y + v.h / 2, { huong: 1, phu: true, moc: [v.x + v.w / 2, v.y + v.h] }); }
 
     // ④ Làm lạnh: phủ sương khi đang tách NH₃ lỏng
     { const v = G.vung.cool; if (D.sep) { const g = c.createRadialGradient(v.x + v.w / 2, v.y + v.h * 0.45, 6, v.x + v.w / 2, v.y + v.h * 0.45, v.w * 0.62); g.addColorStop(0, 'rgba(234,247,255,0.55)'); g.addColorStop(1, 'rgba(160,215,245,0)'); c.fillStyle = g; c.fillRect(v.x - 10, v.y - 10, v.w + 20, v.h + 20); }

@@ -99,7 +99,7 @@ export function createLesson(shell) {
   if (!MODE2D) shell.els.actions.append(frameBtn, tagBtn); /* sơ đồ phẳng không có máy quay, tên khối luôn hiện */
   const syncInsets = bindSafeArea(shell, stage, () => (eqCard.hidden ? 0 : eqCard.offsetHeight));
   tuckHandles(shell, () => requestAnimationFrame(() => syncInsets()));
-  if (!MODE2D) zoomBox(lab, shell.els.stage);
+  zoomBox(lab, shell.els.stage); /* 06/12: 2D sa bàn cũng phóng to, dời khung (LOGIC_FINAL_SA_BAN 3b.8, bộ máy labset2d) */
 
   // Lần chạy đang hiện trên sân khấu. Khung cũ: lần chạy gần nhất. Khung MIX (define 6b luật 2 và 6): lần chạy gần nhất CÓ ĐÚNG cài đặt đang đặt;
   // đổi nhiệt độ sang giá trị chưa chạy thì sân khấu ghi "chưa chạy", đặt lại giá trị đã chạy thì hiện lại đúng lượt đó.

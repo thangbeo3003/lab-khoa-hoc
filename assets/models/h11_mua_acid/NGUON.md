@@ -14,12 +14,15 @@ Hai tệp: `thanh_pho_mua_acid.glb` (các món có thẻ tên: nhà máy, tháp 
 | Bia đá vôi | 4,4 × 3,0 × 4,0 | |
 | Xe 1 (ô tô con) · Xe 3 (xe tải nhỏ) | 4,8 × 2,0 × 1,44 · 5,2 × 1,9 × 1,95 | Xe 2: ô tô 4,2 m + ba xe máy 1,9 m có người lái (cả cụm ẩn khi giảm giao thông) |
 
-**Tam giác:** thân 54.350 (lưới riêng), bối cảnh 37.920 lưới riêng (178 nghìn tính cả bản sao cây). Khung vào bài vẽ 233 nghìn tam giác, 122 lượt vẽ. Dung lượng: thân 2,86 MB, bối cảnh 2,87 MB.
+**Tam giác:** thân 54.350 (lưới riêng), bối cảnh 37.920 lưới riêng (178 nghìn tính cả bản sao cây). Khung vào bài vẽ 233 nghìn tam giác, 122 lượt vẽ. Dung lượng: thân 2,86 MB, bối cảnh 2,87 MB. **03/12 sau khi gắn thư viện CC0:** thân 2,86 → 4,36 MB, bối cảnh 2,87 → 3,56 MB (≤ 6 MB); bản gốc, `.blend`, ảnh kiểm ở SSD `blender_mua_acid/chi_tiet_cc0_0312/`.
 
 | Thành phần | Nguồn | Chuyển đổi |
 |---|---|---|
-| Vân thép sơn của thân thiết bị (vai son, son2, sonToi, toi, thep, xanh, luc; sơn riêng của vỏ tháp `sonThap` #646c72) | Thư viện chung `assets/models/chung/chat_lieu/` (từ [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) của 12-38) | Vân xám nhân màu sơn từng vai (DEFINE_CHAT_LIEU 2c). Vỏ tháp sơn xám sẫm thay trắng để tách khỏi sân sáng (E15). |
-| Bê tông (bệ, sân trạm), gạch ống khói, đá vôi bia, than | — | **Chưa có bộ vân** (chờ chủ duyệt tải CC0): màu phẳng. Gạch #a27868, đá vôi #d6cdbb, than #3c3e40. |
+| Vân thép sơn của thân thiết bị (vai son, son2, sonToi, toi, xanh, luc; sơn riêng của vỏ tháp `sonThap` #646c72) | Thư viện chung `assets/models/chung/chat_lieu/` (từ [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) của 12-38) | Vân xám nhân màu sơn từng vai (DEFINE_CHAT_LIEU 2c). Vỏ tháp sơn xám sẫm thay trắng để tách khỏi sân sáng (E15). |
+| Bê tông: bệ, móng, sân trạm (vai `betong`); sân nhà máy, mép sân, bó vỉa (bối cảnh) | Thư viện chung `be_tong_van.jpg`, `_nham.jpg`, `_phap.jpg` ([Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001), CC0) — từ 03/12 | Ô ảnh 3 m. Màu × 1,269 bù sáng (sân màu đỉnh cũng × 1,269, ≤ 1); nhám 1,0; có pháp tuyến. |
+| Gạch chịu lửa: thân ống khói (`gach` #a27868) và gờ sẫm (`gachToi` #7e5d52), cùng vai `gach` | Thư viện chung `gach_chiu_lua_van.jpg`, `_nham.jpg`, `_phap.jpg` ([Factory Brick](https://polyhaven.com/a/factory_brick), CC0) — từ 03/12 | Ô ảnh 1,5 m (hàng gạch ≈ 9 cm). Màu × 1,321 bù sáng; ghi `extras.vai = 'gach'` để E18 đếm. |
+| Thép trần: mặt bích, trục, ống nhánh (vai `thep`); rào, cột đèn (bối cảnh) | Thư viện chung `thep_tran_*` ([Green Metal Rust](https://polyhaven.com/a/green_metal_rust), chuyển xám, CC0) — từ 03/12 | Ô ảnh 1 m. Màu × 1,270; nhám 0,5; kim loại 0,6 (rào 0,5); pháp tuyến 0,5. |
+| Đá vôi bia, than | — | **Chưa có bộ vân**: màu phẳng. Đá vôi #d6cdbb, than #3c3e40. |
 | Màu chức năng | — | Không vân: vàng an toàn (sàn, thang), ống sữa đá vôi xanh ngọc (ống phụ trợ), vô lăng van (web tô đỏ đóng / xanh mở), kính. |
 | Cỏ và đất | [Leafy Grass](https://polyhaven.com/a/leafy_grass) (cùng ảnh `co_mat.jpg` của 12-38) | `tools/chinh_mau_glb.py --bai 11-16`: bão hoà × 0,50 (mức D), **sáng × 1,45** như 11-04 (chủ 03/12 "màu sắc đừng tối"). |
 | Cây | [Tree Small 02](https://polyhaven.com/a/tree_small_02), [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) | Cùng cách dựng của 12-38 (`tree_parts`); tán lá bão hoà × 0,75. |

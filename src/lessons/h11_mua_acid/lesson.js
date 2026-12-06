@@ -1,4 +1,5 @@
 import {h} from '../../shell/shell.js';
+import {zoomBox} from '../../shell/labui.js';
 import {khop,catBot,datLaiMan,manXong} from '../../shell/luot.js';
 import {meta,steps,MIX,causeQuestion,acidEquations} from './giao_an.js';
 import {comparison} from './luot_bai.js';
@@ -84,6 +85,7 @@ export function createLesson(shell){
     }
   }
   const render=createView(host,act,{shell,thanhPho});
+  if(render.zoom)zoomBox(render.zoom,shell.els.stage); /* 06/12: 2D phóng to, dời khung (LOGIC_FINAL_SA_BAN 3b.8); bản 3D xoay, phóng bằng chuột trên sân khấu chung */
   if(dungBlender&&!thanhPho){
     const toast=h('div',{class:'lk-toast',role:'status'},'Sa bàn Blender tải lỗi. Đang hiển thị bản dựng bằng mã.');
     shell.els.stage.append(toast);setTimeout(()=>{toast.hidden=true;},12000);
