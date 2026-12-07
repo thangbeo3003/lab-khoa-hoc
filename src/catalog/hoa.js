@@ -88,13 +88,15 @@ export const LESSONS = [
 export const DANG_DUNG = {
   /* đợt 02 (05/12): */
   /* đợt 03 (05/12): */ 'CHEM10-17': { modes: ['2d', '3d'] }, 'CHEM12-35': { modes: ['2d', '3d'] },
-  /* đợt 04 (05/12): */ 'CHEM12-15': { modes: ['2d', '3d'] }, 'CHEM11-47': { modes: ['2d', '3d'] },
+
   /* đợt 05 (05/12): */ 'CHEM11-03': { modes: ['2d', '3d'] }, 'CHEM10-03': { modes: ['2d', '3d'] }, 'CHEM12-08': { modes: ['2d', '3d'] },
   /* đợt 06 (06/12): */ 'CHEM11-02': { modes: ['2d', '3d'] }, 'CHEM12-48': { modes: ['2d', '3d'] }, 'CHEM12-02': { modes: ['2d', '3d'] }, 'CHEM12-01': { modes: ['2d', '3d'] }, 'CHEM12-46': { modes: ['2d', '3d'] },
   /* đợt 07 (06/12): */ 'CHEM12-04': { modes: ['2d', '3d'] }, 'CHEM11-20': { modes: ['2d', '3d'] }, 'CHEM11-32': { modes: ['2d', '3d'] }, 'CHEM11-05': { modes: ['2d', '3d'] }, 'CHEM10-10': { modes: ['2d', '3d'] },
   /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 'CHEM11-40': { modes: ['2d', '3d'] },
 };
 export const READY = {
+  'CHEM11-47': { href: './index.html?bai=CHEM11-47', modes: ['2d', '3d'], title: 'Phản ứng ester hoá: điều chế CH₃COOC₂H₅', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt 04, chủ bảo commit 07/12 */
+  'CHEM12-15': { href: './index.html?bai=CHEM12-15', modes: ['2d', '3d'], title: 'Thuỷ phân tinh bột: theo dõi bằng I₂ và thử sản phẩm', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt 04, chủ bảo commit 07/12 */
   'CHEM12-12': { href: './index.html?bai=CHEM12-12', modes: ['2d', '3d'], title: 'Glucose: hai phép thử, ba loại đường', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
   'CHEM12-05': { href: './index.html?bai=CHEM12-05', modes: ['2d', '3d'], title: 'Phức chất của Cu²⁺: NH₃ và Cl⁻ tranh chỗ quanh ion đồng', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
   'CHEM10-25': { href: './index.html?bai=CHEM10-25', modes: ['2d', '3d'], title: 'Nhận biết ion halide: một lọ AgNO₃, bốn ống trong suốt', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */

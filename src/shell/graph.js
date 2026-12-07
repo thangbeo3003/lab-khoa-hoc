@@ -8,8 +8,8 @@ const vi = (x, d = 1) => Number(x).toFixed(d).replace('.', ',');
 const PAL3 = ['#c2410c', '#6254f4', '#087b91', '#14624f'];
 
 export class RunGraph {
-  constructor(host, { yMax = 80, yUnit = 'mL', xUnit = 's', yTitle = '', ref = null, refLabel = '' } = {}) {
-    this.o = { yMax, yUnit, xUnit, yTitle, ref, refLabel };
+  constructor(host, { yMax = 80, yMin = 0, yStep = 20, yUnit = 'mL', xUnit = 's', yTitle = '', xTitle = '', xDigits = 1, yDigits = 1, ref = null, refLabel = '' } = {}) {
+    this.o = { yMax, yMin, yStep, yUnit, xUnit, yTitle, xTitle, xDigits, yDigits, ref, refLabel }; /* E31 (05/12, đề 10-03): yMin, yStep = trục tung không từ 0; BM_01: xTitle, xDigits, yDigits cho đồ thị pH–V (mặc định giữ nguyên cho bài cũ) */
     this.host = host; host.classList.add('lk-graph');
     this.cv = document.createElement('canvas'); this.tip = document.createElement('div'); this.tip.className = 'lk-tip'; this.tip.hidden = true;
     host.append(this.cv, this.tip);
@@ -22,7 +22,7 @@ export class RunGraph {
   draw() {
     const r = this.host.getBoundingClientRect(); if (!r.width) return;
     const z = window.__uiZoom || 1, d = Math.min((window.devicePixelRatio || 1) * z, 2), W = r.width / z; // z: trang đang được phóng bằng CSS zoom
-    const cv = this.cv, g = cv.getContext('2d'), V3 = !!this.host.closest('.ds.is-v3'), L = 38, Rm = 14, { yMax, ref } = this.o;
+    const cv = this.cv, g = cv.getContext('2d'), V3 = !!this.host.closest('.ds.is-v3'), L = 38, Rm = 14, { yMax, ref } = this.o, yMin = this.o.yMin || 0, yStep = this.o.yStep || 20;
     const colOf = (s, i) => (V3 && !s.thin && PAL3[i]) || s.color;
     // Bản 3: xếp hàng chú giải trước (tên từng đường, rồi đường tham chiếu), dài quá thì xuống dòng; vùng vẽ bắt đầu bên dưới chú giải
     const legend = []; let legRows = 0;
@@ -40,12 +40,13 @@ export class RunGraph {
     const pw = W - L - Rm, ph = H - T - B;
     let tMax = 20; for (const s of this.series) if (s.points.length) tMax = Math.max(tMax, s.points[s.points.length - 1][0]);
     const stepT = tMax <= 25 ? 5 : tMax <= 60 ? 10 : tMax <= 150 ? 30 : 60; tMax = Math.ceil((tMax * 1.04) / stepT) * stepT;
-    const X = (t) => L + (t / tMax) * pw, Y = (v) => T + ph - (v / yMax) * ph;
+    const X = (t) => L + (t / tMax) * pw, Y = (v) => T + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
     g.font = `11px ${FONT}`; g.textBaseline = 'middle';
-    for (let v = 0; v <= yMax; v += 20) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke(); g.fillStyle = MUTED; g.textAlign = 'right'; g.fillText(String(v), L - 6, Y(v)); }
+    for (let v = yMin; v <= yMax + 1e-9; v += yStep) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke(); g.fillStyle = MUTED; g.textAlign = 'right'; g.fillText(String(+v.toFixed(2)), L - 6, Y(v)); }
     g.textAlign = 'center'; g.textBaseline = 'top';
     for (let t = 0; t <= tMax; t += stepT) g.fillText(String(t), X(t), T + ph + 6);
-    g.textAlign = 'right'; g.fillText(`thời gian (${this.o.xUnit})`, W - Rm, T + ph + (V3 ? 21 : 18));
+    const xLbl = this.o.xTitle ? (!this.o.xUnit || this.o.xTitle.endsWith(`(${this.o.xUnit})`) ? this.o.xTitle : `${this.o.xTitle} (${this.o.xUnit})`) : `thời gian (${this.o.xUnit})`;
+    g.textAlign = 'right'; g.fillText(xLbl, W - Rm, T + ph + (V3 ? 21 : 18));
     if (V3) { g.textBaseline = 'middle'; g.fillText(this.o.yTitle, L - 6, T - 14); } // đơn vị trục dọc: riêng một dòng, phía trên vạch số cao nhất
     else { g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(this.o.yTitle, 2, 0); }
     if (ref != null) {
@@ -76,8 +77,9 @@ export class RunGraph {
     if (this.hoverX != null && this.series.length && this.hoverX >= L && this.hoverX <= W - Rm) {
       const t = ((this.hoverX - L) / pw) * tMax;
       g.strokeStyle = MUTED; g.lineWidth = 1; g.beginPath(); g.moveTo(this.hoverX, T); g.lineTo(this.hoverX, T + ph); g.stroke();
-      const rows = this.series.map((s, i) => [s, colOf(s, i)]).filter(([s]) => s.points.length > 1 && !s.thin).map(([s, c]) => `<div><i style="background:${c}"></i>${s.label || ''}: <b>${vi(at(s, t))} ${this.o.yUnit}</b></div>`);
-      this.tip.innerHTML = `<div class="lk-tip-t">t = ${vi(t)} ${this.o.xUnit}</div>${rows.join('') || `<div>${this.series.length} lần chạy</div>`}`;
+      const xSym = this.o.xTitle || 't', xUn = this.o.xUnit ? ' ' + this.o.xUnit : '', yUn = this.o.yUnit ? ' ' + this.o.yUnit : '';
+      const rows = this.series.map((s, i) => [s, colOf(s, i)]).filter(([s]) => s.points.length > 1 && !s.thin).map(([s, c]) => `<div><i style="background:${c}"></i>${s.label || ''}: <b>${vi(at(s, t), this.o.yDigits)}${yUn}</b></div>`);
+      this.tip.innerHTML = `<div class="lk-tip-t">${xSym} = ${vi(t, this.o.xDigits)}${xUn}</div>${rows.join('') || `<div>${this.series.length} lần chạy</div>`}`;
       this.tip.hidden = false; this.tip.style.left = Math.min(this.hoverX + 10, W - 150) + 'px'; this.tip.style.top = '8px';
     } else this.tip.hidden = true;
   }

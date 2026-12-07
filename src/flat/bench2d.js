@@ -13,8 +13,18 @@ const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
 const rgba = (hex, a, mul = 1) => { const c = rgb(hex).map((v) => Math.round(clamp(v * mul, 0, 255))); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
 const css = (n) => (typeof n === 'string' ? n : '#' + n.toString(16).padStart(6, '0'));
 const FONT = (document.documentElement.dataset.font === 'plex' ? '"IBM Plex Sans", ' : '') + '-apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const napAnh = (src, thu = 3) => new Promise((res) => {
+  const tai = (con) => {
+    let xong = false; const i = new Image();
+    const ket = (v) => { if (xong) return; xong = true; clearTimeout(tm); if (v) res(v); else if (con > 1) setTimeout(() => tai(con - 1), 100 * (4 - con)); else res(null); };
+    const tm = setTimeout(() => { i.src = ''; ket(null); }, 4000);
+    i.onload = () => ket(i); i.onerror = () => ket(null); i.src = src;
+  };
+  tai(thu);
+});
+const napNhieu = async (ds, fn, song = 4) => { let k = 0; await Promise.all(Array.from({ length: Math.min(song, ds.length) }, async () => { while (k < ds.length) await fn(ds[k++]); })); }; /* BM_03 (mục 12, E42): nạp theo lô ≤ 4 kết nối song song để không tràn hàng đợi listen(5) của serve.py */
 const META = await (await fetch('./assets/flat/meta.json?' + Date.now())).json();
-const IM = {}; await Promise.all(Object.keys(META).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat/' + META[k].file; })));
+const IM = {}; await napNhieu(Object.keys(META), async (k) => { const i = await napAnh('./assets/flat/' + META[k].file); if (i) IM[k] = i; });
 // PHONG CÁCH MỚI (làm thử 04/12, DEFINE_PHONG_CACH_BAN.md; chỉ khi URL có ?phong-cach=moi): ảnh nào có bản minh hoạ trong assets/flat_moi/meta.json thì thay ảnh kho;
 // mọi ảnh đồ vật có VIỀN TỐI ~1,8 px quanh hình bóng (vẽ một vành sau ảnh, kính lẫn khối đặc), như 3D có viền.
 export const PHONG_MOI_2D = new URLSearchParams(location.search).get('phong-cach') === 'moi';
@@ -25,11 +35,11 @@ export const NEN_GIAY_2D = PHONG_MOI_2D && new URLSearchParams(location.search).
 export const PHONG_THUC_2D = ((pc) => pc === 'thuc' || pc == null)(new URLSearchParams(location.search).get('phong-cach')); /* hình chuẩn B là MẶC ĐỊNH (chủ 04/12 "Chọn B đồ thật"); &phong-cach=cu xem hình cũ. Nền màu chỉ vẽ ở bàn theo lớp (drawBenchLop) */
 if (PHONG_THUC_2D) {
   const TH = await fetch('./assets/flat_thuc/meta.json?' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  await Promise.all(Object.keys(TH).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { META[k] = TH[k]; IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat_thuc/' + TH[k].file + '?v=' + encodeURIComponent(TH[k].src || ''); })));
+  await napNhieu(Object.keys(TH), async (k) => { const i = await napAnh('./assets/flat_thuc/' + TH[k].file + '?v=' + encodeURIComponent(TH[k].src || '')); if (i) { META[k] = TH[k]; IM[k] = i; } });
 }
 if (PHONG_MOI_2D) {
   const MOI = await fetch('./assets/flat_moi/meta.json?' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  await Promise.all(Object.keys(MOI).map((k) => new Promise((res) => { const i = new Image(); i.onload = () => { META[k] = MOI[k]; IM[k] = i; res(); }; i.onerror = () => res(); i.src = './assets/flat_moi/' + MOI[k].file + '?v=' + encodeURIComponent(MOI[k].src || ''); }))); /* ?v: ảnh cùng tên đổi đợt (LAB-021 → LAB-022) không bị bộ nhớ đệm giữ */
+  await napNhieu(Object.keys(MOI), async (k) => { const i = await napAnh('./assets/flat_moi/' + MOI[k].file + '?v=' + encodeURIComponent(MOI[k].src || '')); if (i) { META[k] = MOI[k]; IM[k] = i; } }); /* ?v: ảnh cùng tên đổi đợt (LAB-021 → LAB-022) không bị bộ nhớ đệm giữ */
 }
 const VIEN_MAU = '#2a2e35', SIL = {}, VANH = new Map();
 function silOf(k) { /* hình bóng ảnh: ảnh kính nền xám 128 thì loang từ mép ảnh qua vùng gần 128 = bên ngoài; ảnh trong suốt thì theo alpha */
@@ -349,11 +359,11 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const [sx, sy] = toScene(e); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0022)), sx, sy); if (viewCb) viewCb(); }, { passive: false });
 
   // ---------- vẽ ----------
-  function liquid(m, s, top, hw, hex, a) { ctx.save(); ctx.clip(inner(m, s, top)); const g = ctx.createLinearGradient(-hw, 0, hw, 0); g.addColorStop(0, rgba(hex, Math.min(0.95, a + 0.22), 0.72)); g.addColorStop(0.22, rgba(hex, a, 0.95)); g.addColorStop(0.55, rgba(hex, a * 0.86, 1.06)); g.addColorStop(0.82, rgba(hex, a, 0.92)); g.addColorStop(1, rgba(hex, Math.min(0.95, a + 0.22), 0.68)); ctx.fillStyle = g; ctx.fillRect(-hw * 1.3, top, hw * 2.6, -top + 6); ctx.restore(); }
+  function liquid(m, s, top, hw, hex, a) { if (!(hw > 0) || !Number.isFinite(hw) || !Number.isFinite(top)) return; ctx.save(); ctx.clip(inner(m, s, top)); const g = ctx.createLinearGradient(-hw, 0, hw, 0); g.addColorStop(0, rgba(hex, Math.min(0.95, a + 0.22), 0.72)); g.addColorStop(0.22, rgba(hex, a, 0.95)); g.addColorStop(0.55, rgba(hex, a * 0.86, 1.06)); g.addColorStop(0.82, rgba(hex, a, 0.92)); g.addColorStop(1, rgba(hex, Math.min(0.95, a + 0.22), 0.68)); ctx.fillStyle = g; ctx.fillRect(-hw * 1.3, top, hw * 2.6, -top + 6); ctx.restore(); }
   const surface = (y, hw, hex, a) => { ctx.save(); ctx.beginPath(); ctx.ellipse(0, y, hw, hw * 0.13, 0, 0, 6.3); ctx.fillStyle = rgba(hex, Math.min(0.9, a + 0.25), 1.12); ctx.fill(); ctx.lineWidth = Math.max(0.8, hw * 0.045); ctx.strokeStyle = rgba(hex, 0.75, 0.55); ctx.stroke(); ctx.restore(); };
   // Nghiêng dụng cụ thì mặt thoáng vẫn nằm ngang: cắt theo lòng dụng cụ rồi tô phần nằm dưới một đường ngang của màn hình.
-  function tiltedFill(m, s, yTopLocal, lx, ly, hex, a) { ctx.save(); ctx.clip(inner(m, s, yTopLocal)); const t = ctx.getTransform(), sy = t.b * lx + t.d * ly + t.f; ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createLinearGradient(0, sy, 0, sy + 9 * PPC * VIEW[0]); g.addColorStop(0, rgba(hex, a, 1.05)); g.addColorStop(1, rgba(hex, Math.min(0.95, a + 0.15), 0.8)); ctx.fillStyle = g; ctx.fillRect(0, sy, cv.width, cv.height); ctx.fillStyle = rgba(hex, 0.8, 0.6); ctx.fillRect(0, sy, cv.width, Math.max(1, VIEW[0] * 1.2)); ctx.restore(); }
-  function piece(kind, col, r, seed = 1, coat = null) { const c = coat || col; ctx.save(); const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, rgba(c, 1, 1.25)); g.addColorStop(1, rgba(c, 1, 0.62)); ctx.fillStyle = g; ctx.strokeStyle = rgba(c, 0.9, 0.45); ctx.lineWidth = Math.max(0.6, r * 0.08); ctx.beginPath();
+  function tiltedFill(m, s, yTopLocal, lx, ly, hex, a) { if (!Number.isFinite(yTopLocal)) return; ctx.save(); ctx.clip(inner(m, s, yTopLocal)); const t = ctx.getTransform(), sy = t.b * lx + t.d * ly + t.f; if (!Number.isFinite(sy) || !Number.isFinite(VIEW[0])) { ctx.restore(); return; } ctx.setTransform(1, 0, 0, 1, 0, 0); const g = ctx.createLinearGradient(0, sy, 0, sy + 9 * PPC * VIEW[0]); g.addColorStop(0, rgba(hex, a, 1.05)); g.addColorStop(1, rgba(hex, Math.min(0.95, a + 0.15), 0.8)); ctx.fillStyle = g; ctx.fillRect(0, sy, cv.width, cv.height); ctx.fillStyle = rgba(hex, 0.8, 0.6); ctx.fillRect(0, sy, cv.width, Math.max(1, VIEW[0] * 1.2)); ctx.restore(); }
+  function piece(kind, col, r, seed = 1, coat = null) { if (!(r > 0) || !Number.isFinite(r)) return; const c = coat || col; ctx.save(); const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, rgba(c, 1, 1.25)); g.addColorStop(1, rgba(c, 1, 0.62)); ctx.fillStyle = g; ctx.strokeStyle = rgba(c, 0.9, 0.45); ctx.lineWidth = Math.max(0.6, r * 0.08); ctx.beginPath();
     if (kind === 'strip') ctx.roundRect(-r * 0.35, -r * 1.5, r * 0.7, r * 3, r * 0.12); else if (kind === 'nail') { ctx.roundRect(-r * 0.16, -r * 1.7, r * 0.32, r * 3.4, r * 0.1); ctx.rect(-r * 0.45, -r * 1.85, r * 0.9, r * 0.22); } else if (kind === 'cube') ctx.roundRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, r * 0.2); else if (kind === 'powder') { ctx.moveTo(-r * 1.3, r * 0.6); ctx.quadraticCurveTo(0, -r * 1.3, r * 1.3, r * 0.6); ctx.closePath(); } else { for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283, q = r * (0.78 + 0.26 * Math.sin(seed * 7 + k * 2.3)); ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 0.82); } ctx.closePath(); }
     ctx.fill(); ctx.stroke(); ctx.restore(); }
   function drawTube(T) {
@@ -603,12 +613,15 @@ export function flatInner(m, s, yTop) {
 }
 // Chất lỏng trong lòng dụng cụ m tới độ cao top (âm), đậm hai mép như liquid() ở trên.
 export function drawFlatLiquid(c, m, s, top, hex, a) {
-  const hw = (m.body || m.w) * s * 0.5; c.save(); c.clip(flatInner(m, s, top)); const g = c.createLinearGradient(-hw, 0, hw, 0);
+  if (!m || !m.prof || !(s > 0) || !Number.isFinite(s) || !Number.isFinite(top)) return; /* BM_03 (mục 12): chặn toạ độ không hữu hạn ở gốc */
+  const hw = (m.body || m.w) * s * 0.5; if (!(hw > 0) || !Number.isFinite(hw)) return;
+  c.save(); c.clip(flatInner(m, s, top)); const g = c.createLinearGradient(-hw, 0, hw, 0);
   g.addColorStop(0, rgba(hex, Math.min(0.95, a + 0.22), 0.72)); g.addColorStop(0.22, rgba(hex, a, 0.95)); g.addColorStop(0.55, rgba(hex, a * 0.86, 1.06)); g.addColorStop(0.82, rgba(hex, a, 0.92)); g.addColorStop(1, rgba(hex, Math.min(0.95, a + 0.22), 0.68));
   c.fillStyle = g; c.fillRect(-hw * 1.3, top, hw * 2.6, -top + 6); c.restore();
 }
 // Mẩu chất rắn vẽ bằng mã (cùng dáng với piece() ở trên): kind = 'pebble' | 'strip' | 'cube' | 'powder' | 'nail'.
 export function drawFlatPiece(c, kind, col, r, seed = 1) {
+  if (!(r > 0) || !Number.isFinite(r)) return;
   c.save(); const g = c.createLinearGradient(-r, -r, r, r); g.addColorStop(0, rgba(col, 1, 1.25)); g.addColorStop(1, rgba(col, 1, 0.62)); c.fillStyle = g; c.strokeStyle = rgba(col, 0.9, 0.45); c.lineWidth = Math.max(0.02, r * 0.08); c.beginPath();
   if (kind === 'strip') c.roundRect(-r * 0.35, -r * 1.5, r * 0.7, r * 3, r * 0.12); else if (kind === 'cube') c.roundRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, r * 0.2); else if (kind === 'powder') { c.moveTo(-r * 1.3, r * 0.6); c.quadraticCurveTo(0, -r * 1.3, r * 1.3, r * 0.6); c.closePath(); } else if (kind === 'nail') { c.roundRect(-r * 0.16, -r * 1.7, r * 0.32, r * 3.4, r * 0.1); } else { for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.283, q = r * (0.78 + 0.26 * Math.sin(seed * 7 + k * 2.3)); c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 0.82); } c.closePath(); }
   c.fill(); c.stroke(); c.restore();

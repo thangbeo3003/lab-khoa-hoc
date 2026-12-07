@@ -24,7 +24,7 @@
 // mặt kệ; lớp giữa cao hơn DG cm; lớp trước đứng ở mép trước, che chân lớp sau. Chip tên theo luật chip một kiểu (DEFINE_SA_BAN 13, nhan_so_do.js): sát món, không đè đồ,
 // chỉ món dùng ở bước. Bàn không khai lop thì mọi thứ như cũ.
 import { veBanGo } from './ban_go.js';
-import { cachXep, xepBan2d, coLop, xepLop, monDung, coDinh, KE_CAO, KE_DAI, trenKe, laBinh } from '../kit/bo_cuc_ban.js';
+import { cachXep, xepBan2d, coLop, xepLop, monDung, coDinh, KE_CAO, KE_DAI, trenKe, laBinh, laMonChinh } from '../kit/bo_cuc_ban.js';
 import { boNhan } from './nhan_so_do.js';
 import { anhKeGo } from './ke_go_svg.js';
 import { KIND2D_06, kOf06, taoHo06 } from './ho_06_2d.js'; /* 06/12 đợt 06 (FINAL 7b.2): buret, pipette, nguồn, vôn kế, điện cực, dây, cầu muối, LED, bình điện phân, cột ion, quả */
@@ -246,7 +246,7 @@ export function createLab2d(host, decl, opts = {}) {
   function makeVessel(item) {
     const v = {
       item, fill: 0, tintC: WATER, tintK: 0, alphaHint: 0.5, solids: [], solidK: 1, powder: false, dustK: 1, dustHex: null, top: null, mixK: 0, bubbles: 0, bub: [], rig: null,
-      setFill(k) { v.fill = k; },
+      setFill(k) { v.fill = Number.isFinite(+k) ? Math.max(0, +k) : 0; },
       // mực theo thể tích thật x mL (luật H2: không phóng to thể tích): K.ml mL ở mức đầy hình (miệng ống), như mL(x) của 3D
       mL(x) { v.setFill(v.fillOf(x)); },
       fillOf: (x) => (item.K.rong ? x / item.K.cap : item.K.ml ? ((x / item.K.ml) * (item.h - v.floor())) / (item.K.lmax * item.h) : x / 15), /* E24: bình miệng rộng, fill = phần thể tích của sức chứa cap */
@@ -271,7 +271,7 @@ export function createLab2d(host, decl, opts = {}) {
       floor: () => (item.m ? (item.m.floor || 0) * item.s : 0.5),
       level: () => v.hAt(v.fill), // độ cao mặt thoáng so với đáy ngoài (cm)
       /* độ cao (cm, từ đáy ngoài) ứng phần fill k. Bình miệng rộng (E24): k là phần THỂ TÍCH tới mực đầy lmax·h, đổi ra độ cao theo lòng bình đo trên prof của ảnh; bình khác: tuyến tính như cũ */
-      hAt: (k) => { if (!item.K.rong) return v.floor() + k * item.K.lmax * item.h; const T = v.bang || (v.bang = bangTheTich(item, v.floor())); if (!T) return v.floor() + k * item.K.lmax * item.h; const t = clamp(k, 0, 1) * T.V[T.V.length - 1]; let i = 1; while (i < T.V.length - 1 && T.V[i] < t) i++; const a = T.V[i - 1], b = T.V[i]; return T.H[i - 1] + (T.H[i] - T.H[i - 1]) * (b > a ? (t - a) / (b - a) : 0); },
+      hAt: (k) => { const kf = Number.isFinite(+k) ? +k : 0; if (!item.K.rong) return v.floor() + kf * item.K.lmax * item.h; const T = v.bang || (v.bang = bangTheTich(item, v.floor())); if (!T) return v.floor() + kf * item.K.lmax * item.h; const t = clamp(kf, 0, 1) * T.V[T.V.length - 1]; let i = 1; while (i < T.V.length - 1 && T.V[i] < t) i++; const a = T.V[i - 1], b = T.V[i]; return T.H[i - 1] + (T.H[i] - T.H[i - 1]) * (b > a ? (t - a) / (b - a) : 0); },
       mouth: () => ({ x: item.pos.x, y: item.pos.y - item.h }),
       surfaceY: () => item.pos.y - v.level(),
       halfIn: () => { const m = item.m; if (!m || !m.prof) return 1; const yC = m.bottom - (m.floor || 0) - (item.K.rong ? 0.25 * (m.bottom - (m.top || 0)) : 0), r = m.prof.filter((p) => p[0] <= yC).pop() || m.prof[m.prof.length - 1]; return Math.max(0.2, ((r[2] - r[1]) / 2 - (m.wall || 0)) * item.s); }, /* 05/12 (E24): ảnh không khai floor (bát sứ, cốc xốp) không còn lỗi; bình miệng rộng đo bề ngang ở 1/4 chiều cao (đáy cong) */
@@ -341,14 +341,14 @@ export function createLab2d(host, decl, opts = {}) {
     const d = B.d, KM = META.reagent_shelf, its = Object.values(B.items);
     const rong = (sp) => { const it = B.items[sp.id]; return !it || it.host || it.kind === 'ke' ? 0 : it.L + it.R + (it.du07 || 0); }; /* du07: chỗ chuỗi lắp đợt 07 bên phải bình gốc */
     /* kệ dài vẽ theo cỡ khoang chai (ke.s ở dưới), không theo cỡ ảnh gốc: lề đầu kệ (tới mũi ke đỡ) tính đúng cỡ sẽ vẽ, không thì đầu kệ trống thừa ~5 cm, cảnh rộng ra (04/12 B6 khung 1440) */
-    const chaiH = its.filter((it) => trenKe(d, it.spec)).map((it) => it.h || 0), sDai = KM && KE_DAI && chaiH.length ? (Math.max(...chaiH) + 2.5) / (KM.seatY - KM.railY[1] - 4 * (KM.w / 1800)) : 0;
-    const cap = KM ? (sDai ? (KM.capL - KM.left) * sDai : ((KM.capL - KM.left) / KM.ppc) * 0.9) : 3, cot = KM && KM.cpR ? ((KM.cpR - KM.cpL) / KM.ppc) * 0.9 : 0;
+    const chaiH = its.filter((it) => trenKe(d, it.spec)).map((it) => it.h || 0), sDaiRaw = KM && IM.reagent_shelf && KM.seatY != null && Array.isArray(KM.railY) && KE_DAI && chaiH.length ? (Math.max(...chaiH) + 2.5) / (KM.seatY - KM.railY[1] - 4 * (KM.w / 1800)) : 0, sDai = Number.isFinite(sDaiRaw) && sDaiRaw > 0 ? sDaiRaw : 0;
+    const cap = KM && KM.capL != null && KM.ppc ? (sDai ? (KM.capL - KM.left) * sDai : ((KM.capL - KM.left) / KM.ppc) * 0.9) : 3, cot = KM && KM.cpR && KM.ppc ? ((KM.cpR - KM.cpL) / KM.ppc) * 0.9 : 0;
     /* kệ gọn bên trái dải trạm (03/12 tối): khe giữa hai trạm 3 cm (không còn trụ kệ chen giữa hai trạm) */
     /* xi-lanh đo khí: vươn ra một phía bình (dir) cả thân + cán pít-tông lúc chưa có khí; khi khí đẩy pít-tông ra thì chỉ lướt phía trước kệ, chậu */
     const tran = (sp) => { const it = B.items[sp.id]; if (!it || it.kind !== 'gasrig' || !it.host) return null; const e = 2.6 + (SYR.zero + ROD + (SYR.handle[1] - SYR.handle[0]) - SYR.tip) * it.s; return it.dir < 0 ? [e, 0] : [0, e]; };
     const an = (sp) => !!sp.show && !sp.show(B); /* món đang cất theo bước không chiếm chỗ; reset() gọi lại layout khi món hiện hay ẩn */
     B.anKey = khoaAn(B);
-    const L = xepLop(d, rong, { khe: 3, kheChai: 1.4, leKe: cap + 1.2, cot, tran, an }); B.boCuc = L;
+    const L = xepLop(d, rong, { khe: 3, kheChai: 1.4, leKe: cap + 1.2, cot, tran, an, du07: (sp) => (B.items[sp.id] && B.items[sp.id].du07) || 0 }); B.boCuc = L;
     its.forEach((it) => {
       if (!it.spec.lop) return;
       it.home.x = L.x[it.id] ?? 0; it.tang = L.tang[it.id];
@@ -358,7 +358,7 @@ export function createLab2d(host, decl, opts = {}) {
       if (it.kind === 'clamp') { it.elev += 2; it.z -= 1; }
     });
     const ke = L.ke && B.items[L.ke.id];
-    if (ke && ke.m) { // kệ GỌN bên trái dải trạm (03/12 tối, chủ duyệt "kệ gọn bên trái, trạm ở chỗ trống"): không trùm trạm nên mặt kệ cao chuẩn KE_CAO (thu 0,9 như lớp sau), không phải vượt đỉnh trạm
+    if (ke && ke.m && ke.m.seatY != null && Array.isArray(ke.m.railY)) { // kệ GỌN bên trái dải trạm (03/12 tối, chủ duyệt "kệ gọn bên trái, trạm ở chỗ trống"): không trùm trạm nên mặt kệ cao chuẩn KE_CAO (thu 0,9 như lớp sau), không phải vượt đỉnh trạm
       const m = ke.m, chai = its.filter((it) => L.tang[it.id] === 'T3'), seat = KE_CAO * 0.9;
       ke.w = L.ke.w; ke.L = ke.R = ke.w / 2; ke.elev = DS; ke.seat = seat; ke.tru = L.ke.tru || 0; /* tâm trụ giữa so với tâm kệ (cm) */
       ke.gap = Math.max(0, ...chai.map((c) => c.h)) + 2.5; /* cm từ mặt kệ tới mép dưới thanh trên */
@@ -456,9 +456,12 @@ export function createLab2d(host, decl, opts = {}) {
     Object.values(B.items).forEach((it) => {
       if (!it.visible || ho.boQuaKhung(it)) return;
       const [a, b] = it.kind === 'gasrig' ? [Math.min(it.tipX, it.tipX + it.dir * it.reach), Math.max(it.tipX, it.tipX + it.dir * it.reach)] : [it.home.x - it.L, it.home.x + Math.max(it.R, it.reR07 || 0)];
-      x0 = Math.min(x0, a); x1 = Math.max(x1, b); top = Math.max(top, it.kind === 'gasrig' ? -it.axisY + 3 : it.lopTu ? it.elev + it.h * (1 - HOOD.y0) : it.elev + it.h); /* E32: tủ hút bàn theo lớp tính tới miệng tủ */
+      const hTop = it.kind === 'gasrig' ? -it.axisY + 3 : it.lopTu ? it.elev + it.h * (1 - HOOD.y0) : it.elev + it.h;
+      if (Number.isFinite(a) && Number.isFinite(b)) { x0 = Math.min(x0, a); x1 = Math.max(x1, b); }
+      if (Number.isFinite(hTop)) top = Math.max(top, hTop); /* E32: tủ hút bàn theo lớp tính tới miệng tủ */
     });
     if (B.pipes.length) top += 3;
+    if (!Number.isFinite(x0) || !Number.isFinite(x1) || x1 <= x0) return { x0: -20, x1: 20, top: Math.max(10, top + 4) };
     return { x0: x0 - 3, x1: x1 + 3, top: top + 4 };
   }
 
@@ -1029,7 +1032,7 @@ export function createLab2d(host, decl, opts = {}) {
     /* hai lớp (layer): lớp dưới màu col, lớp trên màu riêng; mix kéo cả hai về màu trộn đục và xoá vạch ranh giới */
     const L2 = v.top && v.fill > 0.01 ? v.top : null, mk = L2 ? v.mixK || 0 : 0, colM = L2 ? mix(col, L2.col, L2.k) : col;
     const colB = L2 ? mix(col, colM, mk) : col, colT = L2 ? mix(L2.col, colM, mk) : col, aT = L2 ? L2.a + (a - L2.a) * mk : a, yB = L2 ? -v.hAt(v.fill * (1 - L2.k)) : top;
-    if (it.B.d.mode2d?.drawTable && it.kind === 'flask') {
+    if (it.B.d.mode2d?.drawTable && it.kind === 'flask' && it.w > 0 && Number.isFinite(it.w) && Number.isFinite(it.h)) {
       const shell = flatInner(m, s, -it.h), w = it.w * .48;
       c.save(); c.clip(shell);
       const sheen = c.createLinearGradient(-w, 0, w, 0);
@@ -1127,7 +1130,7 @@ export function createLab2d(host, decl, opts = {}) {
     c.restore();
   }
   function drawHaze(it) {
-    const hz = it.haze; if (!hz || hz.k < 0.01 || !it.m || !it.m.prof) return;
+    const hz = it.haze; if (!hz || hz.k < 0.01 || !it.m || !it.m.prof || !(it.h > 0) || !Number.isFinite(it.h)) return;
     c.save(); c.clip(flatInner(it.m, it.s, -it.h * 0.98)); const g = c.createLinearGradient(0, -it.h, 0, 0); g.addColorStop(0, rgba(hz.hex, 0.28 * hz.k)); g.addColorStop(1, rgba(hz.hex, 0.62 * hz.k)); c.fillStyle = g; c.fillRect(-it.w, -it.h, it.w * 2, it.h); c.restore();
   }
   function drawCylinder(it) { if ((it.mL || 0) > 0.05) drawFlatLiquid(c, it.m, it.s, -cylLevel(it), WATER, 0.42); drawFlatImg(c, it.img, it.s); }
@@ -1209,8 +1212,9 @@ export function createLab2d(host, decl, opts = {}) {
     if (B_cur.sinkFlow && it.m) { const x = (it.m.w * SPOUT[0] - it.m.cx) * it.s, y = (it.m.h * SPOUT[1] - it.m.bottom) * it.s; c.save(); c.strokeStyle = 'rgba(120,175,225,0.85)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(x, y); c.lineTo(x, -it.h * 0.25); c.stroke(); c.restore(); }
     const tp = B_cur.tap; if (tp && it.m && B_cur.d.rinse && B_cur.d.rinse.sink === it.id) { // nước máy chảy từ miệng vòi tới miệng ống (hoặc xuống lòng chậu)
       const x = (it.m.w * SPOUT[0] - it.m.cx) * it.s, y = (it.m.h * SPOUT[1] - it.m.bottom) * it.s, yb = (typeof tp.to === 'function' ? tp.to() : tp.to) - it.pos.y;
+      if (Number.isFinite(y) && Number.isFinite(yb)) {
       c.save(); const g = c.createLinearGradient(0, y, 0, yb); g.addColorStop(0, 'rgba(150,195,235,0.95)'); g.addColorStop(1, 'rgba(120,175,225,0.8)'); c.strokeStyle = g; c.lineCap = 'round';
-      c.lineWidth = 0.3; c.beginPath(); c.moveTo(x, y + 0.1); c.lineTo(x + 0.03 * Math.sin(T0 * 31), yb); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.07; c.beginPath(); c.moveTo(x - 0.06, y + 0.2); c.lineTo(x - 0.06, yb - 0.1); c.stroke(); c.restore(); }
+      c.lineWidth = 0.3; c.beginPath(); c.moveTo(x, y + 0.1); c.lineTo(x + 0.03 * Math.sin(T0 * 31), yb); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.07; c.beginPath(); c.moveTo(x - 0.06, y + 0.2); c.lineTo(x - 0.06, yb - 0.1); c.stroke(); c.restore(); } }
   }
   // Giá sắt: ảnh giá + kẹp vươn từ cán giá tới cổ bình cầu đứng bên phải
   function drawStand(it) {
@@ -1289,9 +1293,9 @@ export function createLab2d(host, decl, opts = {}) {
     const sx = mo.x + dir * 1.9 * k, sy = mo.y - 3.2 * k, rot = dir * 0.55 * k, sh = 1.5;
     c.save(); c.strokeStyle = RUBBER; c.lineWidth = 0.42; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); const r = 1.6; c.moveTo(sx, sy - sh * 0.9); c.lineTo(sx, axis + r); c.quadraticCurveTo(sx, axis, sx + dir * r, axis); c.lineTo(tipX, axis); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 0.1; c.stroke(); c.restore();
-    c.save(); c.translate(sx, sy); c.rotate(rot); const rubber = c.createLinearGradient(-nw * .6, 0, nw * .6, 0);
+    if (Number.isFinite(sx) && Number.isFinite(sy) && nw > 0 && Number.isFinite(nw)) { c.save(); c.translate(sx, sy); c.rotate(rot); const rubber = c.createLinearGradient(-nw * .6, 0, nw * .6, 0);
     rubber.addColorStop(0, '#222629'); rubber.addColorStop(.27, '#535658'); rubber.addColorStop(.68, '#383c3e'); rubber.addColorStop(1, '#1d2022');
-    c.fillStyle = rubber; c.beginPath(); c.moveTo(-nw * 0.62, -sh); c.lineTo(nw * 0.62, -sh); c.lineTo(nw * 0.47, 0.45); c.lineTo(-nw * 0.47, 0.45); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(-nw * 0.55, -sh, nw * 1.1, 0.22); c.restore();
+    c.fillStyle = rubber; c.beginPath(); c.moveTo(-nw * 0.62, -sh); c.lineTo(nw * 0.62, -sh); c.lineTo(nw * 0.47, 0.45); c.lineTo(-nw * 0.47, 0.45); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(-nw * 0.55, -sh, nw * 1.1, 0.22); c.restore(); }
   }
   // Tivi phản ứng (bước "Nhìn vào trong"): phân tử halogen gặp hai ion halide. react: electron đi từ ion sang phân tử, thành ion mới và phân tử mới; không thì bật ra, không đổi.
   function drawTV(it) {
@@ -1405,7 +1409,7 @@ export function createLab2d(host, decl, opts = {}) {
       }
       if (it.K.tv) return drawTV(it);
       if (it.K.shelf) return drawShelf(it);
-      if (it.K.ke && it.m) return drawKe(it);
+      if (it.K.ke && it.m && IM[it.img] && it.m.seatY != null) return drawKe(it);
       if (it.kind === 'xpaper') return drawXPaper(it);
       if (!it.img) return placeholder(it);
       if (it.K.label) return drawBottleLike(it);
@@ -1603,24 +1607,41 @@ export function createLab2d(host, decl, opts = {}) {
   // Khung cả bàn vừa hết mọi món mà cụm đang dùng (món của bước + giá đỡ bình cùng trạm, như B6) cao dưới 35 % sân khấu thì khung phóng tới khi cụm đạt UT_MUC.
   // Phần tràn chỉ được là đồ phụ ở mép phải: lề cảnh và tối đa 30 % thân chậu rửa (vòi, bình tia, cốc thải, mọi món khác giữ trọn). Không cắt theo chiều đứng. Lúc rửa
   // (cụm rửa thành món đang dùng) khung tự về vừa cả bàn. Ca gốc: CHEM11-42 bàn `nitro` (giá 2 ống cạnh chậu 40 cm), 2D 1440 cụm 0,328.
-  const UT_MUC = 0.36, UT_MAX = 1.25;
+  const lapLop2d = (B, it) => { let x = it.id, n = 0; while (B.lap07 && B.lap07[x] && B.items[B.lap07[x]] && n++ < 8) x = B.lap07[x]; return (x !== it.id && B.items[x].spec.lop) || it.spec.lop || null; };
+  const UT_MUC = 0.36, UT_MAX = 1.25, UT_PU_MUC = 0.24, UT_PU_MAX = 1.42;
   function uuTienMon(B, R, SC, bd, conDung) {
-    const used = monDung(B.d, B.off, !!(B.run && B.run.done) || B.rinsing), vis = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop && !it.out && !it.host);
-    const d0 = vis.filter((it) => used.has(it.id)), dung = d0.concat(vis.filter((g) => !used.has(g.id) && ['rack', 'clamp', 'stand'].includes(g.kind) && g.spec.tram && d0.some((q) => (q.kind === 'flask' || q.kind === 'tube') && q.spec.tram === g.spec.tram && q.home.x - q.L < g.home.x + g.R && q.home.x + q.R > g.home.x - g.L)));
+    const ruaMo = !!(B.run && B.run.done) || B.rinsing, used = monDung(B.d, B.off, ruaMo), vis = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop && !it.out && !it.host);
+    const ruaDung = ruaMo || vis.some((it) => it.spec.tram === 'rua' && used.has(it.id));
+    const d0 = vis.filter((it) => used.has(it.id)), dung = d0.concat(vis.filter((g) => !used.has(g.id) && ['rack', 'clamp', 'stand'].includes(g.kind) && g.spec.tram && d0.some((q) => laMonChinh(q.spec) && q.spec.tram === g.spec.tram && q.home.x - q.L < g.home.x + g.R && q.home.x + q.R > g.home.x - g.L)));
     if (!dung.length) return 1;
     const day = (it) => (it.kind === 'gasrig' ? -it.axisY : it.elev), cao = Math.max(...dung.map((it) => day(it) + (it.kind === 'gasrig' ? 3 : it.h))) - Math.min(...dung.map(day));
-    if (!(cao > 0) || (cao * SC) / R.h >= 0.35) return 1;
-    const phai = (it) => (it.kind === 'gasrig' ? Math.max(it.tipX, it.tipX + it.dir * it.reach) + 1 : it.kind === 'sink' && it.spec.tram === 'rua' ? it.home.x - it.L + 0.7 * (it.L + it.R) : it.home.x + it.R + 1);
-    const giu = Math.max(...vis.map(phai)), f = Math.min((UT_MUC * R.h) / (cao * SC), conDung, R.w / (SC * (giu - bd.x0)), UT_MAX);
-    return Number.isFinite(f) ? clamp(f, 1, UT_MAX) : 1;
+    let f = 1;
+    if (cao > 0 && (cao * SC) / R.h < 0.35) {
+      const phai = (it) => (it.kind === 'gasrig' ? Math.max(it.tipX, it.tipX + it.dir * it.reach) + 1 : !ruaDung && it.spec.tram === 'rua' ? (it.kind === 'sink' ? it.home.x - it.L + 0.7 * (it.L + it.R) : -Infinity) : it.home.x + it.R + 1);
+      const giu = Math.max(...vis.map(phai)), f0 = Math.min((UT_MUC * R.h) / (cao * SC), conDung, R.w / (SC * Math.max(1, giu - bd.x0)), UT_MAX);
+      if (Number.isFinite(f0)) f = Math.max(f, clamp(f0, 1, UT_MAX));
+    }
+    /* BM_03 (mục 3): bàn có kệ chai (T3) làm cumDung ≥ 0,35 nhưng trạm chính trên mặt bàn (đèn khí / bình phản ứng) thấp < 0,23 chiều cao sân khấu trong khi cụm rửa chưa dùng chiếm nửa phải khung:
+       cho khung phóng ưu tiên trạm chính (giữ trọn mọi món ngoài cụm rửa + phần đầu trái chậu rửa, không cắt chiều đứng) tới UT_PU_MUC; vào rửa tự lùi về 1 */
+    if (!ruaDung && conDung > 1.05) {
+      const pu0 = d0.filter((it) => it.tang !== 'T3' && laMonChinh(it.spec) && it.kind !== 'buret'), pu = pu0.concat(vis.filter((g) => !used.has(g.id) && ['rack', 'clamp', 'stand'].includes(g.kind) && g.spec.tram && pu0.some((q) => q.spec.tram === g.spec.tram && q.home.x - q.L < g.home.x + g.R && q.home.x + q.R > g.home.x - g.L)));
+      const caoPu = pu.length ? Math.max(...pu.map((it) => day(it) + it.h)) - Math.min(...pu.map(day)) : 0;
+      if (caoPu > 0 && (caoPu * SC) / R.h < 0.23) {
+        const phaiPu = (it) => (it.kind === 'gasrig' ? Math.max(it.tipX, it.tipX + it.dir * it.reach) + 1 : it.spec.tram === 'rua' ? (it.kind === 'sink' ? it.home.x - it.L + 0.28 * (it.L + it.R) : -Infinity) : it.home.x + it.R + 1.5);
+        const giuPu = Math.max(...vis.map(phaiPu)), fp = Math.min((UT_PU_MUC * R.h) / (caoPu * SC), conDung, R.w / (SC * Math.max(1, giuPu - bd.x0)), UT_PU_MAX);
+        if (Number.isFinite(fp)) f = Math.max(f, clamp(fp, 1, UT_PU_MAX));
+      }
+    }
+    return f;
   }
   function drawBenchLop(B, R, { tags, dpr }) {
     const TOP = (tags ? 10 : 4) * dpr, FRONT = (tags ? 34 : 6) * dpr; if (tags) luiRua(B, R, FRONT, TOP); const bd = B.bounds, sw = bd.x1 - bd.x0;
     const SCv = Math.min(R.w / sw, Math.max(10, R.h - FRONT - TOP) / (bd.top + EDGE)); let ut = 1;
-    if (tags) { /* hệ số ưu tiên món chính đổi êm khi cụm đang dùng đổi (vào rửa, sang bước khác cùng bàn); bàn vừa được mở thì lấy ngay */
-      const dich = uuTienMon(B, R, SCv, bd, Math.max(10, R.h - FRONT - TOP) / ((bd.top + EDGE) * SCv)), moi = B.utF == null || T0 - (B.utT ?? -9) > 0.5, dt = clamp(T0 - (B.utT ?? T0), 0, 0.1); B.utT = T0;
+    if (tags && Number.isFinite(SCv) && SCv > 0) { /* hệ số ưu tiên món chính đổi êm khi cụm đang dùng đổi (vào rửa, sang bước khác cùng bàn); bàn vừa được mở thì lấy ngay */
+      const dich = uuTienMon(B, R, SCv, bd, Math.max(10, R.h - FRONT - TOP) / ((bd.top + EDGE) * SCv)), moi = !Number.isFinite(B.utF) || T0 - (B.utT ?? -9) > 0.5, dt = clamp(T0 - (B.utT ?? T0), 0, 0.1); B.utT = T0;
       B.utF = moi || Math.abs(B.utF - dich) < 0.002 ? dich : lerp(B.utF, dich, 1 - Math.exp(-dt * 4.5)); ut = B.utF; }
     const SC0 = SCv * ut, OX0 = R.x + Math.max(0, (R.w - sw * SC0) / 2) - bd.x0 * SC0; /* tràn bề ngang: canh mép trái cảnh, phần tràn rơi vào mép phải (cụm rửa) */
+    if (!Number.isFinite(SC0) || SC0 <= 0) return [];
     const extra = Math.max(0, R.h - FRONT - TOP - (bd.top + EDGE) * SC0), OY0 = R.y + TOP + bd.top * SC0 + (PHONG_MOI_2D ? extra * 0.45 : PHONG_THUC_2D ? extra * 0.35 : Math.min(extra * 0.3, 0.06 * R.h)); /* phong cách mới: cụm đồ + tấm bàn nằm giữa khung như mockup B */ /* chỗ dư dồn xuống thân bàn: phía trên ít trống (B6) */
     const { SC, OX, OY } = tags ? uzView(R, closeView(B, R, SC0, OX0, OY0, TOP, FRONT, dpr)) : { SC: SC0, OX: OX0, OY: OY0 };
     if (![SC, OX, OY].every(Number.isFinite) || SC <= 0) return []; /* như drawBench (03/12): sân khấu chưa có cỡ lúc mới nạp trang thì bỏ nhịp đầu, không vỡ vòng vẽ */
@@ -1677,7 +1698,7 @@ export function createLab2d(host, decl, opts = {}) {
     c.setTransform(SC, 0, 0, SC, OX, OY);
     Object.values(B.items).forEach((it) => { if (it.visible && it.K.backdrop) drawItem(it); }); /* E32: tủ hút (phông) vẽ trước mọi lớp */
     drawRings(B);
-    const lopOf = (it) => it.spec.lop || (it.host && it.host.spec.lop) || 'giua', vis = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop);
+    const lopOf = (it) => lapLop2d(B, it) || (it.host && it.host.spec.lop) || 'giua', vis = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop);
     const moving = (it) => it.kind !== 'gasrig' && !it.out && (Math.abs(it.pos.x - it.home.x) > 0.01 || Math.abs(it.pos.y - it.home.y) > 0.01);
     ['sau', 'giua', 'truoc'].forEach((lp) => {
       const row = vis.filter((it) => lopOf(it) === lp).sort((a, b) => (b.kind === 'ke') - (a.kind === 'ke') || a.z - b.z || a.elev - b.elev);
@@ -1706,7 +1727,7 @@ export function createLab2d(host, decl, opts = {}) {
     if (!it.visible || it.host || it.kind === 'gasrig' || it.out || it.K.backdrop || it.kind === 'wire' || (it.kind === 'saltbridge' && it.sx) || it.treo07) return; /* treo07: món đợt 07 đứng trên bếp, trên vòng giá, đã lắp vào bộ */
     if (it.spec.at && it.spec.at.length === 3 && it.spec.at[1] * 10 > 1 && !it.rack && !it.tray) return; /* món TREO (ống kẹp trên giá sắt, đáy cao hơn mặt đỡ > 1 cm): không có bóng tiếp đất (04/12, chủ "ống nghiệm thì làm đéo gì có bóng khi treo lên") */
     const B0 = PHONG_MOI_2D ? '96,74,46' : '10,14,20', K0 = PHONG_MOI_2D ? 0.3 : 1; /* phong cách mới (chuẩn #plant, chủ 04/12 "đổ bóng n vừa vừa thôi"): bóng nâu ấm, nhạt cỡ 1/3 */
-    const elip = (x, y, rx, ry, a0) => { const a = a0 * K0; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${B0},${a})`); g.addColorStop(0.6, `rgba(${B0},${a * 0.45})`); g.addColorStop(1, `rgba(${B0},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore(); };
+    const elip = (x, y, rx, ry, a0) => { if (![x, y, rx, ry].every(Number.isFinite) || rx <= 0 || ry <= 0) return; const a = a0 * K0; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${B0},${a})`); g.addColorStop(0.6, `rgba(${B0},${a * 0.45})`); g.addColorStop(1, `rgba(${B0},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill(); c.restore(); };
     if (it.kind === 'ke' && it.m) { keCot(it).forEach(([, , dx, dw]) => { if (dw < it.w * 0.2) elip(it.pos.x + dx + dw / 2, it.pos.y - 0.1, dw * 1.1, 0.55, 0.35); }); return; }
     /* hai lớp bóng (chủ 03/12 "art direction bình thường đồ vật phải có chút đổ bóng"; bản trước một lớp mờ, trên mặt bàn tối gần như không thấy):
        1) bóng đổ mềm, rộng, lệch ra sau-phải (đèn trần trước-trái); 2) bóng tiếp đất đậm sát chân món */
@@ -1757,6 +1778,13 @@ export function createLab2d(host, decl, opts = {}) {
     B.fly.forEach((p, i) => NH.vung('bay' + i, V.OX + (p.f.x - 1.2) * V.SC, V.OY + (p.f.y - 1.2) * V.SC, 2.4 * V.SC, 2.4 * V.SC)); /* mẩu chất rắn đang bay (03/12, 1c) */
     if (B.stream) NH.vung('dong', V.OX + (B.stream.x - 0.4) * V.SC, V.OY + B.stream.y * V.SC, 0.8 * V.SC, Math.max(0.5, B.stream.to.surfaceY() - B.stream.y) * V.SC); /* dòng đang rót */
     pipBoxes(B, V, dpr).forEach((q) => NH.vung('ong_hut', q.l, q.t, q.r - q.l, q.b - q.t));
+    /* BM_03 (mục 5): tấm nổi giao diện trên sân khấu (.mx-so, .mx-luot, .lk-khungnhin, .mx-chip, .lk-modes, .lk-zmbar, .lk-eqcard) là vùng cấm chip 2D (cùng tập với avoidTags 3D) */
+    { const cr = cv.getBoundingClientRect(), kc = cv.width / Math.max(1, cr.width), pad = 4 * dpr;
+      host.querySelectorAll('.mx-so, .mx-luot, .lk-khungnhin, .mx-chip, .lk-modes, .lk-zm, .lk-zmbar, .lk-eqcard').forEach((el, idx) => {
+        if (el.hidden) return; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return;
+        const er = el.getBoundingClientRect(); if (!(er.width > 0 && er.height > 0)) return;
+        NH.vung('tam_' + idx, (er.left - cr.left) * kc - pad, (er.top - cr.top) * kc - pad, er.width * kc + 2 * pad, er.height * kc + 2 * pad);
+      }); }
     const used = monDung(B.d, B.off, !!(B.run && B.run.done) || B.rinsing), hot = ringsOn(B), want = [];
     // Chip lệch RA NGOÀI theo phía của món so với giữa dải trạm: món bên trái canh mép phải chip vào mép phải món, món bên phải canh mép trái
     // (hai trạm đứng sát nhau mà chip dài hơn khe giữa hai bình: chip vẫn sát đúng món của nó, không chồng nhau); món ở giữa (đồ đo chung) canh giữa.
@@ -1765,17 +1793,17 @@ export function createLab2d(host, decl, opts = {}) {
     /* CHỈ CHIP MÓN ĐANG Ở TRONG KHUNG (04/12, LOGIC_FINAL 5.11): lúc cận cảnh món ra ngoài khung (≥ 1/2 hộp món khuất) thì không chip; trước đây chip bị dồn vào mép khung, xa món */
     const trongKhung = (l, t, r, b) => { const w = Math.max(0, Math.min(r, NB[2]) - Math.max(l, NB[0])), h = Math.max(0, Math.min(b, NB[3]) - Math.max(t, NB[1])); return w * h >= 0.5 * Math.max(1, (r - l) * (b - t)); };
     /* lớp trước: các món nằm một hàng dọc mép bàn, chip dưới món canh GIỮA món (không lệch ra ngoài như trạm); chip rộng hơn món + khe tới món kế bên thì xuống dòng trước (LOGIC_FINAL 5.12) */
-    const hangTruoc = vis.filter((it) => it.spec.lop === 'truoc' && it.spec.tag).map((it) => ({ id: it.id, rc: rectOf(B, it) }));
+    const hangTruoc = vis.filter((it) => lapLop2d(B, it) === 'truoc' && it.spec.tag).map((it) => ({ id: it.id, rc: rectOf(B, it) }));
     const choTruoc = (it, rc) => { let g = Infinity; hangTruoc.forEach((q) => { if (q.id === it.id) return; if (q.rc[0] >= rc[2]) g = Math.min(g, q.rc[0] - rc[2]); else if (q.rc[2] <= rc[0]) g = Math.min(g, rc[0] - q.rc[2]); }); return rc[2] - rc[0] + (g === Infinity ? 0.25 * V.rw : g) - 3 * dpr; };
     vis.forEach((it) => {
       if (!it.spec.tag || it.tang === 'T3' || !used.has(it.id)) return;
       if (B.d.mode2d?.showTag && !B.d.mode2d.showTag(it, hot)) return;
       if (B.rinsing && it.kind !== 'sink' && (Math.abs(it.pos.x - it.home.x) > 0.05 || Math.abs(it.pos.y - it.home.y) > 0.05 || it.flip)) return; // món đang được mang đi rửa: không chip
-      const rc = rectOf(B, it), coCucTag = !!(it.K.vessel && vis.some((q) => q.host === it && q.spec.tag && used.has(q.id))); /* BM_01: bình có điện cực mang chip cắm trên miệng thì chip bình đặt dưới đáy bình để không tranh chỗ trên miệng */
-      const fr = it.spec.lop === 'truoc' || coCucTag, kem = vis.filter((q) => q.host === it && !q.spec.tag); /* món gắn kèm không chip riêng (xi-lanh, nhiệt kế cắm trong ống): chip trên cả cụm */
+      const rc = rectOf(B, it), coCucTag = !!(it.K.vessel && vis.some((q) => q.host === it && q.spec.tag && used.has(q.id))), lThuc = lapLop2d(B, it); /* BM_01: bình có điện cực mang chip cắm trên miệng thì chip bình đặt dưới đáy bình; BM_03: món đã assemble theo lớp gốc lắp */
+      const fr = lThuc === 'truoc' || coCucTag, kem = vis.filter((q) => q.host === it && !q.spec.tag); /* món gắn kèm không chip riêng (xi-lanh, nhiệt kế cắm trong ống): chip trên cả cụm */
       kem.forEach((q) => { rc[1] = Math.min(rc[1], rectOf(B, q)[1]); });
       if (!trongKhung(rc[0], rc[1], rc[2], rc[3])) return;
-      let text = B.shown[it.id] ?? it.spec.tag; if (it.spec.lop === 'truoc' && !text.includes('\n') && NH.chipDo(text).w > choTruoc(it, rc)) text = xuongDong(text);
+      let text = B.shown[it.id] ?? it.spec.tag; if (lThuc === 'truoc' && !text.includes('\n') && NH.chipDo(text).w > choTruoc(it, rc)) text = xuongDong(text);
       want.push({ ids: [it.id, ...kem.map((q) => q.id)], it, text, l: rc[0], r: rc[2], phia: fr ? 0 : phiaOf(rc[0], rc[2]), y: fr ? rc[3] : rc[1], huong: fr ? 1 : -1, hop: rc.slice(0, 4) });
     });
     // CHAI TRÊN KỆ: MỖI CHAI MỘT CHIP (04/12 tối, chủ: "sao lại chung nhãn các lọ cùng 1 hàng thế kia - có thể kéo kiểu xuống dưới r nối vào nếu quá chật chội"; LOGIC_FINAL 5.19).
@@ -1824,7 +1852,7 @@ export function createLab2d(host, decl, opts = {}) {
     const rongChip = (w) => { let t = w.text; if (!w.yen && !t.includes('\n') && NH.chipDo(t).w > 0.25 * V.rw) t = xuongDong(t); return NH.chipDo(t).w; }; /* bề ngang chip sau bước CHIP GỌN */
     theoGia.forEach((ds, r) => {
       if (ds.length < 2) return; ds.sort((a, b) => a.l - b.l);
-      const day = rectOf(B, r)[3], g = (ds.length - 1) / 2, hCh = NH.chipDo('X').h, yMieng = Math.min(...ds.map((w) => w.y));
+      const rRc = rectOf(B, r), day = rRc[3], g = (ds.length - 1) / 2, hCh = NH.chipDo('X').h, yMieng = Math.min(...ds.map((w) => w.y));
       const vuaMieng = ds.length === 2 && (rongChip(ds[0]) + rongChip(ds[1])) / 2 + gap <= (ds[1].l + ds[1].r - ds[0].l - ds[0].r) / 2; /* 2 ống: chỉ so le khi hai chip đặt trên hai miệng ống chạm nhau (04/12 đợt 01 CHEM11-42: chip ống phải bị đẩy lên xa ống 35 px) */
       const nBang = want.filter((q) => q.ke && q.yen && Math.abs(q.y - (yMieng - hCh / 2)) < hCh).length, dao = ds.length % 2 === 1 && nBang + Math.ceil(ds.length / 2) >= 4 ? 1 : 0; /* 04/12 CHEM12-12: số ống lẻ, miệng ống ngang gờ kệ có bảng tên: đảo so le để hàng trên nhận nửa ÍT hơn */
       /* 05/12 (đợt 02 CHEM10-12, B4): ĐẾM CẢ HAI HÀNG trước khi chọn cách xếp. Chip món khác (mọi loại, không chỉ bảng tên) có tâm ngang hàng chip trên miệng ống / dưới đế giá
@@ -1839,9 +1867,12 @@ export function createLab2d(host, decl, opts = {}) {
          thì hàng đó phải dãn ra ngoài giá, đụng vòi rồi bị dời vọt lên. Nên trong các cách đạt ≤ 3 một hàng, ưu tiên cách mà chip hàng trên không chạm nhau (số ống lẻ: ống giữa trên miệng) */
       const rong2 = (w) => NH.chipDo(w.text.includes(' · ') && !w.text.includes('\n') ? xuongDong(w.text) : w.text).w;
       const chamTren = (c) => { const tr = ds.filter((w, k) => c[k]); return tr.some((w, i) => i && (tr[i].l + tr[i].r - tr[i - 1].l - tr[i - 1].r) / 2 < (rong2(tr[i]) + rong2(tr[i - 1])) / 2 + gap); };
-      const datHang = cach.filter((c) => dongNhat(c) < 4), chon = datHang.find((c) => !chamTren(c)) || datHang[0] || cach.reduce((m, c) => (dongNhat(c) < dongNhat(m) ? c : m));
+      const hopTruoc = vis.filter((it) => it !== r && lapLop2d(B, it) === 'truoc').map((it) => rectOf(B, it)).filter((rc) => rc[1] < day + hCh * 2 + 6 * dpr && rc[3] > day);
+      const coChoDuoi = (w) => { const cx = (w.l + w.r) / 2, rw = rong2(w) + 6 * dpr; let xL = -Infinity, xR = Infinity; hopTruoc.forEach((rc) => { if (rc[2] <= cx) xL = Math.max(xL, rc[2]); else if (rc[0] >= cx) xR = Math.min(xR, rc[0]); else { xL = Infinity; xR = -Infinity; } }); return xR - xL >= rw && cx - rw / 2 >= xL - 12 * dpr && cx + rw / 2 <= xR + 12 * dpr; };
+      const vaTruoc = (c) => ds.some((w, k) => !c[k] && !coChoDuoi(w));
+      const datHang = cach.filter((c) => dongNhat(c) < 4), chon = datHang.find((c) => !chamTren(c) && !vaTruoc(c)) || datHang.find((c) => !chamTren(c)) || datHang[0] || cach.reduce((m, c) => (dongNhat(c) < dongNhat(m) ? c : m));
       if (chon.every(Boolean) && vuaMieng) return; /* cả hai chip vừa trên miệng ống: giữ như cũ */
-      ds.forEach((w, k) => { w.phia = k < g ? -1 : k > g ? 1 : 0; if (!chon[k]) { w.y = day; w.huong = 1; w.hop = [w.l, w.hop[1], w.r, day]; } });
+      ds.forEach((w, k) => { w.phia = k < g ? -1 : k > g ? 1 : 0; w.khongLat = true; if (!chon[k]) { w.y = day; w.huong = 1; w.hop = [Math.min(w.l, rRc[0]), w.hop[1], Math.max(w.r, rRc[2]), day]; } });
     });
     /* 05/12 (E4, LOGIC_FINAL 5.17): chip ống trong giá CANH GIỮA ĐÚNG ỐNG CỦA NÓ. Trước đây nửa trái canh mép phải chip vào mép phải ống, nửa phải canh mép trái:
        chip rộng gấp đôi khe ống nên chip "Ống C" phủ cả ống D (10-25, ở 850 đảo thứ tự). Giờ mỗi hàng (trên miệng / dưới đế) đặt chip ở giữa ống; hai chip cùng hàng chạm nhau
@@ -1870,18 +1901,21 @@ export function createLab2d(host, decl, opts = {}) {
     });
     // CHIP GỌN (chủ 03/12 "sắp xếp chữ cho gọn"): chip dài hơn 1/4 bề ngang sân khấu thì xuống dòng ở dấu " · " cuối (tên trên, số đo dưới)
     want.forEach((w) => { if (!w.yen && !w.text.includes('\n') && NH.chipDo(w.text).w > 0.25 * V.rw) w.text = xuongDong(w.text); });
-    /* BM_01 (mục 3, B4 ≤ 3 chip một hàng): lớp trước có ≥ 4 món cùng hàng chip dưới đáy (vd. đồng hồ + cân + 2 điện cực rời nằm nghỉ) thì chuyển bớt món dẹt nằm trên bàn sang đặt chip ngay trên lưng món */
-    { const hCh = NH.chipDo('X').h, tamY = (q) => (q.yen ? q.y : q.huong < 0 ? q.y - hCh / 2 - 3 * dpr : q.y + hCh / 2 + 3 * dpr);
-      const duoi = want.filter((w) => !w.yen && w.huong > 0 && w.it && w.it.spec.lop === 'truoc');
-      if (duoi.length >= 4) {
-        const yH = duoi[0].y + hCh / 2 + 3 * dpr, cung = want.filter((w) => Math.abs(tamY(w) - yH) < hCh * 0.75);
-        if (cung.length >= 4) {
-          const caoCm = (w) => (w.hop[3] - w.hop[1]) / Math.max(1, V.SC), ung = duoi.filter((w) => !w.it.host && caoCm(w) <= 5).sort((a, b) => caoCm(a) - caoCm(b));
-          for (let i = 0, da = 0; i < ung.length && cung.length - da > 3; i++) {
-            const w = ung[i], yT = w.hop[1] - hCh / 2 - 3 * dpr;
-            if (want.filter((q) => q !== w && Math.abs(tamY(q) - yT) < hCh * 0.75).length < 3) { w.y = w.hop[1]; w.huong = -1; da++; }
-          }
+    /* BM_01 (mục 3, B4 ≤ 3 chip một hàng) + BM_03: bất kì hàng nào có ≥ 4 chip dự kiến thẳng hàng ngang (vd. lớp trước có ≥ 4 món dẹt, hoặc 2 chip gờ kệ thẳng hàng với 2 chip miệng cốc lớp giữa)
+       thì lật bớt chip dời được sang cạnh đối diện của hộp món nếu hàng đích còn < 3 chip */
+    { const hCh = NH.chipDo('X').h, tamY = (q) => (q.yen ? q.y : q.huong < 0 ? q.y - hCh / 2 - 3 * dpr : q.y + hCh / 2 + 3 * dpr), caoCm = (w) => (w.hop[3] - w.hop[1]) / Math.max(1, V.SC);
+      for (let pass = 0; pass < 4; pass++) {
+        const dong = want.find((a) => want.filter((b) => Math.abs(tamY(a) - tamY(b)) < hCh * 0.75).length >= 4);
+        if (!dong) break;
+        const yH = tamY(dong), cung = want.filter((b) => Math.abs(tamY(b) - yH) < hCh * 0.75);
+        const ung = cung.filter((w) => !w.yen && w.hop && !w.ke && !(w.it && w.it.rack) && (w.huong < 0 || caoCm(w) <= 12)).sort((a, b) => (!!(a.it && a.it.host) - !!(b.it && b.it.host)) || caoCm(a) - caoCm(b));
+        let doi = false;
+        for (let i = 0; i < ung.length && !doi; i++) {
+          const w = ung[i], hMoi = -w.huong, yMoi = hMoi < 0 ? w.hop[1] : w.hop[3], yTMoi = hMoi < 0 ? yMoi - hCh / 2 - 3 * dpr : yMoi + hCh / 2 + 3 * dpr;
+          if (yTMoi < NB[1] + hCh / 2 || yTMoi > NB[3] - hCh / 2) continue;
+          if (want.filter((q) => q !== w && Math.abs(tamY(q) - yTMoi) < hCh * 0.75).length < 3) { w.y = yMoi; w.huong = hMoi; doi = true; }
         }
+        if (!doi) break;
       }
     }
     /* E20 (05/12, đề 11-01 bước 3 ở 850) + BM_01 (mục 3): chip ỐNG DƯỚI ĐẾ GIÁ và chip MÓN GẮN TRONG BÌNH (điện cực cắm trong cell / quả) chỉ có một chỗ sát đầu món,
@@ -1892,7 +1926,7 @@ export function createLab2d(host, decl, opts = {}) {
       const yChip = (dd) => (w.huong < 0 ? w.y - dd.h / 2 - 3 * dpr : w.y + dd.h / 2 + 3 * dpr);
       /* chip một dòng hết chỗ gần món (hai trạm sát nhau, vòi nước kế bên): bộ nhãn thử bản hai dòng trước khi dời xa (LOGIC_FINAL 4b.6) */
       const t2 = !w.yen && !w.text.includes('\n') ? xuongDong(w.text) : w.text, d2 = t2 !== w.text ? NH.chipDo(t2) : null; if (d2) w.text2 = t2;
-      if (w.yen) NH.chip(w.text, w.x, w.y, { dich: false, line, moc: w.moc || null }); else NH.chip(w.text, w.cx ?? canh(w.l, w.r, d.w, w.phia), yChip(d), { huong: w.huong, line, hop: w.hop, gon: d2 ? { s: t2, x: w.cx ?? canh(w.l, w.r, d2.w, w.phia), y: yChip(d2) } : null });
+      if (w.yen) NH.chip(w.text, w.x, w.y, { dich: false, line, moc: w.moc || null }); else NH.chip(w.text, w.cx ?? canh(w.l, w.r, d.w, w.phia), yChip(d), { huong: w.huong, line, hop: w.hop, khongLat: !!w.khongLat, gon: d2 ? { s: t2, x: w.cx ?? canh(w.l, w.r, d2.w, w.phia), y: yChip(d2) } : null });
     });
     NH.ghi('ban_' + B.id);
     const placed = (((window.__kiemChuCanh || {})['ban_' + B.id] || {}).nhan || []).slice(); /* chip đứng yên được xếp trước: ghép lại theo chữ */
@@ -2171,9 +2205,9 @@ export function createLab2d(host, decl, opts = {}) {
       const css = (l, t, r, b) => ({ l: dx + l * k, t: dy + t * k, r: dx + r * k, b: dy + b * k });
       const used = monDung(B.d, B.off, !!(B.run && B.run.done) || B.rinsing);
       const vis = Object.values(B.items).filter((it) => it.visible && !it.K.backdrop && !it.out);
-      const mon = vis.map((it) => { const [l, t, r, b] = rectOf(B, it); return { id: it.id, kind: it.kind, binh: laBinh(it.spec), lop: it.spec.lop || null, tang: it.tang || 'T0', tram: it.spec.tram ?? null, gan: !!it.host, gia: it.rack && it.rack.visible !== false && !it.flip && Math.abs(it.pos.y - it.home.y) < 0.05 ? it.rack.id : null, /* ống đang cắm giá: chip có thể nằm dưới đế giá (LOGIC_FINAL 5.17) */ dung: used.has(it.id), coDinh: coDinh(it), day: it.kind === 'gasrig' ? -it.axisY : it.elev, dinh: it.kind === 'gasrig' ? -it.axisY : it.elev + it.h, dangCam: Math.abs(it.pos.x - it.home.x) > 0.05 || Math.abs(it.pos.y - it.home.y) > 0.05, ...css(l, t, r, b) }; });
+      const mon = vis.map((it) => { const [l, t, r, b] = rectOf(B, it); return { id: it.id, kind: it.kind, binh: laBinh(it.spec), lop: lapLop2d(B, it), tang: it.tang || 'T0', tram: it.spec.tram ?? null, gan: !!it.host, gia: it.rack && it.rack.visible !== false && !it.flip && Math.abs(it.pos.y - it.home.y) < 0.05 ? it.rack.id : null, /* ống đang cắm giá: chip có thể nằm dưới đế giá (5.17); món đã assemble theo lớp gốc lắp */ dung: used.has(it.id), coDinh: coDinh(it), day: it.kind === 'gasrig' ? -it.axisY : it.elev, dinh: it.kind === 'gasrig' ? -it.axisY : it.elev + it.h, dangCam: Math.abs(it.pos.x - it.home.x) > 0.05 || Math.abs(it.pos.y - it.home.y) > 0.05, ...css(l, t, r, b) }; });
       /* B12 (FINAL 7b.1 G2 "đồ đọc số"): lớp vẽ của món (vẽ sau → giữa → trước; món gắn theo lớp món chủ, như drawBenchLop) và hộp MẶT SỐ (LCD nguồn, mặt kim vôn kế) */
-      vis.forEach((it, i) => { mon[i].lopVe = it.spec.lop || (it.host && it.host.spec.lop) || 'giua'; const f = ho.matSo(it); if (!f) return; const P = it.pos, [a0, b0, a1, b1] = [V.OX + (P.x + f[0]) * V.SC, V.OY + (P.y + f[1]) * V.SC, V.OX + (P.x + f[2]) * V.SC, V.OY + (P.y + f[3]) * V.SC]; mon[i].mat = css(a0, b0, a1, b1); });
+      vis.forEach((it, i) => { mon[i].lopVe = lapLop2d(B, it) || (it.host && it.host.spec.lop) || 'giua'; const f = ho.matSo(it); if (!f) return; const P = it.pos, [a0, b0, a1, b1] = [V.OX + (P.x + f[0]) * V.SC, V.OY + (P.y + f[1]) * V.SC, V.OX + (P.x + f[2]) * V.SC, V.OY + (P.y + f[3]) * V.SC]; mon[i].mat = css(a0, b0, a1, b1); });
       const tren = mon.filter((q) => !q.gan), cao = Math.max(...tren.map((q) => q.dinh)) - Math.min(...tren.map((q) => q.day));
       const keIt = B.boCuc && B.boCuc.ke && B.items[B.boCuc.ke.id]; /* tỉ lệ: px CSS cho 1 cm đồ vật, kệ cao/rộng (cm), chỗ chip đang chừa */
       const tiLe = { pxCm: +(V.SC * k).toFixed(2), chipCm: null, ke: keIt ? { w: +keIt.w.toFixed(1), h: +keIt.h.toFixed(1), seat: +keIt.seat.toFixed(1), gap: +keIt.gap.toFixed(1) } : null, rongCanh: +(B.bounds.x1 - B.bounds.x0).toFixed(1), caoCanh: +B.bounds.top.toFixed(1) };

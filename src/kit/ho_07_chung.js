@@ -90,17 +90,17 @@ export function nhacApSuat(B, id) { if (B.ap07 && B.ap07[id]) B.say('Chưa xả 
 export function datApSuat(B, id, co) { B.ap07[id] = !!co; const it = B.items[id]; if (it && it.spec.tag) { const t = co ? tenGoc(B, id) + ' · chưa xả áp' : it.spec.tag; (B.chip07 || (B.chip07 = {}))[id] = t; B.tag(id, t); } }
 
 /* ---------- màu ---------- */
-export function nmRgb(nm) { /* bước sóng (nm) → màu hiển thị gần đúng (380–750) */
+export function nmRgb(nm) { /* bước sóng (nm) → màu hiển thị gần đúng (380–780 nm, BM_03 mục 4: phủ cả vạch đỏ sẫm K 766,5 nm) */
   let r = 0, g = 0, b = 0;
   if (nm < 440) { r = -(nm - 440) / 60; b = 1; } else if (nm < 490) { g = (nm - 440) / 50; b = 1; } else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
   else if (nm < 580) { r = (nm - 510) / 70; g = 1; } else if (nm < 645) { r = 1; g = -(nm - 645) / 65; } else { r = 1; }
-  const f = nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40 : nm > 700 ? 0.3 + 0.7 * (750 - nm) / 50 : 1, k = (x) => Math.round(255 * Math.pow(Math.max(0, x) * Math.max(0.3, f), 0.8));
+  const f = nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40 : nm > 700 ? 0.35 + 0.65 * (780 - nm) / 80 : 1, k = (x) => Math.round(255 * Math.pow(Math.max(0, x) * Math.max(0.3, f), 0.8));
   return `rgb(${k(r)},${k(g)},${k(b)})`;
 }
 const fmtNm = (x) => String(x).replace('.', ',');
 
 /* ---------- KHUNG NHÌN QUA KÍNH (verb view): lớp DOM trên sân khấu, chung 2D và 3D ----------
-   show({ loai: 'pho' | 'cobalt', vach: [nm…], color: hex, lua: hex, ten }) · hide(). Phổ: dải 400–700 nm tối, vạch sáng đúng màu ở từng bước sóng, số nm dưới vạch.
+   show({ loai: 'pho' | 'cobalt', vach: [nm…], color: hex, lua: hex, ten }) · hide(). Phổ: dải 380–780 nm tối, vạch sáng đúng màu ở từng bước sóng, số nm dưới vạch.
    Cobalt: vòng tròn nhìn qua kính xanh, lửa thấy theo màu color (giáo án khai màu sau kính) */
 export function khungNhin(host) {
   let el = null, cv = null, cap = null;
@@ -115,12 +115,20 @@ export function khungNhin(host) {
       if (!el) tao(); el.hidden = false; const dpr = Math.min(2, window.devicePixelRatio || 1), pho = o.loai === 'pho', W = pho ? 300 : 150, H = pho ? 86 : 150;
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; const c = cv.getContext('2d'); c.scale(dpr, dpr);
       if (pho) {
-        const vs = (o.vach || []).filter((x) => x > 380 && x < 760); cap.textContent = (o.ten || 'Kính quang phổ') + (vs.length ? ' · ' + vs.map((x) => fmtNm(x) + ' nm').join(', ') : ' · không có vạch');
-        const x0 = 10, x1 = W - 10, y0 = 8, y1 = 58, X = (nm) => x0 + ((nm - 400) / 300) * (x1 - x0);
-        const g = c.createLinearGradient(x0, 0, x1, 0); for (let nm = 400; nm <= 700; nm += 20) g.addColorStop((nm - 400) / 300, nmRgb(nm));
+        const vs = (o.vach || []).filter((x) => Number.isFinite(x) && x >= 380 && x <= 780); cap.textContent = (o.ten || 'Kính quang phổ') + (vs.length ? ' · ' + vs.map((x) => fmtNm(x) + ' nm').join(', ') : ' · không có vạch');
+        const x0 = 10, x1 = W - 10, y0 = 8, y1 = 58, X = (nm) => x0 + ((nm - 380) / 400) * (x1 - x0);
+        const g = c.createLinearGradient(x0, 0, x1, 0); for (let nm = 380; nm <= 780; nm += 20) g.addColorStop((nm - 380) / 400, nmRgb(nm));
         c.fillStyle = '#05060a'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 0.16; c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1;
-        vs.forEach((nm) => { const x = Math.min(x1 - 2, Math.max(x0 + 2, X(nm))), col = nmRgb(nm); c.shadowColor = col; c.shadowBlur = 8; c.fillStyle = col; c.fillRect(x - 1.5, y0, 3, y1 - y0); c.shadowBlur = 0; c.fillStyle = '#e8ecf4'; c.font = '600 10px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.fillText(fmtNm(nm), x, y1 + 12); });
-        c.fillStyle = '#9aa3b5'; c.font = '10px "IBM Plex Mono", monospace'; c.textAlign = 'left'; c.fillText('400', x0, H - 2); c.textAlign = 'right'; c.fillText('700 nm', x1, H - 2);
+        c.font = '600 10px "IBM Plex Mono", monospace'; c.textAlign = 'center';
+        const daVe = [];
+        vs.slice().sort((a, b) => a - b).forEach((nm) => {
+          const x = Math.min(x1 - 2, Math.max(x0 + 2, X(nm))), col = nmRgb(nm), lb = fmtNm(nm), tw = c.measureText(lb).width;
+          c.shadowColor = col; c.shadowBlur = 8; c.fillStyle = col; c.fillRect(x - 1.5, y0, 3, y1 - y0); c.shadowBlur = 0;
+          let tx = Math.min(W - 4 - tw / 2, Math.max(4 + tw / 2, x));
+          if (daVe.length && tx - tw / 2 < daVe[daVe.length - 1] + 4) tx = Math.min(W - 2 - tw / 2, daVe[daVe.length - 1] + 4 + tw / 2);
+          c.fillStyle = '#e8ecf4'; c.fillText(lb, tx, y1 + 12); daVe.push(tx + tw / 2);
+        });
+        c.fillStyle = '#9aa3b5'; c.font = '10px "IBM Plex Mono", monospace'; c.textAlign = 'left'; c.fillText('380', x0, H - 2); c.textAlign = 'center'; c.fillText('580', (x0 + x1) / 2, H - 2); c.textAlign = 'right'; c.fillText('780 nm', x1, H - 2);
       } else {
         cap.textContent = (o.ten || 'Kính cobalt') + ' · lửa sau kính';
         const r = 62, cx = W / 2, cy = H / 2; c.fillStyle = '#0b1a4a'; c.beginPath(); c.arc(cx, cy, r + 6, 0, 6.3); c.fill();

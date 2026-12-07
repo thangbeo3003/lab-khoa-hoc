@@ -195,7 +195,7 @@ export function taoHo07(H) {
 
   /* ---------- VẼ (trong placeItem: gốc ở chân món) ---------- */
   function veLua(C, x, y, h, hex, lan, w0) { /* ngọn lửa từ (x, y) lên cao h: vỏ màu hex, lưỡi màu lan (lẫn), lõi xanh nhạt */
-    if (h < 0.05) return; const t = T0(), f = 1 + 0.05 * Math.sin(t * 23 + x * 3) + 0.03 * Math.sin(t * 37), hh = h * f, w = w0 ?? Math.max(0.25, h * 0.2);
+    if (!(h >= 0.05) || ![x, y, h].every(Number.isFinite)) return; const t = T0(), f = 1 + 0.05 * Math.sin(t * 23 + x * 3) + 0.03 * Math.sin(t * 37), hh = h * f, w = w0 ?? Math.max(0.25, h * 0.2);
     const giot = (ww, hh2, col, a, dx = 0) => { C.beginPath(); C.moveTo(x - ww + dx, y); C.bezierCurveTo(x - ww * 1.1 + dx, y - hh2 * 0.45, x - ww * 0.25 + dx + 0.06 * Math.sin(t * 17), y - hh2 * 0.8, x + dx + 0.08 * Math.sin(t * 13), y - hh2); C.bezierCurveTo(x + ww * 0.25 + dx, y - hh2 * 0.8, x + ww * 1.1 + dx, y - hh2 * 0.45, x + ww + dx, y);
       C.closePath(); const g = C.createLinearGradient(0, y, 0, y - hh2); g.addColorStop(0, rgba(col, a)); g.addColorStop(0.65, rgba(col, a * 0.75)); g.addColorStop(1, rgba(col, 0)); C.fillStyle = g; C.fill(); };
     C.save(); giot(w, hh, hex, 0.62); if (lan) giot(w * 0.5, hh * 0.78, lan, 0.7, w * 0.28); giot(w * 0.5, hh * 0.32, '#cfe6ff', 0.85); C.restore();
@@ -282,7 +282,7 @@ export function taoHo07(H) {
   }
   /* G5: mẩu kim loại nổi trên mặt thoáng, chạy qua lại, sủi bọt quanh */
   function veNoi(v) {
-    const N = v.noi07; if (!N || v.fill < 0.005) return; const C = c(), t = T0(), hw = v.halfIn() * 0.6, q = Math.max(0.3, Math.cbrt(N.k)), x = Math.sin(t * 1.7) * hw, y = -v.level();
+    const N = v.noi07; if (!N || v.fill < 0.005) return; const C = c(), t = T0(), hw = v.halfIn() * 0.6, q = Math.max(0.3, Math.cbrt(N.k || 0)), x = Math.sin(t * 1.7) * hw, y = -v.level(); if (![x, y, q].every(Number.isFinite)) return;
     C.save(); for (let i = 0; i < 7; i++) { const ph = (t * 1.3 + i / 7) % 1, a = i * 0.9; C.fillStyle = `rgba(255,255,255,${(0.75 * (1 - ph)).toFixed(3)})`; C.beginPath(); C.arc(x + Math.cos(a) * (0.5 + ph * 0.5) * q, y - 0.1 - ph * 0.7, 0.07 + 0.05 * (i % 2), 0, 6.3); C.fill(); }
     const g = C.createLinearGradient(x - 0.5 * q, y - 0.4 * q, x + 0.5 * q, y); g.addColorStop(0, rgba(N.hex, 1, 1.2)); g.addColorStop(1, rgba(N.hex, 1, 0.7)); C.fillStyle = g; C.strokeStyle = 'rgba(60,66,72,0.7)'; C.lineWidth = 0.04;
     C.beginPath(); C.ellipse(x, y - 0.1 * q, 0.5 * q, 0.24 * q, 0, 0, 6.3); C.fill(); C.stroke(); C.restore();

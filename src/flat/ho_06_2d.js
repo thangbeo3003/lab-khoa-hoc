@@ -215,7 +215,7 @@ export function taoHo06(H) {
   function veNguon(B, it, C) {
     const D = DIEM.power, m = it.m, s = it.s, P = (fx, fy) => [(fx * m.w - m.cx) * s, (fy * m.h - m.bottom) * s], [x0, y0] = P(D.lcd[0], D.lcd[1]), [x1, y1] = P(D.lcd[2], D.lcd[3]);
     if (it.on) { const [v, un] = B.docs[it.id] || [0, 'A'], h = y1 - y0; C.save(); C.fillStyle = LCD; C.fillRect(x0, y0, x1 - x0, h); C.fillStyle = INK; C.textBaseline = 'middle'; C.textAlign = 'right'; C.font = `700 ${h * 0.62}px ${FONT}`; C.fillText(fmt(+v || 0, 2), x0 + (x1 - x0) * 0.8, y0 + h * 0.55); C.font = `600 ${h * 0.34}px ${FONT}`; C.textAlign = 'left'; C.fillText(un || 'A', x0 + (x1 - x0) * 0.83, y0 + h * 0.6); C.restore(); }
-    const [lx, ly] = P(D.den[0], D.den[1]); C.save(); C.fillStyle = it.on ? '#3ee36b' : 'rgba(60,20,20,0.85)'; C.beginPath(); C.arc(lx, ly, 0.28, 0, 6.3); C.fill(); if (it.on) { const g = C.createRadialGradient(lx, ly, 0.1, lx, ly, 1.1); g.addColorStop(0, 'rgba(90,255,130,0.55)'); g.addColorStop(1, 'rgba(90,255,130,0)'); C.fillStyle = g; C.beginPath(); C.arc(lx, ly, 1.1, 0, 6.3); C.fill(); } C.restore();
+    const [lx, ly] = P(D.den[0], D.den[1]); if (!Number.isFinite(lx) || !Number.isFinite(ly)) return; C.save(); C.fillStyle = it.on ? '#3ee36b' : 'rgba(60,20,20,0.85)'; C.beginPath(); C.arc(lx, ly, 0.28, 0, 6.3); C.fill(); if (it.on) { const g = C.createRadialGradient(lx, ly, 0.1, lx, ly, 1.1); g.addColorStop(0, 'rgba(90,255,130,0.55)'); g.addColorStop(1, 'rgba(90,255,130,0)'); C.fillStyle = g; C.beginPath(); C.arc(lx, ly, 1.1, 0, 6.3); C.fill(); } C.restore();
   }
   function veDongHo(B, it, C) {
     const o = it.spec.opts || {}, un = o.donVi || 'V', MAX = o.max ?? (un === 'A' ? 1 : 3), m = it.m, s = it.s, D = DIEM.meter.mat;
@@ -256,7 +256,7 @@ export function taoHo06(H) {
     return true;
   }
   function veLed(it, C) {
-    const k = +it.on || 0; if (k < 0.02) return; const m = it.m, s = it.s, x = (DIEM.led.vom[0] * m.w - m.cx) * s, y = (DIEM.led.vom[1] * m.h - m.bottom) * s, r = 2.4 * Math.sqrt(k);
+    const k = +it.on || 0; if (k < 0.02 || !it.m) return; const m = it.m, s = it.s, x = (DIEM.led.vom[0] * m.w - m.cx) * s, y = (DIEM.led.vom[1] * m.h - m.bottom) * s, r = 2.4 * Math.sqrt(k); if (![x, y, r].every(Number.isFinite) || !(r > 0.06)) return;
     C.save(); C.globalCompositeOperation = 'lighter'; const g = C.createRadialGradient(x, y, 0.05, x, y, r); g.addColorStop(0, `rgba(255,120,110,${(0.9 * k).toFixed(3)})`); g.addColorStop(0.35, `rgba(255,40,30,${(0.45 * k).toFixed(3)})`); g.addColorStop(1, 'rgba(255,0,0,0)'); C.fillStyle = g; C.beginPath(); C.arc(x, y, r, 0, 6.3); C.fill(); C.restore();
   }
   /* DÂY NỐI: từ cọc đầu tu tới đầu den, phần đã nối k = B.noi[id]; k = 0 thì đầu kẹp nằm trên bàn dưới cọc (bấm được), nối dần thì đầu kẹp bay tới đầu den. Kẹp cá sấu ở đầu điện cực */

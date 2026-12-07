@@ -150,7 +150,7 @@ export function taoHo07(H) {
       if (cl.kep07 !== key) { cl.obj.clear(); cl.obj.add(makeBuretClamp({ y: +y.toFixed(3), rKep: r, x: c ? 0.05 : 0.42, z: -0.5 })); if (B.M) doiChatLieu(cl.obj, B.M); cl.kep07 = key; }
       cl.home.set(x, 0, z); cl.obj.position.copy(cl.home); cl.obj.rotation.set(0, 0, 0);
     });
-    B.pipes.forEach((p) => { if (B.anLap07 && B.anLap07(p.key)) p.show(false); });
+    B.pipes.forEach((p) => { if (p.rebuild) p.rebuild(); if (!B.d.pipesOff) p.show(!(B.anLap07 && B.anLap07(p.key))); else if (B.anLap07 && B.anLap07(p.key)) p.show(false); });
   }
 
   /* ---------- trạng thái đầu ---------- */
@@ -282,7 +282,7 @@ export function taoHo07(H) {
       const tp = B.lap07[T.id] ? { P: T.home.clone(), rz: T.obj.rotation.z } : null;
       return [{ dur: 1.0, start() { this.p = viTriLap(B, I.id, T.id, tp); this.a = I.obj.position.clone(); this.r = I.obj.rotation.z; },
         fn(k) { I.obj.position.lerpVectors(this.a, this.p.P, k); I.obj.position.y += Math.sin(Math.PI * k) * 0.5; I.obj.rotation.set(0, 0, this.r + (this.p.rz - this.r) * k); } },
-        { dur: 0.2, start() { B.lap07[I.id] = T.id; dat(B, false); const p = B.pipes.find((q) => q.key === T.id + '>' + I.id || q.key === I.id + '>' + T.id); if (p) p.show(true); } }];
+        { dur: 0.2, start() { B.lap07[I.id] = T.id; dat(B, false); B.pipes.forEach((q) => { if (q.rebuild) q.rebuild(); if ((q.key === T.id + '>' + I.id || q.key === I.id + '>' + T.id) && !(B.anLap07 && B.anLap07(q.key))) q.show(true); }); } }];
     },
     /* XẢ ÁP (G4.2, G4.5): nhấc phễu, dốc ngược, mở khoá cho khí thoát (bụi khí ở đầu cuống), khoá, đặt lại. Hết cảnh báo áp */
     vent(B, s) {
