@@ -19,3 +19,23 @@ export function plot(canvas,row,progress=1,hideMean=false,minFont=0){
   ctx.fillText('m/z',w*.88,h*.93);
   if(!hideMean&&progress>=1)ctx.fillText('Ā ≈ '+format(row.mean),w*.07,h*.95);
 }
+
+/* Detector báo trạng thái lượt. Màn máy tính mới hiển thị đồ thị đầy đủ. */
+export function detectorStatus(canvas,{running,hasResult,progress=0}){
+  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  ctx.fillStyle='#17272e';
+  ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=running?'#ebbf77':hasResult?'#90d7c2':'#aec3cc';
+  ctx.beginPath();
+  ctx.arc(w*.16,h*.44,w*.022,0,Math.PI*2);
+  ctx.fill();
+  ctx.textBaseline='middle';
+  ctx.font='600 '+Math.round(h*.25)+'px system-ui';
+  ctx.fillText(running?'Đang đo':hasResult?'Đã ghi phổ':'Chờ đo',w*.23,h*.44);
+  if(running){
+    ctx.fillStyle='#46616b';
+    ctx.fillRect(w*.135,h*.76,w*.73,h*.045);
+    ctx.fillStyle='#ebbf77';
+    ctx.fillRect(w*.135,h*.76,w*.73*progress,h*.045);
+  }
+}

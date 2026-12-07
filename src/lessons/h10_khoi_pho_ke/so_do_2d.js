@@ -1,7 +1,8 @@
 import { boNhan } from '../../flat/nhan_so_do.js';
 import { vialLabels } from './gia_mau.js';
 import { ionPosition } from './may.js';
-export function createView(host,screen,action){
+import { bindSafeArea } from '../../shell/labui.js';
+export function createView(host,screen,action,{shell,shared=false}={}){
   const cv=document.createElement('canvas');host.append(cv);
   cv.style.cssText='display:block;width:100%;height:100%;touch-action:none';
   const ctx=cv.getContext('2d'), photo=new Image();
@@ -19,13 +20,15 @@ export function createView(host,screen,action){
     if(y<165||y>465||x<130||x>870)return;
     action(x<302?'sample':x<666?'cut':'scan');
   };
-  return (state)=>{
+  const draw=(state)=>{
     step=state.step;
     const w=host.clientWidth,h=host.clientHeight;
     if(w<1||h<1)return;
     S.dpr=Math.min(devicePixelRatio,2);
     if(cv.width!==Math.round(w*S.dpr)||cv.height!==Math.round(h*S.dpr)){cv.width=Math.round(w*S.dpr);cv.height=Math.round(h*S.dpr);}
-    zoom=S.k=Math.min(cv.width/1000,cv.height/600);left=(cv.width-1000*zoom)/2;top=(cv.height-600*zoom)/2;
+    const {l,r,t,b}=insets;
+    zoom=S.k=Math.min(cv.width*(1-l-r)/1000,cv.height*(1-t-b)/600);
+    left=(cv.width*(1+l-r)-1000*zoom)/2;top=(cv.height*(1+t-b)-600*zoom)/2;
     ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e3e9eb';ctx.fillRect(0,0,cv.width,cv.height);
     ctx.setTransform(zoom,0,0,zoom,left,top);
     ctx.fillStyle='#bec8ca';ctx.fillRect(-300,455,1600,160);
@@ -58,4 +61,15 @@ export function createView(host,screen,action){
     for(const [txt,x] of [['Cửa mẫu',210],['Buồng phân tích',480],['Detector · phổ',768]])labels.chip(txt,x,126);
     labels.ghi('khoi_pho_ke');
   };
+  let insets={l:0,r:0,t:0,b:0};
+  if(shared){
+    const regions=[['sample',130,166,302,428],['cut',309,166,660,428],['scan',667,166,870,428]];
+    draw.stage={
+      setInsets(value){insets=value;},
+      monRect(){return regions.map(([id,x,y,right,bottom])=>({id,ban:'khoipho',
+        l:(left+x*zoom)/S.dpr,t:(top+y*zoom)/S.dpr,r:(left+right*zoom)/S.dpr,b:(top+bottom*zoom)/S.dpr}));}
+    };
+    bindSafeArea(shell,draw.stage);
+  }
+  return draw;
 }

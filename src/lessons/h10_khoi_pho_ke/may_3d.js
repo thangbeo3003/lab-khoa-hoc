@@ -6,7 +6,7 @@ import { vialLabels } from './gia_mau.js';
 import { ionPosition } from './may.js';
 import { phongPhanTich } from './phong_phan_tich.js';
 
-export function createView(host, screen, action) {
+export function createView(host, screen, action, {cameraFrom=null}={}) {
   const scene = new T.Scene();
   scene.background = new T.Color('#e8eceb');
   const renderer = new T.WebGLRenderer({antialias:true});
@@ -27,6 +27,7 @@ export function createView(host, screen, action) {
   const controls = new OrbitControls(camera,renderer.domElement);
   Object.assign(controls,{enablePan:false,minDistance:.22,maxDistance:1.8,minPolarAngle:.64,
     maxPolarAngle:1.52,minAzimuthAngle:-.88,maxAzimuthAngle:.88});
+  if(cameraFrom) controls.enabled=false;
   const room = new T.Group();
   room.scale.setScalar(1/8);
   scene.add(room);
@@ -181,6 +182,11 @@ export function createView(host, screen, action) {
       controls.target.set(-.029,.046,.012);
       camera.position.copy(controls.target).add(new T.Vector3(-.075,.27,1).normalize().multiplyScalar(dist));
       controls.update();
+    }
+    /* Trang so đặt hai máy ở cùng tư thế và cùng phép chiếu. */
+    if(cameraFrom){
+      cameraChanged ||= !camera.matrixWorld.equals(cameraFrom.matrixWorld) || !camera.projectionMatrix.equals(cameraFrom.projectionMatrix);
+      camera.copy(cameraFrom,false);
     }
     if(!cameraChanged && version===state.screenVersion && lastCut===state.cut &&
        lastCount===state.fractions.length && !state.running && !wasRunning)return;

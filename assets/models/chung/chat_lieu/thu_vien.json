@@ -1,0 +1,69 @@
+{
+ "ghi_chu": "Do tools/lam_thu_vien_chat_lieu.py ghi. Dùng ở tools/ammonia_kit.py (Blender) và đối chiếu số ở src/kit/chat_lieu.js (THU_VIEN_BO).",
+ "nham_tb": 0.9,
+ "thep_son": {
+  "van": "thep_son_van.jpg",
+  "nham": "thep_son_nham.png",
+  "sang_tb": 0.949,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.8907,
+  "lech_chuan": 0.039
+ },
+ "be_tong": {
+  "van": "be_tong_van.jpg",
+  "nham": "be_tong_nham.jpg",
+  "phap": "be_tong_phap.jpg",
+  "vai": "Bê tông (bệ, sân, móng, nền nhà máy)",
+  "nguon": "Poly Haven · concrete_floor_worn_001 (CC0) · https://polyhaven.com/a/concrete_floor_worn_001",
+  "co_m": 3.0,
+  "phap_manh": 1.0,
+  "nham_tb": 0.899,
+  "sang_tb": 0.9,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.7882,
+  "lech_chuan": 0.024,
+  "kb": {
+   "van.jpg": 181,
+   "nham.jpg": 85,
+   "phap.jpg": 102
+  }
+ },
+ "gach_chiu_lua": {
+  "van": "gach_chiu_lua_van.jpg",
+  "nham": "gach_chiu_lua_nham.jpg",
+  "phap": "gach_chiu_lua_phap.jpg",
+  "vai": "Gạch chịu lửa (ống khói gạch, lót lò)",
+  "nguon": "Poly Haven · factory_brick (CC0) · https://polyhaven.com/a/factory_brick",
+  "co_m": 1.5,
+  "phap_manh": 1.0,
+  "nham_tb": 0.888,
+  "sang_tb": 0.871,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.757,
+  "lech_chuan": 0.135,
+  "kb": {
+   "van.jpg": 406,
+   "nham.jpg": 147,
+   "phap.jpg": 338
+  }
+ },
+ "thep_tran": {
+  "van": "thep_tran_van.jpg",
+  "nham": "thep_tran_nham.jpg",
+  "phap": "thep_tran_phap.jpg",
+  "vai": "Thép trần (ống nhánh, mặt bích, trục, giá đỡ không sơn)",
+  "nguon": "Poly Haven · green_metal_rust (CC0) · https://polyhaven.com/a/green_metal_rust",
+  "co_m": 1.0,
+  "phap_manh": 0.5,
+  "nham_tb": 0.9,
+  "sang_tb": 0.899,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.7875,
+  "lech_chuan": 0.031,
+  "kb": {
+   "van.jpg": 139,
+   "nham.jpg": 34,
+   "phap.jpg": 33
+  }
+ }
+}

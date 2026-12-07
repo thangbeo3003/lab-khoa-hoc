@@ -2,7 +2,8 @@
 
 Dựng theo MÉT (web: x phải, y lên, z về phía người xem), gốc (0,0,0) = tâm sa bàn, mặt sân y = 0. Quy đổi sang đơn vị sa bàn (1 đơn vị = 8 m)
 chỉ xảy ra ở xuat_quy_doi() của dung_nha_may_ammonia.py. Tái dùng hàm dựng của bài 12-38 (tools/dung_boi_canh_lo_cao.py): vật liệu, cây Poly Haven.
-Nguồn Poly Haven lấy từ SSD (đã có sẵn), không tải gì từ mạng. Bê tông, nhựa đường, sỏi, tôn: màu phẳng (chưa có bộ vân; chờ chủ duyệt tải).
+Nguồn Poly Haven lấy từ SSD (đã có sẵn), không tải gì từ mạng. Sân, mép sân (bê tông), rào, cột đèn (thép trần): ảnh vân thư viện chung,
+gắn sau khi dựng bằng ammonia_kit.gan_thu_vien_canh() (03/12). Nhựa đường, sỏi, tôn: màu phẳng (chưa có bộ vân).
 Chú thích chèn giữa dòng nhiều lệnh dùng /* */.
 """
 

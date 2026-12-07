@@ -226,6 +226,7 @@ def main_chi_tiet(args):
     mons, empties = dung_tat_ca()
     objs_than = list(bpy.data.objects)
     CANH.dung_canh(NGUON)
+    canh_tv = K.gan_thu_vien_canh(THU_VIEN)  # sân, mép sân, bó vỉa bê tông; rào, cột đèn thép trần (thư viện chung, 03/12)
     objs_canh = [o for o in bpy.data.objects if o not in objs_than]
     goc_canh = bpy.data.objects.new('Goc_BoiCanh', None)
     bpy.context.scene.collection.objects.link(goc_canh)
@@ -261,6 +262,8 @@ def main_chi_tiet(args):
     so['vat_lieu_vai_da_va'] = ACT.va_vat_lieu_than(ra / 'thanh_pho_mua_acid.glb')
     ACT.chon(objs_canh + [goc_canh])
     ACT.goi_gltf(ra / 'boi_canh_mua_acid_goc.glb', export_gpu_instances=True, export_vertex_color='ACTIVE', **kw)
+    ACT.va_vat_lieu_canh(ra / 'boi_canh_mua_acid_goc.glb')
+    so['thu_vien_chat_lieu'] = {'canh_luoi_gan': canh_tv, 'soat_anh': ACT.SOAT_THU_VIEN}
     so['dung_luong_mb'] = {t: round((ra / t).stat().st_size / 1e6, 2) for t in ('thanh_pho_mua_acid.glb', 'boi_canh_mua_acid_goc.glb')}
     if ra_app:  # bản dùng ở web: thân giữ nguyên, bối cảnh qua bước chỉnh màu vai nền (GUIDE_SA_BAN 3a.6, quy tắc '11-16')
         ra_app.mkdir(parents=True, exist_ok=True)

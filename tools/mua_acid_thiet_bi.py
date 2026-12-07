@@ -18,7 +18,8 @@ from ammonia_kit import M_ry, M_truc, TAU, Khoi, san_cung, tay_van
 from ammonia_thiet_bi import bau_van, thang_goc, vong_bu_long
 
 # Vai riêng của bài này (không thuộc bảng chung kit/chat_lieu.js BANG nên không tính vào E18; ghi chucNang trong GLB).
-# Gạch, đá vôi, than chưa có bộ vân trong thư viện chung: màu phẳng (ghi trong NGUON.md). Bão hoà giữ ≤ 0,40 để không tranh màu chức năng.
+# Gạch ống khói (gach, gachToi = gờ sẫm) dùng bộ gạch chịu lửa của thư viện chung (ammonia_kit.BO_VAI, 03/12) và ghi vai 'gach' để E18 đếm.
+# Đá vôi, than chưa có bộ vân trong thư viện chung: màu phẳng (ghi trong NGUON.md). Bão hoà giữ ≤ 0,40 để không tranh màu chức năng.
 K.VAI.update({
     'gach': ('#a27868', .88, 0, False), 'gachToi': ('#7e5d52', .9, 0, False),
     'than': ('#3c3e40', .95, 0, False), 'daVoi': ('#d6cdbb', .9, 0, False), 'daVoiToi': ('#a99f8c', .92, 0, False),

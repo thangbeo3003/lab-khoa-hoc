@@ -19,8 +19,8 @@ TILE_M = 4.0  # một ô ảnh vân = 4 m trên thép sơn (ảnh vân của th�
 VAI = {
     'son': ('#eceae4', .55, .10, True), 'son2': ('#e3e7e8', .60, .10, True), 'sonToi': ('#8d9296', .55, .30, True),
     'toi': ('#3e4348', .60, .40, True), 'xanh': ('#3d6590', .45, .30, True), 'luc': ('#6c8a77', .50, .25, True),
-    'thep': ('#878d93', .45, .60, True),
-    'betong': ('#c4c0b7', .92, 0, False),  # chưa có bộ vân bê tông (chờ chủ duyệt tải CC0): màu phẳng
+    'thep': ('#878d93', .45, .60, True),  # thép trần: bộ thep_tran (BO_VAI), từ 03/12 không còn dùng tạm vân thép sơn
+    'betong': ('#c4c0b7', .92, 0, True),  # bê tông: bộ be_tong (BO_VAI, Poly Haven CC0, 03/12)
     'vang': ('#d6a42a', .55, .20, False), 'do': ('#b3473c', .60, 0, False), 'dong': ('#b08d48', .40, .70, False),
     'kinhToi': ('#33454f', .15, .30, False),
     'longVo': ('#2a3238', .80, .10, False),  # lòng tháp tối (web cũng dùng #2a3238)
@@ -33,6 +33,130 @@ VAI = {
 CHUC_NANG = {'ong_cong_nghe': '#3b7bff', 'ong_tuan_hoan': '#e07b2a', 'ong_phu_tro': '#13b8c6', 'ong_cn': '#3b7bff', 'ong_th_dac': '#e07b2a'}
 VAI_CO_VAN = [k for k, v in VAI.items() if v[3]]
 VAI_BANG = ['son', 'son2', 'betong', 'sonToi', 'thep', 'toi', 'vang', 'xanh', 'luc', 'do', 'dong', 'kinhToi']  # đúng các khoá BANG của kit/chat_lieu.js
+# BỘ ẢNH CỦA VAI trong thư viện chung (DEFINE_CHAT_LIEU 2c luật 1–2; 03/12 thêm ba bộ CC0). Vai có ảnh vân mà không ghi ở đây dùng bộ thép sơn.
+# Vai 'gach', 'gachToi' khai ở bài (mua_acid_thiet_bi.py): cùng vai gạch chịu lửa, gachToi chỉ là màu gạch sẫm của gờ (màu là tham số của món).
+BO_VAI = {'betong': 'be_tong', 'thep': 'thep_tran', 'gach': 'gach_chiu_lua', 'gachToi': 'gach_chiu_lua'}
+VAI_GOC = {'gachToi': 'gach'}  # tên vai ghi vào GLB (extras.vai) cho __kiemChatLieu (E17, E18)
+BO_CC0 = ('be_tong', 'gach_chiu_lua', 'thep_tran')  # ba bộ có ảnh pháp tuyến, cỡ thật riêng và bù sáng (thep_son giữ nguyên như bản đã duyệt)
+CANH_THU_VIEN = {  # vật liệu BỐI CẢNH (tên đặt ở ammonia_canh.py, mua_acid_canh.py) → bộ của thư viện; gắn bằng gan_thu_vien_canh()
+    'Sân bê tông ấm': 'be_tong', 'Mép sân': 'be_tong', 'Bó vỉa': 'be_tong', 'Thép mạ rào': 'thep_tran', 'Thép cột đèn': 'thep_tran'}
+_TV = {}
+
+
+def thu_vien_json(thu_vien):
+    """Số đo của thư viện (tools/lam_thu_vien_chat_lieu.py ghi): cỡ thật một ô ảnh, sáng tuyến tính TB, độ mạnh pháp tuyến."""
+    if 'j' not in _TV:
+        import json
+        _TV['j'] = json.loads((thu_vien / 'thu_vien.json').read_text(encoding='utf-8'))
+    return _TV['j']
+
+
+def bo_cua(vai):
+    if vai in BO_VAI:
+        return BO_VAI[vai]
+    return 'thep_son' if vai in VAI and VAI[vai][3] else None
+
+
+def gan_ban_do(m, bo, rgb, thu_vien, nham, kim, mau_dinh=False):
+    """Gắn bộ ảnh `bo` của thư viện vào vật liệu m (Principled BSDF). rgb: màu tuyến tính của vai.
+    Bộ CC0: Mapping co ô ảnh về cỡ thật (UV của mọi lưới tính bằng mét / TILE_M), màu nhân hệ số bù sáng 1 / sáng tuyến tính TB của ảnh màu
+    (màu trung bình của bề mặt = đúng màu vai, không tối đi), nhám G + kim loại B lấy cùng ảnh (bộ xuất glTF dùng thẳng ảnh thư viện),
+    pháp tuyến OpenGL. Hệ số nhám, kim loại, tỉ lệ lặp ghi vào custom prop → extras → va_thu_vien_glb() đặt lại sau khi xuất.
+    mau_dinh=True: màu đến từ màu đỉnh (sân bối cảnh) — nhân ảnh với nút màu đỉnh đang nối, bù sáng làm ở màu đỉnh."""
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    sh = nodes.get('Principled BSDF')
+    tv = thu_vien_json(thu_vien)[bo]
+    cc0 = bo in BO_CC0
+    bu = 1 / tv['sang_tuyen_tb'] if cc0 else 1.0
+    vec = None
+    if cc0:
+        tc = nodes.new('ShaderNodeTexCoord')
+        mp = nodes.new('ShaderNodeMapping')
+        s = TILE_M / tv['co_m']
+        mp.inputs['Scale'].default_value = (s, s, 1)
+        links.new(tc.outputs['UV'], mp.inputs['Vector'])
+        vec = mp.outputs['Vector']
+        m['lapVan'] = round(s, 4)
+
+    def anh(ten, mau):
+        t = nodes.new('ShaderNodeTexImage')
+        t.image = anh_van(thu_vien / ten, mau)
+        if vec is not None:
+            links.new(vec, t.inputs['Vector'])
+        return t
+    tx = anh(tv['van'], True)
+    mul = nodes.new('ShaderNodeMixRGB')
+    mul.blend_type = 'MULTIPLY'
+    mul.inputs[0].default_value = 1
+    links.new(tx.outputs['Color'], mul.inputs[1])
+    if mau_dinh and sh.inputs['Base Color'].is_linked:
+        links.new(sh.inputs['Base Color'].links[0].from_socket, mul.inputs[2])
+    else:
+        mul.inputs[2].default_value = (*[min(1.0, c * bu) for c in rgb], 1)
+        if cc0:
+            m['mauBu'] = [round(min(1.0, c * bu), 5) for c in rgb]  # bộ xuất glTF bỏ hệ số màu khi nhân với ảnh: va_thu_vien_glb() đặt lại
+    links.new(mul.outputs[0], sh.inputs['Base Color'])
+    tn = anh(tv['nham'], False)
+    sep = nodes.new('ShaderNodeSeparateColor')
+    links.new(tn.outputs['Color'], sep.inputs['Color'])
+    links.new(sep.outputs['Green'], sh.inputs['Roughness'])
+    if cc0:
+        links.new(sep.outputs['Blue'], sh.inputs['Metallic'])  # B = 1: hệ số kim loại của vai đặt lại sau khi xuất
+        tp = anh(tv['phap'], False)
+        nm = nodes.new('ShaderNodeNormalMap')
+        nm.inputs['Strength'].default_value = tv['phap_manh']
+        links.new(tp.outputs['Color'], nm.inputs['Color'])
+        links.new(nm.outputs['Normal'], sh.inputs['Normal'])
+        m['bo'], m['nham'], m['kimLoai'], m['buSang'], m['phapManh'] = bo, nham, kim, round(bu, 4), tv['phap_manh']
+    m['anhVan'] = 'chung/chat_lieu/' + tv['van']
+    return bu
+
+
+def uv_hop_doi_tuong(ob, tile=TILE_M):
+    """UV chiếu hộp theo mét (cùng cách uv_hop) cho lưới bối cảnh dựng bằng bc.mesh (chưa có UV): toạ độ đối tượng là mét."""
+    me = ob.data
+    if me.uv_layers:
+        return False
+    V = np.array([(v.co.x, v.co.z, -v.co.y) for v in me.vertices], float)  # Blender → web (x, y lên, z)
+    loops = [list(p.vertices) for p in me.polygons]
+    lay = me.uv_layers.new(name='Bề mặt')
+    lay.data.foreach_set('uv', uv_hop(V, loops, tile))
+    return True
+
+
+def gan_thu_vien_canh(thu_vien, bang=None):
+    """Bối cảnh: mọi lưới có vật liệu ở CANH_THU_VIEN nhận UV mét và bộ ảnh thư viện. Sân màu đỉnh: màu đỉnh nhân hệ số bù sáng (≤ 1).
+    Trả {tên vật liệu: số lưới}."""
+    bang = bang or CANH_THU_VIEN
+    da, dem = set(), {}
+    for ob in list(bpy.data.objects):
+        if ob.type != 'MESH':
+            continue
+        mats = [s.material for s in ob.material_slots if s.material and s.material.name.split('.')[0] in bang]
+        if not mats:
+            continue
+        uv_hop_doi_tuong(ob)
+        for m in mats:
+            ten = m.name.split('.')[0]
+            dem[ten] = dem.get(ten, 0) + 1
+            if m.name in da:
+                continue
+            da.add(m.name)
+            sh = m.node_tree.nodes.get('Principled BSDF')
+            mau_dinh = sh.inputs['Base Color'].is_linked
+            rgb = tuple(sh.inputs['Base Color'].default_value[:3])
+            bu = gan_ban_do(m, bang[ten], rgb, thu_vien, sh.inputs['Roughness'].default_value, sh.inputs['Metallic'].default_value, mau_dinh=mau_dinh)
+            if mau_dinh:
+                m['mauDinhBu'] = True
+        for m in mats:
+            if m.get('mauDinhBu') and ob.data.color_attributes:
+                ca = ob.data.color_attributes[0]
+                if not ob.data.get('daBuSang'):
+                    for d in ca.data:
+                        c = d.color
+                        d.color = (min(1., c[0] * m['buSang']), min(1., c[1] * m['buSang']), min(1., c[2] * m['buSang']), c[3])
+                    ob.data['daBuSang'] = True
+    return dem
 
 
 def tuyen(hex_):
@@ -312,7 +436,7 @@ def anh_van(duong, mau=True):
 
 
 def vat_lieu(vai, thu_vien):
-    """Vật liệu theo vai. thu_vien: thư mục chung/chat_lieu (thep_son_van.jpg, thep_son_nham.png)."""
+    """Vật liệu theo vai. thu_vien: thư mục chung/chat_lieu (bộ ảnh theo BO_VAI / bo_cua(), số đo ở thu_vien.json)."""
     if vai in MAT_CACHE:
         return MAT_CACHE[vai]
     if vai in CHUC_NANG:
@@ -332,21 +456,9 @@ def vat_lieu(vai, thu_vien):
     sh.inputs['Metallic'].default_value = kl
     if vai == 'kinhTrong':
         sh.inputs['Alpha'].default_value = .45
-    if co_van:
-        tx = nodes.new('ShaderNodeTexImage')
-        tx.image = anh_van(thu_vien / 'thep_son_van.jpg', True)
-        mul = nodes.new('ShaderNodeMixRGB')
-        mul.blend_type = 'MULTIPLY'
-        mul.inputs[0].default_value = 1
-        mul.inputs[2].default_value = (*rgb, 1)
-        links.new(tx.outputs['Color'], mul.inputs[1])
-        links.new(mul.outputs[0], sh.inputs['Base Color'])
-        tn = nodes.new('ShaderNodeTexImage')
-        tn.image = anh_van(thu_vien / 'thep_son_nham.png', False)
-        sep = nodes.new('ShaderNodeSeparateColor')
-        links.new(tn.outputs['Color'], sep.inputs['Color'])
-        links.new(sep.outputs['Green'], sh.inputs['Roughness'])
-        m['anhVan'] = 'chung/chat_lieu/thep_son_van.jpg'
+    bo = bo_cua(vai) if vai not in CHUC_NANG else None
+    if bo:  # bộ ảnh của vai trong thư viện chung (thep_son như cũ; be_tong, thep_tran, gach_chiu_lua từ 03/12)
+        gan_ban_do(m, bo, rgb, thu_vien, nham, kl)
     if vai in VAI:
         m['vai'] = vai
     if vai in CHUC_NANG:

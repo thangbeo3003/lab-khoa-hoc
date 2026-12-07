@@ -190,8 +190,49 @@ def ghi_glb(duong, j, binb):
         f.write(struct.pack('<I4s', len(binb), b'BIN\0') + binb)
 
 
+def va_thu_vien_glb(j, binb):
+    """Vật liệu dùng bộ CC0 của thư viện (extras.bo do K.gan_ban_do ghi): đặt hệ số nhám = nhám vai / nhám TB của ảnh (≤ 1), kim loại = của vai,
+    độ mạnh pháp tuyến, và tỉ lệ lặp vân KHR_texture_transform (UV là mét / TILE_M; ảnh tileable nên bỏ dịch gốc). Soát ảnh trong GLB đúng là tệp
+    thư viện (DEFINE_CHAT_LIEU 2c luật 2): trả danh sách ảnh và có trùng byte với tệp không."""
+    tv = K.thu_vien_json(THU_VIEN)
+    soat = {}
+    dung_tt = False
+    for m in j.get('materials', []):
+        ex = m.get('extras') or {}
+        bo = ex.get('bo')
+        if bo not in K.BO_CC0:
+            continue
+        pb = m.setdefault('pbrMetallicRoughness', {})
+        pb['roughnessFactor'] = round(min(1.0, float(ex['nham']) / tv['nham_tb']), 4)
+        pb['metallicFactor'] = round(float(ex['kimLoai']), 4)
+        if 'mauBu' in ex:
+            pb['baseColorFactor'] = [float(c) for c in ex['mauBu']] + [1.0]
+        s = float(ex.get('lapVan', 1.0))
+        tis = [pb.get('baseColorTexture'), pb.get('metallicRoughnessTexture'), m.get('normalTexture')]
+        if m.get('normalTexture'):
+            m['normalTexture']['scale'] = float(ex.get('phapManh', 1.0))
+        for ti in tis:
+            if ti is None:
+                continue
+            ti.setdefault('extensions', {})['KHR_texture_transform'] = {'scale': [s, s]}
+            dung_tt = True
+        for k, ti in zip(('van', 'nham', 'phap'), tis):
+            if ti is None:
+                soat[f'{bo}_{k}'] = 'THIẾU trong GLB'
+                continue
+            im = j['images'][j['textures'][ti['index']]['source']]
+            v = j['bufferViews'][im['bufferView']]
+            o = v.get('byteOffset', 0)
+            soat[f'{bo}_{k}'] = 'trùng byte tệp thư viện' if bytes(binb[o:o + v['byteLength']]) == (THU_VIEN / tv[bo][k]).read_bytes() else 'KHÁC tệp thư viện (bộ xuất mã hoá lại)'
+    if dung_tt:
+        for key in ('extensionsUsed',):
+            j[key] = sorted(set(j.get(key, [])) | {'KHR_texture_transform'})
+    return soat
+
+
 def va_vat_lieu_than(duong):
-    """Sau khi xuất: đặt hệ số màu của vật liệu vai (bộ xuất có thể bỏ màu khi nhân với ảnh vân) và ghi vai, ảnh vân vào extras."""
+    """Sau khi xuất: đặt hệ số màu của vật liệu vai (bộ xuất có thể bỏ màu khi nhân với ảnh vân) và ghi vai, ảnh vân vào extras.
+    Bộ CC0 (03/12): màu nhân hệ số bù sáng (≤ 1) để màu trung bình của bề mặt đúng màu vai; nhám, kim loại, pháp tuyến, tỉ lệ lặp ở va_thu_vien_glb()."""
     j, binb = doc_glb(duong)
     n = 0
     for m in j.get('materials', []):
@@ -201,10 +242,14 @@ def va_vat_lieu_than(duong):
             vai = ten.split(' · ', 1)[1].split('.')[0]
             hexa = K.VAI[vai][0]
             pb = m.setdefault('pbrMetallicRoughness', {})
-            pb['baseColorFactor'] = [*K.tuyen(hexa), 1.0]
-            if vai in K.VAI_BANG:  # vai của bảng chung kit/chat_lieu.js BANG: web đếm ở __kiemChatLieu (E18)
-                ex['vai'] = vai
-                ex['anhVan'] = 'chung/chat_lieu/thep_son_van.jpg' if K.VAI[vai][3] else None
+            bu = float(ex.get('buSang', 1.0))
+            pb['baseColorFactor'] = [min(1.0, c * bu) for c in K.tuyen(hexa)] + [1.0]
+            ten_vai = K.VAI_GOC.get(vai, vai)
+            if ten_vai in K.VAI_BANG or ten_vai == 'gach':  # vai của bảng chung kit/chat_lieu.js BANG (+ gạch chịu lửa của thư viện): web đếm ở __kiemChatLieu (E18)
+                ex['vai'] = ten_vai
+                ex['anhVan'] = ex.get('anhVan')  # K.gan_ban_do đã ghi đúng tệp của bộ; vai không vân: None
+                if ten_vai != vai:
+                    ex['mauVai'] = vai
                 n += 1
             else:  # lòng tháp, hạt Fe, mặt số, kính trong, tôn kho: màu riêng của món, không phải vai thân máy
                 ex.pop('vai', None)
@@ -213,8 +258,19 @@ def va_vat_lieu_than(duong):
         elif ten.startswith('Chức năng · '):
             ex.pop('vai', None)
             ex['chucNang'] = ten.split(' · ', 1)[1].split('.')[0]
+    SOAT_THU_VIEN[Path(duong).name] = va_thu_vien_glb(j, binb)
     ghi_glb(duong, j, binb)
     return n
+
+
+SOAT_THU_VIEN = {}  # {tệp GLB: {ảnh: trùng byte tệp thư viện hay không}} ghi vào so_do_chi_tiet.json
+
+
+def va_vat_lieu_canh(duong):
+    """Bối cảnh: chỉ bước va_thu_vien_glb (vật liệu bối cảnh không có vai thân thiết bị)."""
+    j, binb = doc_glb(duong)
+    SOAT_THU_VIEN[Path(duong).name] = va_thu_vien_glb(j, binb)
+    ghi_glb(duong, j, binb)
 
 
 def xuat_quy_doi(empties, goc_canh):
@@ -238,6 +294,7 @@ def main_chi_tiet(args):
     mons, empties, R = dung_tat_ca()
     objs_than = [o for o in bpy.data.objects]
     CANH.dung_canh(NGUON)
+    canh_tv = K.gan_thu_vien_canh(THU_VIEN)  # sân, mép sân bê tông; rào, cột đèn thép trần (thư viện chung, 03/12)
     objs_canh = [o for o in bpy.data.objects if o not in objs_than]
     goc_canh = bpy.data.objects.new('Goc_BoiCanh', None)
     bpy.context.scene.collection.objects.link(goc_canh)
@@ -278,6 +335,8 @@ def main_chi_tiet(args):
     chon(objs_canh + [goc_canh])
     # bối cảnh xuất BẢN GỐC (chưa chỉnh màu); bước sau: /usr/bin/python3 tools/chinh_mau_glb.py boi_canh_ammonia_goc.glb boi_canh_ammonia.glb --bai 11-04
     goi_gltf(ra / 'boi_canh_ammonia_goc.glb', export_gpu_instances=True, export_vertex_color='ACTIVE', **kw)
+    va_vat_lieu_canh(ra / 'boi_canh_ammonia_goc.glb')
+    so['thu_vien_chat_lieu'] = {'canh_luoi_gan': canh_tv, 'soat_anh': SOAT_THU_VIEN}
     so['dung_luong_mb'] = {t: round((ra / t).stat().st_size / 1e6, 2) for t in ('nha_may_ammonia.glb', 'boi_canh_ammonia_goc.glb')}
     (ra / 'so_do_chi_tiet.json').write_text(json.dumps(so, ensure_ascii=False, indent=1), encoding='utf-8')
     if ra_app:  # chỉ thân thiết bị (không qua bước chỉnh màu); bối cảnh chép sau khi chỉnh màu

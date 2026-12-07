@@ -3,13 +3,30 @@ import { meta, steps, MIX, questions } from './giao_an.js';
 import { samples, iodineSample, format, measure, sameSample } from './mo_hinh.js';
 import { plot } from './pho.js';
 export {meta,steps,MIX};
+/* Sân khấu cần kích thước thực của viewport ngay lần đặt máy quay đầu tiên. */
+const style=h('link',{rel:'stylesheet',href:new URL('./may.css',import.meta.url).href});
+await new Promise(resolve=>{
+  style.onload=style.onerror=resolve;
+  document.head.append(style);
+});
 const flat=new URLSearchParams(location.search).get('mode')==='2d';
-const {createView}=await import(flat?'./so_do_2d.js':'./may_3d.js');
+const shared=new URLSearchParams(location.search).get('canh')==='blender';
+const preview=!flat && shared;
+const blender=preview?await import('./may_blender.js'):null;
+const model=blender?await blender.loadMachine().catch(error=>{
+  console.warn('Không tải được máy Blender.',error);
+  return null;
+}):null;
+const art2d=flat&&shared?await import('./phong_2d.js'):null;
+const room=art2d?await art2d.loadRoom().catch(error=>{
+  console.warn('Không tải được ảnh phòng phân tích.',error);
+  return null;
+}):null;
+const {createView}=model?blender:room?art2d:await import(flat?'./so_do_2d.js':'./may_3d.js');
 const BID='khoipho';
 
 export function createLesson(shell){
   const root=shell.els.stage.closest('.lk');root.classList.add('is-v3');
-  document.head.append(h('link',{rel:'stylesheet',href:new URL('./may.css',import.meta.url).href}));
   const d=shell.state.data;
   d.rows??=[];d.element??='Cl';d.fractions??=[...samples[d.element].initial];
   const machine=h('div',{class:'ms-layout'});
@@ -123,7 +140,13 @@ export function createLesson(shell){
     return {steps:list.map((s,i)=>({...s,n:i+1})),busy:!!scan};
   }
   const lab={proc:process,act:(_bid,id,key)=>act(id,key),update,draw:paint};
-  const draw=createView(viewport,screen,act);
+  const draw=createView(viewport,screen,act,{shell,model,room,shared});
+  if(draw.stage) lab.stage=draw.stage;
+  if(model||room) machine.classList.add('ms-blender');
+  if(model) lab.benches=draw.benches;
+  if(preview&&!model){
+    machine.append(h('span',{class:'ms-fallback',role:'status'},'Không tải được mô hình Blender. Đang dùng bản dựng 01/12.'));
+  }
   renderSpectrum();
   let previous=performance.now(),lastPaint=-1;
   function update(delta){
@@ -140,14 +163,16 @@ export function createLesson(shell){
     }
   }
   function paint(){
-    draw({step,element:d.element,cut,running:!!scan,progress:scan?Math.min(1,scan.elapsed/2.2):0,fractions:step===2?iodineSample.initial:d.fractions,screenVersion});
+    draw({step,element:d.element,cut,running:!!scan,progress:scan?Math.min(1,scan.elapsed/2.2):0,fractions:step===2?iodineSample.initial:d.fractions,hasResult:step!==0&&!!signal,screenVersion});
   }
   function frame(now){
     update(Math.max(0,(now-previous)/1000));previous=now;
     paint();
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  if(model){
+    draw.stage.onFrame(delta=>{update(delta);paint();});
+  }else requestAnimationFrame(frame);
   return {lab,isDone:done,
     enter(i){step=i;scan=null;lastPaint=-1;feedback='';renderSpectrum();},
     renderCard(i,host){
@@ -163,6 +188,14 @@ export function createLesson(shell){
       host.append(h('label',{},hide,' Ẩn đáp số trên phổ'));
     },
     mix:{bid:BID,bindScene:fn=>{sceneId=fn;},knob:{rows:()=>d.rows,same:r=>sameSample(r,d.element,d.fractions),cur:()=>({element:d.element})},
+      compareRows(rows){
+        const latest=rows.findLast(row=>sameSample(row,d.element,d.fractions))
+          || rows.findLast(row=>row.element===d.element);
+        if(!latest) return [];
+        const earlier=rows.findLast(row=>row.element===latest.element
+          && !sameSample(row,latest.element,latest.fractions));
+        return earlier?[earlier,latest].sort((a,b)=>a.id-b.id):[latest];
+      },
       cols:{element:['Mẫu',r=>r.element],fractions:['Tỉ lệ (%)',r=>r.fractions.join(' / ')],mean:['Ā gần đúng',r=>d.hideMean?'Đã ẩn':format(r.mean)]},
       chart(host){const cv=h('canvas',{width:640,height:350,style:'width:100%;height:auto','aria-label':'Phổ các đồng vị theo m/z'});host.append(cv);charts.add(cv);plot(cv,current(),1,!!d.hideMean);},
       reset(i){scan=null;if(i===0){opened=d.open=false;d.seen=false;}else if(i===1){d.rows=[];d.explained=false;}else {d.applied=false;d.iodineLoaded=false;delete d.iodineResult;}

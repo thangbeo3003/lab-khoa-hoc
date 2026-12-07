@@ -64,7 +64,7 @@ export function gioAo(win, errs = []) {
 
 // ---------- Đi một bài ở một mode và một cỡ khung ----------
 // opts: { bai, mode, w, h, dir, max = 80, tt = 'gia', onMan(rec), onBuoc(text) } → { bai, mode, w, h, mans: [...], tong, dat, dung, tongKet }
-export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', voLo, canhLo, canh, onBuoc = null } = {}) {
+export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC[bai], max = 80, tt = 'gia', voLo, canhLo, canh, hinh, onBuoc = null } = {}) {
   if (!dir) throw new Error('Chưa biết thư mục của bài ' + bai + ' (thêm vào THU_MUC hoặc truyền &dir=)');
   const bak = luuTienDo(), out = { bai, mode, w, h, mans: [], dung: '', tongKet: false, bam: 0 };
   let P = null;
@@ -77,6 +77,7 @@ export async function diBai({ bai, mode = '2d', w = 1440, h = 900, dir = THU_MUC
       if (canhLo) query.set('canh-lo', canhLo);
     }
     if (canh) query.set('canh', canh); /* 03/12: cảnh ngoài trời chung của bài dựng bằng mã (&canh=ngoai-troi), áp cho mọi bài; 2D bỏ qua tham số này */
+    if (mode === '3d' && hinh) query.set('hinh', hinh);
     out.url = './index.html?' + query;
     P = await moTrang(out.url, w, h);
     if (!P.ready) { out.dung = 'TRANG KHÔNG MỞ ĐƯỢC'; out.mans.push({ sid: '-', ten: 'Mở trang', toi: false, xong: false, loi: P.errs.slice(), chuDe: [], kiHieu: [], che: [], cheSo: [], cheCanh: [], ghiChu: [] }); return ket(out); }

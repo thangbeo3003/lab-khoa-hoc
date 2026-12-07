@@ -16,6 +16,14 @@
 .ms-ratios output,.ms-ratios small {font-variant-numeric:tabular-nums;}
 
 @container ms-scene (min-aspect-ratio: 8/5) {
-  .ms-layout:has(.ms-spectrum:not([hidden])) .ms-view {right:32%;}
+  .ms-layout:not(.ms-blender):has(.ms-spectrum:not([hidden])) .ms-view {right:32%;}
   .ms-spectrum {left:auto;right:10px;bottom:26%;width:29%;height:41%;}
+}
+
+.ms-fallback {position:absolute;bottom:8px;left:8px;padding:5px 9px;background:white;border-radius:6px;font-size:12px;}
+/* Phổ phóng lớn nằm ngoài dải thao tác; sân khấu chung luôn đo trọn viewport. */
+.ms-blender .ms-view {right:0;}
+.ms-blender .ms-spectrum {left:10px;bottom:10px;width:min(39%,310px);height:clamp(92px,20%,148px);right:auto;}
+@container ms-scene (min-aspect-ratio: 8/5) {
+  .ms-blender .ms-spectrum {bottom:8px;width:29%;height:23%;}
 }
