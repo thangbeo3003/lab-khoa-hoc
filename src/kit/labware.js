@@ -24,12 +24,13 @@ export function gradDecal(profile, marks, { arc = 0.95, unit = 'mL', ink = '#1d3
   return m;
 }
 
-// ---------- Bình tam giác 250 mL: đáy Ø 8,5 cm, cao 14,5 cm, cổ Ø 3,4 cm ----------
+// ---------- Bình tam giác 250 mL (hoặc theo opts.cap, vd 100 mL chuẩn độ): đáy Ø 8,5 cm, cao 14,5 cm, cổ Ø 3,4 cm ----------
 export function makeFlask(body = null) {
+  const isObj = !!(body && body.isObject3D), opts = !isObj && body ? body : {}, cap = opts.cap || 250;
   const g = new THREE.Group();
   const H = 1.45, RB = 0.425, RN = 0.17, YS = 1.0, LEVEL = 0.3;
   const T = 0.022; // thành dày ~2 mm
-  let glass = body;
+  let glass = isObj ? body : null;
   if (!glass) {
     glass = glassShell(
       lathe([[0, 0], [RB - 0.03, 0], [RB, 0.035], [RN, YS], [RN, H - 0.05], [RN + 0.028, H - 0.02], [RN + 0.03, H]], 64),
@@ -41,12 +42,34 @@ export function makeFlask(body = null) {
   const rAt = (y) => lerp(RB - 0.026, RN - 0.026, clamp((y - 0.035) / (YS - 0.035), 0, 1));
   const liquid = new THREE.Mesh(lathe([[0, 0.045], [RB - 0.045, 0.045], [RB - 0.026, 0.065], [rAt(LEVEL), LEVEL], [0, LEVEL]], 64), liquidMat());
   liquid.renderOrder = 1;
-  // vạch 50–200 mL theo chiều cao gần đúng của bình nón
-  const ys = [[0.2, '50'], [0.36, '100'], [0.52, '150'], [0.7, '200']];
-  const y0 = 0.14, y1 = 0.8, rr = (y) => lerp(RB, RN, clamp((y - 0.035) / (YS - 0.035), 0, 1)) + 0.004;
-  const decal = gradDecal([[rr(y0), y0], [rr(y1), y1]], ys.map(([y, l]) => [(y - y0) / (y1 - y0), l, true]));
+  /* Bảng thể tích thật theo lòng hình nón cụt từ đáy 0,045 tới mực đầy yFull = 0,80: vạch chia và mực mL khớp nhau */
+  const yB = 0.045, yFull = 0.80, N = 48, hs = [yB], vs = [0];
+  for (let i = 1; i <= N; i++) {
+    const ya = hs[i - 1], yb = yB + ((yFull - yB) * i) / N, ra = rAt(ya), rb = rAt(yb);
+    hs.push(yb); vs.push(vs[i - 1] + (Math.PI * (yb - ya) * (ra * ra + ra * rb + rb * rb)) / 3);
+  }
+  const vMax = vs[N];
+  const hOfFrac = (f) => {
+    const target = clamp(f, 0, 1.15) * vMax;
+    if (target <= 0) return yB;
+    if (target >= vMax) return yFull + (target - vMax) / Math.max(1e-4, Math.PI * rAt(yFull) ** 2);
+    let i = 1; while (i < N && vs[i] < target) i++;
+    const dv = vs[i] - vs[i - 1];
+    return lerp(hs[i - 1], hs[i], dv > 1e-8 ? (target - vs[i - 1]) / dv : 0);
+  };
+  const fillToHeightFlask = (yL) => {
+    liquid.visible = yL > yB + 0.002;
+    if (!liquid.visible) return;
+    const yy = Math.max(yB + 0.004, yL);
+    liquid.geometry.dispose();
+    liquid.geometry = lathe([[0, yB], [RB - 0.045, yB], ...(yy > 0.065 ? [[RB - 0.026, 0.065]] : []), [rAt(yy), yy], [0, yy]], 48);
+  };
+  const stepMarks = cap === 100 ? [25, 50, 75, 100] : cap === 500 ? [100, 200, 300, 400] : [50, 100, 150, 200];
+  const ys = stepMarks.map((v) => [hOfFrac(v / cap), String(v)]);
+  const y0 = 0.12, y1 = 0.84, rr = (y) => lerp(RB, RN, clamp((y - 0.035) / (YS - 0.035), 0, 1)) + 0.004;
+  const decal = gradDecal([[rr(y0), y0], [rr(y1), y1]], ys.map(([y, l]) => [clamp((y - y0) / (y1 - y0), 0.04, 0.94), l, true]));
   g.add(contactShadow(0.7), liquid, glass, decal);
-  g.userData = { liquid, level: LEVEL, rAt, H, RN, top: H };
+  g.userData = { liquid, level: LEVEL, rAt, hOfFrac, fillToHeightFlask, dungTich: cap, H, RN, top: H };
   return g;
 }
 
@@ -58,8 +81,20 @@ export function makeTestTube({ h = 1.5, r = 0.09 } = {}) {
   const liquid = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat());
   liquid.renderOrder = 1;
   const setLevel = (l) => { liquid.geometry.dispose(); liquid.geometry = lathe([...prof(r - 0.012), [r - 0.012, l], [0, l]], 24); g.userData.level = l; };
+  const fillToHeight = (yL) => {
+    const rI = r - 0.012, y = clamp(yL, 0.02, h - 0.02);
+    liquid.geometry.dispose();
+    if (y <= r) {
+      const p = [[0, 0.012]];
+      for (let i = 1; i <= 8; i++) { const yy = 0.012 + ((y - 0.012) * i) / 8, d = Math.max(0, r - yy); p.push([Math.sqrt(Math.max(0.0001, rI * rI - d * d)), yy]); }
+      p.push([0, y]);
+      liquid.geometry = lathe(p, 24);
+    } else {
+      liquid.geometry = lathe([...prof(rI), [rI, y], [0, y]], 24);
+    }
+  };
   g.add(liquid, glass);
-  g.userData = { liquid, setLevel, r, h, level: 0 };
+  g.userData = { liquid, setLevel, fillToHeight, r, h, level: 0 };
   setLevel(h * 0.4);
   return g;
 }
@@ -73,8 +108,9 @@ export function makeBottle({ title = 'HCl', sub = '', name = '', amber = false, 
   const inner = [[0, 0.06], [r - 0.05 - T, 0.06], [r - T, 0.09], [r - T, ys - 0.07], [r - 0.03 - T, ys + 0.01], [rn + 0.05 - T, yn - 0.04], [rn - T, yn + 0.02], [rn - T, nt]];
   const body = glassShell(lathe(outer, 56), lathe(inner, 56), amber ? PAL.amber : 0xd3e3e8, amber ? 0.9 : 0.3);
   const lv = Math.min(h * fill, ys - 0.08);
+  const effOp = nutMai && content !== PAL.water && contentOpacity === 0.5 ? 0.72 : contentOpacity;
   const liquidGeo = lathe([[0, 0.065], [r - 0.055 - T, 0.065], [r - T - 0.004, 0.095], [r - T - 0.004, lv], [0, lv]], 48);
-  const innerM = new THREE.Mesh(liquidGeo, liquidMat(content, contentOpacity)); innerM.renderOrder = 1; innerM.visible = !amber;
+  const innerM = new THREE.Mesh(liquidGeo, liquidMat(content, effOp)); innerM.renderOrder = 1; innerM.visible = !amber;
   // ren cổ, vòng rót, nắp vặn có khía
   const capCol = amber ? 0x1e2124 : PAL.accent, capR = rn + 0.055;
   const capTex = canvasTexture(256, 32, (c, w, hh) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, hh); c.fillStyle = 'rgba(0,0,0,0.22)'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 3, hh); });
@@ -82,22 +118,29 @@ export function makeBottle({ title = 'HCl', sub = '', name = '', amber = false, 
   const capM = new THREE.Mesh(cyl(capR, capR, 0.2, 48), new THREE.MeshStandardMaterial({ color: capCol, map: capTex, roughness: 0.5 }));
   capM.position.y = nt - 0.03; capM.castShadow = true;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(rn + 0.02, 0.022, 10, 40), solidMat(capCol, 0.5)); ring.rotation.x = Math.PI / 2; ring.position.y = yn + 0.045;
+  const labName = nutMai ? '' : name, labFoot = nutMai ? '' : foot;
   const label = new THREE.Mesh(
     new THREE.CylinderGeometry(r + 0.004, r + 0.004, ys * 0.62, 48, 1, true, -0.95, 1.9),
-    new THREE.MeshStandardMaterial({ map: labelTexture(title, sub, name, foot), roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({ map: labelTexture(title, sub, labName, labFoot), roughness: 0.8 }),
   );
   label.position.y = ys * 0.47; label.renderOrder = 6;
   const shadow = contactShadow(r * 1.7);
-  if (nutMai) { /* cổ thuỷ tinh mài + nút thuỷ tinh: bỏ nắp vặn màu và vòng rót */
+  let capRef = capM;
+  if (nutMai) { /* cổ thuỷ tinh mài + nút thuỷ tinh rời: bỏ hẳn nắp vặn nhựa màu và vòng rót (BM_06 M01: gắn nutG vào userData.cap để reset/pour/scoop đóng mở đúng nút mài) */
     capM.visible = false; ring.visible = false;
     const mai = new THREE.MeshPhysicalMaterial({ color: amber ? PAL.amber : 0xe6eef0, roughness: 0.55, transmission: 0.35, transparent: true, opacity: 0.82, thickness: 0.05 });
-    const co = new THREE.Mesh(cyl(rn + 0.012, rn + 0.012, 0.14, 40), mai); co.position.y = nt - 0.09; co.castShadow = true; /* cổ mài mờ */
+    const co = new THREE.Mesh(cyl(rn + 0.012, rn + 0.012, 0.14, 40), mai); co.position.y = nt - 0.09; co.castShadow = true; /* cổ mài mờ gắn trên cổ chai */
+    const nutG = new THREE.Group();
     const nut = new THREE.Mesh(new THREE.SphereGeometry(rn + 0.04, 32, 16), mai); nut.scale.set(1, 0.55, 1); nut.position.y = nt + 0.05; nut.castShadow = true; /* núm nút dẹt */
     const than = new THREE.Mesh(cyl(rn - 0.01, rn - 0.03, 0.1, 32), mai); than.position.y = nt - 0.01;
-    g.add(co, nut, than);
+    nutG.add(nut, than);
+    g.add(co, nutG);
+    capRef = nutG;
+  } else {
+    g.add(ring, capM);
   }
-  g.add(shadow, innerM, body, ring, capM, label);
-  g.userData = { label, cap: capM, inner: innerM, shadow, h, top: nt, setLabel: (t, sb) => { label.material.map.dispose(); label.material.map = labelTexture(t, sb, name, foot); } };
+  g.add(shadow, innerM, body, label);
+  g.userData = { label, cap: capRef, inner: innerM, shadow, h, top: nutMai ? nt + 0.11 : nt, setLabel: (t, sb) => { label.material.map.dispose(); label.material.map = labelTexture(t, sb, labName, labFoot); } };
   return g;
 }
 
@@ -193,7 +236,7 @@ export function makeSolid(form, { size = 1, color = PAL.stone } = {}) {
   const mat = solidMat(color, 0.95, { flatShading: true });
   const rand = rng(7);
   if (form === 'vien') {
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 * size, 0), mat); m.scale.set(1.2, 0.75, 1); m.position.y = 0.11 * size; m.rotation.y = 0.5; g.add(m);
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085 * size, 0), mat); m.scale.set(1.15, 0.78, 1); m.position.y = 0.062 * size; m.rotation.y = 0.5; g.add(m);
   } else if (form === 'vun') {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + rand(), d = (i === 0 ? 0 : 0.1 + rand() * 0.12) * size, s = (0.055 + rand() * 0.03) * size;

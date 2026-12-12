@@ -79,7 +79,7 @@ export function makeBuret({ cap = 25, vach = 0.1 } = {}) {
   const the = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.4), new THREE.MeshBasicMaterial({ map: theTex })); the.position.z = -0.09; the.visible = false; the.renderOrder = 0; g.add(the);
   U.setThe = (on, mep = 'day') => { the.visible = !!on && lq.visible; if (!the.visible) return; theTex.userData.draw(mep === 'tren'); the.position.y = U.level != null ? menis.position.y - 0.4 * 0.05 : yZ; };
   makeDongChay(g);
-  Object.assign(U, { buret: true, top: L, cap, vach, yZ, yC, setOpen: khoa.userData.setOpen, docY: (r) => yZ - (clamp(r, 0, cap) / cap) * (yZ - yC) });
+  Object.assign(U, { buret: true, top: L, dungTich: cap, vach, yZ, yC, setOpen: khoa.userData.setOpen, docY: (r) => yZ - (clamp(r, 0, cap) / cap) * (yZ - yC) });
   return g;
 }
 
@@ -114,7 +114,7 @@ export function makePipette({ cap = 10 } = {}) {
   [bulb, valve, side].forEach(bong);
   body.add(lq, glass, ring, bulb, valve, side); g.add(body);
   const setUp = (on) => { body.rotation.z = on ? 0 : Math.PI / 2 - 0.044; body.position.set(on ? 0 : (Lp + 0.63) / 2, on ? 0 : 0.027, 0); g.userData.up = !!on; }; /* BM_01: lúc nghỉ nằm ngang cân quanh gốc x = 0, đầu hút bên phải (+x) và quả bóp bên trái (−x) như 2D, cả bầu lẫn quả bóp chạm bàn */
-  g.userData = { cap, setFill, liquid: lq, setUp, up: false, fill: 0, L: Lp + 0.65, yM, top: 0.35 };
+  g.userData = { dungTich: cap, setFill, liquid: lq, setUp, up: false, fill: 0, L: Lp + 0.65, yM, top: 0.35 };
   setUp(false); setFill(0);
   return g;
 }
@@ -217,10 +217,23 @@ export function makeWire({ mau = 'do' } = {}) {
   [tube, clipA, clipB].forEach((m) => { m.userData.noFit = true; });
   g.userData = {
     wire: true, mau, k: 0,
-    setEnds(a, b, k = 1) {
+    setEnds(a, b, k = 1, sideA = null, sideB = null) {
       g.userData.k = k; const vis = k > 0.005 && a && b; tube.visible = clipA.visible = clipB.visible = !!vis; if (!vis) return;
-      const kk = `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.z.toFixed(3)}|${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}|${k.toFixed(3)}`; if (kk === key) return; key = kk;
-      const zb = Math.min(a.z, b.z) - 0.45, pts = [a, V3(a.x, a.y + 0.25, a.z - 0.1), V3(a.x + (b.x - a.x) * 0.25, 0.06, zb), V3(a.x + (b.x - a.x) * 0.75, 0.06, zb), V3(b.x, b.y + 0.25, b.z - 0.1), b];
+      const sKey = `${sideA ? sideA.x.toFixed(2) : ''}:${sideB ? sideB.x.toFixed(2) : ''}`;
+      const kk = `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.z.toFixed(3)}|${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}|${k.toFixed(3)}|${sKey}`; if (kk === key) return; key = kk;
+      const zb = Math.min(a.z, b.z, sideA ? sideA.zB : a.z, sideB ? sideB.zB : b.z) - 0.36;
+      const pts = [a];
+      if (sideA) { /* BM_06 (M08d, G2): rời cọc mặt trước thiết bị (Nguồn DC, Vôn kế) tiến ra +z rồi vòng qua sườn bên ra sau, không đi xuyên qua hộp máy */
+        pts.push(V3(a.x, Math.max(0.08, a.y - 0.12), a.z + 0.09), V3(sideA.x, 0.06, a.z + 0.04), V3(sideA.x, 0.06, zb));
+      } else {
+        pts.push(V3(a.x, a.y + 0.22, a.z - 0.08), V3(a.x + (b.x - a.x) * 0.22, 0.06, zb));
+      }
+      if (sideB) {
+        pts.push(V3(sideB.x, 0.06, zb), V3(sideB.x, 0.06, b.z + 0.04), V3(b.x, Math.max(0.08, b.y - 0.12), b.z + 0.09));
+      } else {
+        pts.push(V3(a.x + (b.x - a.x) * 0.78, 0.06, zb), V3(b.x, b.y + 0.22, b.z - 0.08));
+      }
+      pts.push(b);
       const cur = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), P = cur.getPoints(64), n = Math.max(2, Math.round(64 * clamp(k, 0, 1)) + 1);
       tube.geometry.dispose(); tube.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.slice(0, n)), Math.max(4, n * 2), 0.014, 8, false);
       clipA.position.copy(a).add(V3(0, 0.05, 0)); clipB.position.copy(P[n - 1]).add(V3(0, 0.05, 0)); clipB.visible = k > 0.98;
@@ -297,7 +310,7 @@ export function makeIonColumn({ cap = 50 } = {}) {
   const U = longBinh(g, { rAt: () => rI - 0.004, y0: yN, h: L, lmax: (L - 0.2) / L, liquid: lq });
   makeDongChay(g);
   const c0 = new THREE.Color(0xffffff), c1 = new THREE.Color(0x8a6a4a);
-  Object.assign(U, { cot: true, top: L, cap, setOpen: khoa.userData.setOpen, setNhua: (k) => { resM.color.copy(c0).lerp(c1, clamp(k || 0, 0, 1)); U.nhuaK = k; } });
+  Object.assign(U, { cot: true, top: L, dungTich: cap, setOpen: khoa.userData.setOpen, setNhua: (k) => { resM.color.copy(c0).lerp(c1, clamp(k || 0, 0, 1)); U.nhuaK = k; } });
   return g;
 }
 

@@ -86,15 +86,26 @@ export const LESSONS = [
 // DANG_DUNG (04/12, đợt Antigravity): bài đang dựng theo đợt. Bài học chạy như bài trong READY (nút mode, &buoc=N) nhưng KHÔNG hiện trên menu chọn bài.
 // Chủ duyệt bài thì Lead chuyển dòng sang READY. QUY_TRINH_DOT_ANTIGRAVITY.md mục 3 (M6).
 export const DANG_DUNG = {
-  /* đợt 02 (05/12): */
-  /* đợt 03 (05/12): */ 'CHEM10-17': { modes: ['2d', '3d'] }, 'CHEM12-35': { modes: ['2d', '3d'] },
-
-  /* đợt 05 (05/12): */ 'CHEM11-03': { modes: ['2d', '3d'] }, 'CHEM10-03': { modes: ['2d', '3d'] }, 'CHEM12-08': { modes: ['2d', '3d'] },
-  /* đợt 06 (06/12): */ 'CHEM11-02': { modes: ['2d', '3d'] }, 'CHEM12-48': { modes: ['2d', '3d'] }, 'CHEM12-02': { modes: ['2d', '3d'] }, 'CHEM12-01': { modes: ['2d', '3d'] }, 'CHEM12-46': { modes: ['2d', '3d'] },
-  /* đợt 07 (06/12): */ 'CHEM12-04': { modes: ['2d', '3d'] }, 'CHEM11-20': { modes: ['2d', '3d'] }, 'CHEM11-32': { modes: ['2d', '3d'] }, 'CHEM11-05': { modes: ['2d', '3d'] }, 'CHEM10-10': { modes: ['2d', '3d'] },
-  /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 'CHEM11-40': { modes: ['2d', '3d'] },
+  /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 
 };
 export const READY = {
+  'CHEM10-17': { href: './index.html?bai=CHEM10-17', modes: ['2d', '3d'], title: 'Phản ứng oxi hoá – khử: đinh Fe với CuSO₄ và H₂SO₄ loãng', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM10-03': { href: './index.html?bai=CHEM10-03', modes: ['2d', '3d'], title: 'Nhiệt lượng kế: biến thiên enthalpy', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM10-07': { href: './index.html?bai=CHEM10-07', modes: ['2d', '3d'], title: 'Thí nghiệm Thomson và Rutherford: phát hiện electron và hạt nhân', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM10-10': { href: './index.html?bai=CHEM10-10', modes: ['2d', '3d'], title: 'Xu hướng biến đổi trong một chu kì và một nhóm', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-32': { href: './index.html?bai=CHEM11-32', modes: ['2d', '3d'], title: 'Acetylene: điều chế từ đất đèn và tính chất liên kết ba', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-40': { href: './index.html?bai=CHEM11-40', modes: ['2d', '3d'], title: 'Alcohol: thế Na, oxi hoá bằng CuO và tách nước theo bậc', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-02': { href: './index.html?bai=CHEM11-02', modes: ['2d', '3d'], title: 'Chuẩn độ acid – base: xác định nồng độ NaOH bằng HCl', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-05': { href: './index.html?bai=CHEM11-05', modes: ['2d', '3d'], title: 'Chưng cất và chiết: tách hợp chất hữu cơ bằng cách nào?', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-03': { href: './index.html?bai=CHEM11-03', modes: ['2d', '3d'], title: 'H₂SO₄ đặc: pha loãng an toàn, tính háo nước, oxi hoá mạnh và nhận biết SO₄²⁻', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM11-20': { href: './index.html?bai=CHEM11-20', modes: ['2d', '3d'], title: 'Sulfur cháy trong không khí và trong oxygen', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-48': { href: './index.html?bai=CHEM12-48', modes: ['2d', '3d'], title: 'Chuẩn độ muối Fe(II) bằng dung dịch KMnO₄', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-02': { href: './index.html?bai=CHEM12-02', modes: ['2d', '3d'], title: 'Điện phân dung dịch CuSO₄, NaCl và định luật Faraday', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-35': { href: './index.html?bai=CHEM12-35', modes: ['2d', '3d'], title: 'Kim loại với dung dịch muối: đinh Fe trong CuSO₄', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-04': { href: './index.html?bai=CHEM12-04', modes: ['2d', '3d'], title: 'Thử màu ngọn lửa và phổ phát xạ của ion kim loại', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-46': { href: './index.html?bai=CHEM12-46', modes: ['2d', '3d'], title: 'Nước cứng và các cách làm mềm nước', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-01': { href: './index.html?bai=CHEM12-01', modes: ['2d', '3d'], title: 'Pin Galvani Zn – Cu và pin trái cây', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
+  'CHEM12-08': { href: './index.html?bai=CHEM12-08', modes: ['2d', '3d'], title: 'Xà phòng hoá chất béo', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
   'CHEM11-47': { href: './index.html?bai=CHEM11-47', modes: ['2d', '3d'], title: 'Phản ứng ester hoá: điều chế CH₃COOC₂H₅', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt 04, chủ bảo commit 07/12 */
   'CHEM12-15': { href: './index.html?bai=CHEM12-15', modes: ['2d', '3d'], title: 'Thuỷ phân tinh bột: theo dõi bằng I₂ và thử sản phẩm', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt 04, chủ bảo commit 07/12 */
   'CHEM12-12': { href: './index.html?bai=CHEM12-12', modes: ['2d', '3d'], title: 'Glucose: hai phép thử, ba loại đường', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 01–04, chủ bảo commit 06/12 */
@@ -116,5 +127,5 @@ export const READY = {
   'CHEM10-08': { href: './index.html?bai=CHEM10-08', modes: ['2d', '3d'], title: 'Nguyên tố hoá học · Khối phổ kế', label: 'Thử nghiệm' },
   'CHEM12-38': { href: './index.html?bai=CHEM12-38', modes: ['2d', '3d'], title: 'Nhiệt luyện: vì sao luyện được gang mà không luyện được nhôm bằng CO?', label: 'Thử nghiệm' },
   'CHEM11-04': { href: './index.html?bai=CHEM11-04', modes: ['2d', '3d', 'thuc-te'], title: 'Tổng hợp ammonia: vì sao nhà máy không chạy lạnh cho được nhiều?', label: 'Thử nghiệm' }, // bài thử đầu tiên của sân khấu SA BÀN (27/11); mới có 3D, chưa có giáo viên duyệt
-  'CHEM10-05': { href: './index.html?bai=CHEM10-05', modes: ['2d', '3d', 'thuc-te'], title: 'Nhóm halogen: ai đẩy được ai?', label: 'Thử nghiệm' }, // 2D đang dựng, Thực tế chưa có; 'Thử nghiệm' tới khi đủ nguồn (facts.md D8 đến D11)
+  'CHEM10-05': { href: './index.html?bai=CHEM10-05&ban=b', modes: ['2d', '3d'], title: 'Nhóm halogen: điều chế Cl₂ và tính oxi hoá', label: 'Thử nghiệm' }, /* bản bàn chuẩn B (h10_halogen_ban, đợt 09), chủ bảo commit 12/12; bản cũ h10_nhom_halogen vẫn mở bằng ?bai=CHEM10-05 không tham số */
 };

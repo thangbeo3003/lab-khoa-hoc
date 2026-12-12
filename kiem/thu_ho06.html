@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi" data-font="plex">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../"><!-- trang nằm trong kiem/ nhưng ảnh, mô-đun tính từ gốc app (như kho_do_ban.html) -->
+  <title>Bàn thử động tác họ đợt 06 · Lab Khoa Học</title>
+  <link rel="icon" href="data:,">
+  <!-- BÀN THỬ ĐỘNG TÁC HỌ ĐỢT 06 (06/12, TK2; FINAL_DANG_BAN 7b.2). ?ban=chuando|machdien|pin|g5 &mode=2d|3d &chup=1 (ẩn thanh trên).
+       window.__chay({ ban?, dung?: { id, giay } }) chạy KỊCH BẢN (kiem/thu_ho06_giao_an.js) bằng thời gian ảo (1/30 s mỗi nhịp, không chờ đồng hồ thật), trả window.__ketQua:
+       { mode, ban, kich: [{ id, s, kq: 'dat' | 'loi', dk: [[tên, đúng, số đo]…], loi: [lỗi console…], lời: [lời nhắc…] }], tong }.
+       dung: { id, giay } dừng ĐÚNG giây thứ `giay` của việc `id` rồi đứng hình (thời gian ảo đóng băng) để chụp. window.__ts = 1 trả thời gian về chạy thật.
+       Trang kiểm của TK2 / Lead, không phải bài học. Chạy trọn bộ: tools/thu_ho06.py -->
+  <link rel="stylesheet" href="./src/shell/shell.css">
+  <link rel="stylesheet" href="./src/free/ds.css">
+  <link rel="stylesheet" href="./src/shell/shell_ds.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { display: grid; grid-template-rows: auto minmax(0, 1fr); font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid #e7e6ee; background: #fff; font-size: 14px; }
+    header b { margin-right: 8px; }
+    header a, header button { padding: 4px 10px; border: 1px solid #e7e6ee; border-radius: 999px; color: #090a2b; text-decoration: none; background: #fff; font: inherit; cursor: pointer; }
+    header a.on { background: #6254f4; color: #fff; border-color: #6254f4; }
+    header span#kq { margin-left: 8px; color: #555; }
+    body.chup header { display: none; }
+    #wrap { position: relative; min-height: 0; }
+    #stage { position: absolute; inset: 0; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <header id="hd"></header>
+  <div id="wrap" class="lk is-v3"><div id="stage" class="lk-stage"></div></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { DECL_THU, BAN_THU, KICH } from './kiem/thu_ho06_giao_an.js';
+    const q = new URLSearchParams(location.search), mode = q.get('mode') === '3d' ? '3d' : '2d', ban = BAN_THU.some((b) => b.id === q.get('ban')) ? q.get('ban') : BAN_THU[0].id;
+    if (q.get('chup')) document.body.classList.add('chup');
+    const lien = (b, m) => { const p = new URLSearchParams(location.search); p.set('ban', b); p.set('mode', m); return '?' + p; };
+    document.getElementById('hd').innerHTML = '<b>Bàn thử họ đợt 06</b>' + BAN_THU.map((b) => `<a class="${b.id === ban ? 'on' : ''}" href="${lien(b.id, mode)}">${b.name}</a>`).join('') +
+      ` · <a class="${mode === '2d' ? 'on' : ''}" href="${lien(ban, '2d')}">2D</a><a class="${mode === '3d' ? 'on' : ''}" href="${lien(ban, '3d')}">3D</a> · <button id="chay">Chạy kịch bản bàn này</button><span id="kq"></span>`;
+
+    /* ---- bắt lỗi trang và lỗi console ---- */
+    const loi = [];
+    window.addEventListener('error', (e) => loi.push('error: ' + e.message));
+    window.addEventListener('unhandledrejection', (e) => loi.push('promise: ' + (e.reason && e.reason.message || e.reason)));
+    const ce = console.error.bind(console); console.error = (...a) => { loi.push('console.error: ' + a.map(String).join(' ').slice(0, 300)); ce(...a); };
+
+    const host = document.getElementById('stage');
+    const { createLab } = mode === '3d' ? await import('./src/kit/labset.js') : await import('./src/flat/labset2d.js').then((m) => ({ createLab: m.createLab2d }));
+    const lab = createLab(host, DECL_THU);
+    (await import('./src/kiem/kiem_bo_cuc.js')).ganKiemBoCuc(lab);
+    window.__ts = 1; /* nhân thời gian của khung thật: 0 = đứng hình (sau __chay có dung) */
+    lab.stage.onFrame((dt) => lab.update(dt * window.__ts));
+    lab.stage.insets = { l: 0, r: 0, t: 0.07, b: 0.03 }; lab.stage.setInsets(lab.stage.insets);
+    const msgs = []; lab.on('say', (t) => msgs.push(t));
+    lab.setActive(ban); lab.view(ban, true);
+    window.__lab = lab; window.__mode = mode;
+
+    /* ---- bộ đo: cùng tên, cùng đơn vị (cm, mL, y đi lên) cho 2D và 3D ---- */
+    const V = new THREE.Vector3(), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), d3 = mode === '3d';
+    const it = (B, id) => B.items[id];
+    const pos = (B, id) => { const e = it(B, id); if (!d3) return { x: e.pos.x, y: -e.pos.y }; e.obj.getWorldPosition(V); B.g.worldToLocal(V); return { x: V.x * 10, y: V.y * 10, z: V.z * 10 }; };
+    const homeOf = (B, id) => { const e = it(B, id); return d3 ? { x: e.home.x * 10, y: e.home.y * 10, z: e.home.z * 10 } : { x: e.home.x, y: -e.home.y }; };
+    const U = (B, id) => it(B, id).obj.userData;
+    const trong = (B, id) => { const e = it(B, id); if (!d3) return e.trong && !e.ngoai ? e.trong.id : null; const p = e.obj.parent; return Object.values(B.items).find((h) => h.obj === p && h !== e)?.id || null; };
+    const rBinh = (B, id) => (d3 ? B.vessel[id].R * 10 : B.vessel[id].halfIn());
+    const H = {
+      mode, mL: (B, id) => B.vessel[id].fill * B.vessel[id].cap, fill: (B, id) => B.vessel[id].fill,
+      cach: (B, id) => { const e = it(B, id); return d3 ? e.obj.position.distanceTo(e.home) * 10 : Math.hypot(e.pos.x - e.home.x, e.pos.y - e.home.y); },
+      cao: (B, id) => pos(B, id).y, caoNghi: (B, id) => homeOf(B, id).y,
+      canh: (B) => !!B.focus,
+      theHien: (B, id) => (d3 ? U(B, id) && it(B, id).obj.children.some((c) => c.isMesh && c.geometry.type === 'PlaneGeometry' && c.visible) : !!it(B, id).the),
+      khoaMo: (B, id) => (d3 ? it(B, id).obj.children.some((c) => c.userData && 'open' in c.userData && c.userData.open > 0.02) : it(B, id).mo > 0.02),
+      dongChay: (B, id) => (d3 ? it(B, id).obj.children.some((c) => c.isMesh && c.visible && c.renderOrder === 5 && c.geometry.type === 'CylinderGeometry' && c.geometry.parameters.radiusTop < 0.01) : !!B.stream),
+      giot: (B, id) => (d3 ? it(B, id).obj.children.some((c) => c.isMesh && c.visible && c.renderOrder === 5 && c.geometry.type === 'SphereGeometry') : (B.drops || []).length > 0),
+      pipLen: (B, id) => (d3 ? U(B, id).up : it(B, id).up), pipDay: (B, id) => (d3 ? U(B, id).fill : it(B, id).fill),
+      bat: (B, id) => (d3 ? !!U(B, id).on : !!it(B, id).on), doc: (B, id) => (B.docs && B.docs[id] ? +B.docs[id][0] : null),
+      coat: (B, id) => (d3 ? U(B, id).coatK : it(B, id).coatK), noi: (B, id) => B.noi[id] || 0,
+      mangLen: (B, id) => (d3 ? (U(B, id).mang.position.y - (U(B, id).y0 + U(B, id).mang.geometry.parameters.height / 2)) * 10 : it(B, id).mangY || 0),
+      mangHien: (B, id) => { if (d3) return U(B, id).mang.visible; const o = it(B, id).spec.opts || {}, on = typeof o.mang === 'function' ? !!o.mang(B) : !!o.mang; return on || !!it(B, id).mangLift; },
+      nam: (B, id) => { const e = it(B, id); return d3 ? !!U(B, id).nam : Math.abs(e.pos.rot || 0) > 0.5 || (!e.up06 && (!e.cam || !!e.ngoai)); },
+      tren: (B, id, can) => Math.abs(pos(B, id).x - pos(B, can).x) < 9,
+      trong, canGam: (B, id) => (d3 ? U(B, id).value : it(B, id).value),
+      cachChoBinh: (B, id) => { const e = it(B, id), h = trong(B, id); if (!h) return 99; return d3 ? e.obj.position.distanceTo(e.homeCam) * 10 : Math.hypot(e.pos.x - e.home.x, e.pos.y - e.home.y); },
+      cachNgang: (B, id, h) => { const a = pos(B, id), b = pos(B, h); return Math.hypot(a.x - b.x, (a.z || 0) - (b.z || 0)); },
+      banKinh: rBinh,
+      caoHonMieng: (B, id, h) => { const m = d3 ? B.vessel[h].mouth().y * 10 : -B.vessel[h].mouth().y; return pos(B, id).y > m; },
+      thapHonDinh: (B, id, h) => { const e = it(B, h); const dinh = d3 ? pos(B, h).y + U(B, h).top * 10 : -(e.elev + e.h); const y = pos(B, id).y; return d3 ? y < dinh : y < -dinh; },
+      khoangMin: (B, ids) => { let m = 1e9; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = pos(B, ids[i]), b = pos(B, ids[j]); m = Math.min(m, Math.hypot(a.x - b.x, (a.z || 0) - (b.z || 0))); } return +m.toFixed(2); },
+      /* vòi buret lọt cổ bình: lệch ngang < 0,5 cm, đầu vòi thấp hơn miệng bình 0 … 5 cm */
+      voiLotCo: (B, bu, fl) => { const t = pos(B, bu), m = d3 ? { x: B.vessel[fl].mouth().x * 10, y: B.vessel[fl].mouth().y * 10, z: B.vessel[fl].mouth().z * 10 } : { x: B.vessel[fl].mouth().x, y: -B.vessel[fl].mouth().y }, depth = m.y - t.y, dx = Math.hypot(t.x - m.x, (t.z || 0) - (m.z || 0)); return [dx < 0.5 && depth >= 0 && depth <= 5, +depth.toFixed(2)]; },
+    };
+    window.__H = H;
+
+    /* ---- chạy kịch bản bằng thời gian ảo ---- */
+    const TIEN = 1 / 30, tien = (g) => { for (let n = Math.round(g / TIEN); n > 0; n--) lab.update(TIEN); };
+    const cho = (B, max = 120) => { let t = 0; while (B.seq.busy() && t < max) { lab.update(TIEN); t += TIEN; } return t; };
+    const phut = (ds) => ds.map(([t, ok, so]) => [t, !!ok, typeof so === 'number' ? +so.toFixed(4) : so === undefined ? null : so]);
+    window.__chay = (opt = {}) => {
+      const bid = opt.ban || ban, B = lab.benches[bid], kich = [], t0 = performance.now();
+      window.__ts = 0; lab.setActive(bid); lab.view(bid, true); lab.reset(bid); tien(0.5);
+      for (const e of KICH[bid]) {
+        const ctx = { truoc: e.chup ? e.chup(H, B) : {} }, l0 = loi.length; msgs.length = 0; const r = { id: e.id, s: e.s, dk: [], loi: [], loiNhac: [] };
+        let ok; try { ok = lab.act(bid, e.s, e.k); } catch (x) { loi.push('ném lỗi: ' + x.message); ok = false; }
+        if (e.chan) {
+          r.dk.push(['việc bị chặn (act trả false)', ok === false, ok]); const nhac = msgs[msgs.length - 1] || '';
+          r.dk.push(['lời nhắc cuối khớp ' + e.chan, e.chan.test(nhac), nhac]); r.dk.push(...phut(e.kiem(H, B, ctx)));
+        } else if (!ok) { r.dk.push(['việc làm được', false, msgs[msgs.length - 1] || null]); }
+        else {
+          let dung = opt.dung && opt.dung.id === e.id;
+          if (e.giua || dung) { const t = dung ? opt.dung.giay : e.giua.t; tien(t); if (e.giua && !dung) r.dk.push(...phut(e.giua.kiem(H, B, ctx).map(([a, b, c]) => ['giữa việc (' + t + ' s): ' + a, b, c]))); }
+          if (dung) { r.dung = true; kich.push(r); r.loi = loi.slice(l0); Object.values(lab.benches).forEach((b) => { b.seq.tick = () => {}; }); window.__ts = 1; /* đóng băng hoạt cảnh (seq) nhưng máy quay, cận cảnh vẫn chạy thời gian thật: chờ ~3 s rồi chụp */ return (window.__ketQua = { mode, ban: bid, kich, dung: e.id, tong: null }); }
+          const t = cho(B); r.giay = +t.toFixed(2); r.dk.push(['xong trong ≤ 120 s', t < 120, t]);
+          r.dk.push(...phut(e.kiem(H, B, ctx)));
+        }
+        r.loi = loi.slice(l0); r.loiNhac = msgs.slice(); r.dk.push(['không lỗi console / trang', r.loi.length === 0, r.loi.length]);
+        r.kq = r.dk.every(([, d]) => d) ? 'dat' : 'loi'; kich.push(r);
+      }
+      window.__ts = 1; const tong = { dat: kich.filter((r) => r.kq === 'dat').length, loi: kich.filter((r) => r.kq === 'loi').length, ms: Math.round(performance.now() - t0) };
+      document.getElementById('kq').textContent = ` ${tong.dat} đạt · ${tong.loi} lỗi`;
+      return (window.__ketQua = { mode, ban: bid, kich, tong, loiTrang: loi.slice() });
+    };
+    document.getElementById('chay').onclick = () => { const r = window.__chay(); console.log(JSON.stringify(r.tong)); };
+    window.__sanSang = true;
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 // Đơn vị: cm thật, y âm là đi lên (như labset2d); gốc món ở chân món, pos.rot quay quanh gốc (dương = theo chiều kim đồng hồ trên màn).
 // Ảnh: kho assets/flat (bunsen, flame_loop, spectroscope, cobalt_glass, deflag_spoon, condenser, sep_funnel, distill_flask LAB-012; gas_receiver, trough, carbide_lumps).
 // Điểm trên ảnh (điểm ảnh gốc) đo bằng PIL trên chính ảnh, ghi ở bảng DIEM.
-import { NOI_NUOC, LUA_XANH, val, ho07Moi, tenGoc, chip07, denBat, nuocMo, denCua, dayCua, mauDay, nhungMau, ruaDay, dotDay, chanHo07, nhacApSuat, datApSuat, khungNhin, cumBoLap } from '../kit/ho_07_chung.js';
+import { NOI_NUOC, LUA_XANH, val, ho07Moi, tenGoc, chip07, denBat, nuocMo, denCua, dayCua, mauDay, nhungMau, ruaDay, dotDay, chanHo07, nhacApSuat, datApSuat, khungNhin, cumBoLap, klrCuaLo, laKimLoaiKiem, noiTrenChat } from '../kit/ho_07_chung.js';
 
 export const KIND2D_07 = {
   burner: { img: 'bunsen', h: 16, r: true, name: 'Đèn khí' },
@@ -31,8 +31,8 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math
 const toHex = (c) => (typeof c === 'string' ? c : '#' + (c >>> 0).toString(16).padStart(6, '0'));
 const R = (a, p) => ({ x: p.x * Math.cos(a) - p.y * Math.sin(a), y: p.x * Math.sin(a) + p.y * Math.cos(a) });
 const cong = (p, q) => ({ x: p.x + q.x, y: p.y + q.y });
-/* bình được đặt lên mặt bếp cùng cột (7b.1 G4): bình của bộ lắp (tram 'bo') hoặc bình cất có mực */
-export const trenBep = (it) => it.spec.tram === 'bo' || it.kind === 'sideflask';
+/* bình được đặt lên mặt bếp cùng cột (7b.1 G4 + BM_06 M06c): bình của bộ lắp (tram 'bo'/'bep'), bình cất hoặc cốc đun cách thuỷ cùng cột bếp */
+export const trenBep = (it) => it.spec.tram === 'bo' || it.spec.tram === 'bep' || it.kind === 'sideflask' || it.kind === 'beaker';
 
 /* K của món theo khai báo: bình cất có nhánh khai opts.vessel → bình phản ứng có mực (cap mL, mặc định 250) */
 export function kOf07(spec, K) {
@@ -78,6 +78,7 @@ export function taoHo07(H) {
     B.ngung = (id, k, h) => { const it = B.items[id]; if (it) it.ngung07 = k > 0.01 ? { k: clamp(k, 0, 1), hex: h != null ? toHex(h) : (it.ngung07 && it.ngung07.hex) || '#dfeaf0' } : null; };
     B.ngonLua = (id, k, h, phu) => { const it = B.items[id]; if (!it) return; if (it.kind === 'burner') { B.den07[id] = k > 0.01; it.lua07 = h ? { hex: toHex(h), lan: phu ? toHex(phu) : null } : null; } else it.lua07 = k > 0.01 ? { k: clamp(k, 0, 1), hex: h != null ? toHex(h) : '#ffcf33', muoi: phu ? toHex(phu) : null } : null; };
     B.khi = (id, k, h) => { const it = B.items[id]; if (it) it.khi07 = k > 0.01 ? { k: clamp(k, 0, 1), hex: h != null ? toHex(h) : '#dfe6ea' } : null; };
+    B.chat = (id, k, h) => { const it = B.items[id]; if (!it) return; it.chatSet07 = true; const kk = clamp(+k || 0, 0, 1); it.chat07 = kk > 0.01 ? { k: kk, hex: h != null ? toHex(h) : (it.chat07 && it.chat07.hex) || '#ebd234' } : null; }; /* BM_06 (M07b): lượng & màu chất rắn trên muôi đốt */
     B.lap = (id) => B.lap07[id] || null;
     /* điểm đo cho bàn thử (cm, y đi lên; cùng nghĩa ở 3D, z = 0) */
     B.diem07 = (id, loai) => { const it = B.items[id]; if (!it) return null; const rot = it.pos.rot || 0; let p = null;
@@ -89,7 +90,11 @@ export function taoHo07(H) {
     its(B).forEach((it) => {
       const v = B.vessel[it.id], m = it.m, f = B.lop && it.spec.lop === 'sau' ? 0.9 : 1;
       if (it.kind === 'gasjar') { const cap = (it.spec.opts || {}).cap || 500; it.cap07 = cap; it.h = (Math.max(6, cap / 47.8) + 0.4) * f; it.w = 9.06 * f; it.L = it.R = 4.6 * f; }
-      if (it.kind === 'loop' && m) it.tipX07 = (m.left + 25 - m.cx) * it.s;
+      if (it.kind === 'loop') {
+        if ((it.spec.opts || {}).chat === 'Cu') { it.w = 18; it.h = 1.3; it.L = it.R = 9; it.tipX07 = -7.8; }
+        else if (m) it.tipX07 = (m.left + 25 - m.cx) * it.s;
+      }
+      if (it.kind === 'cobalt') { it.w = 5.0; it.h = 6.2; it.L = it.R = 2.5; }
       if (it.kind === 'deflag' && m) { it.uh = it.h; it.uw = it.w; it.cx07 = (DIEM.muoi.chenX - m.cx) * it.s; it.cy07 = -0.6 * (it.uh / 30); it.w = it.uh; it.L = it.R = it.uh / 2; it.h = Math.max(4.4, it.uw * 0.82); it.aUp07 = -Math.PI / 2; } /* BM_01: nằm ngang trên bàn lúc nghỉ như 3D (chén trái, đĩa + móc phải), cầm đi thì dựng đứng aUp07 */
       if (it.kind === 'condenser' && m) { it.L07 = (DIEM.sh.x1 - DIEM.sh.x0) * it.s; it.AX07 = (m.bottom - DIEM.sh.truc) * it.s; }
       if (it.kind === 'sepfunnel' && v) { const sc = it.h / 24; v.floor = () => 8.7 * sc; v.halfIn = () => 2.6 * sc; it.L = Math.max(it.L, 6.8 * sc); } /* lòng phễu tính từ đáy bầu; trụ giá bên trái */
@@ -138,15 +143,16 @@ export function taoHo07(H) {
     const L = B.boCuc, ls = lapSteps(B), lapIds = new Set(ls.map((s) => s.item)), ranh = !B.seq.busy();
     if (moi) {
       its(B).forEach((g) => { if (!g.dx07) return; const k = L && L.cot[g.id]; its(B).forEach((it) => { if (it === g || (k && it.spec.lop && !it.host && L.cot[it.id] === k)) it.home.x += g.dx07; }); });
-      its(B).forEach((it) => { it.treo07 = false; if (!B.vessel[it.id] || !trenBep(it) || !L) return; const pl = its(B).find((q) => q.kind === 'hotplate' && q !== it && L.cot[q.id] && L.cot[q.id] === L.cot[it.id]); if (pl) { const dy = pl.m && pl.m.deck ? (pl.m.bottom - pl.m.deck[1]) * pl.s : pl.h * 0.75; it.elev = pl.elev + dy; it.home.y = -it.elev; it.treo07 = true; } });
-      its(B).forEach((it) => { if (it.kind === 'sepfunnel') { it.elev += CAO_PHEU * (it.h / 24); it.home.y = -it.elev; it.treo07 = true; } if (lapIds.has(it.id)) it.home0 = { x: it.home.x, y: it.home.y }; });
+      its(B).forEach((it) => { it.treo07 = false; if (!(B.vessel[it.id] || it.kind === 'beaker') || !trenBep(it) || !L) return; const pl = its(B).find((q) => q.kind === 'hotplate' && q !== it && L.cot[q.id] && L.cot[q.id] === L.cot[it.id]); if (pl) { const dy = pl.m && pl.m.deck ? (pl.m.bottom - pl.m.deck[1]) * pl.s : pl.h * 0.75; it.elev = pl.elev + dy; it.home.y = -it.elev; it.treo07 = true; } });
+      its(B).forEach((it) => { if (it.kind === 'sideflask' && !it.treo07 && it.spec.tram === 'bo' && it.elev <= 4.5) { it.elev += 1.4; it.home.y = -it.elev; it.treo07 = true; } }); /* BM_06 (M10d): bình cầu nhánh kẹp trên giá sắt không bếp đứng cao hơn đế đen của clamp */
+      its(B).forEach((it) => { if (it.kind === 'sepfunnel') { it.elev += CAO_PHEU * (it.h / 24); it.home.y = -it.elev; it.treo07 = true; } if (it.kind === 'dropfunnel' && lapIds.has(it.id)) { it.elev += 2.2; it.home.y = -it.elev; it.treo07 = true; } if (lapIds.has(it.id)) it.home0 = { x: it.home.x, y: it.home.y }; });
     }
     if (ls.length) {
       const P = tuTheLap(B, (s) => !!B.lap07[s.item]);
       lapIds.forEach((id) => {
         const it = B.items[id], p = B.lap07[id] && P[id]; if (!it) return;
         if (p) { it.home.x = p.x; it.home.y = p.y; it.rot07 = p.rot; } else if (it.home0) { it.home.x = it.home0.x; it.home.y = it.home0.y; it.rot07 = 0; }
-        it.elev = -it.home.y; it.treo07 = !!p || it.kind === 'sepfunnel';
+        it.elev = -it.home.y; it.treo07 = !!p || it.kind === 'sepfunnel' || (it.kind === 'dropfunnel' && lapIds.has(it.id));
         if (ranh) { it.pos.x = it.home.x; it.pos.y = it.home.y; it.pos.rot = it.rot07 || 0; }
       });
       B.pipes.forEach((p) => { if (anLap(B, p.a.id, p.b.id)) p.on = false; });
@@ -166,8 +172,8 @@ export function taoHo07(H) {
     ho07Moi(B); khung().hide(); B.muoiTrong = null;
     its(B).forEach((it) => {
       if (it.kind === 'burner') { it.lua07 = null; chip07(B, it.id, 'tắt'); }
-      if (it.kind === 'loop') { it.mau07 = null; chip07(B, it.id, 'sạch'); }
-      if (it.kind === 'deflag') { it.chat07 = null; it.lua07 = null; it.dia07 = null; it.trong = null; }
+      if (it.kind === 'loop') { it.mau07 = null; if ((it.spec.opts || {}).chat === 'Cu') { if (it.spec.tag) B.tag(it.id, it.spec.tag); } else chip07(B, it.id, 'sạch'); }
+      if (it.kind === 'deflag') { it.chatSet07 = false; it.mauBot07 = null; it.chat07 = null; it.lua07 = null; it.dia07 = null; it.trong = null; }
       if (it.kind === 'gasjar') { it.lid07 = 0; it.khi07 = null; it.vol = null; }
       if (it.kind === 'condenser') { it.nuoc07 = undefined; it.ngung07 = null; }
       if (it.kind === 'sepfunnel') { it.mo07 = 0; it.nut07 = true; it.xa07 = null; if (it.spec.tag) B.tag(it.id, it.spec.tag); }
@@ -184,12 +190,26 @@ export function taoHo07(H) {
   function tick(B, dt) {
     const M = B.muoiTrong; if (!M) return;
     const S = M.S;
-    if (!M.ve) { const k = M.s.tam != null ? clamp(+val(M.s.tam, B) || 0, 0, 1) : 1, h = val(M.s.color, B); S.lua07 = { k, hex: h != null ? toHex(h) : (S.lua07 && S.lua07.hex) || '#6f8cff' }; M.t += dt; }
+    if (!M.ve) {
+      const k = M.s.tam != null ? clamp(+val(M.s.tam, B) || 0, 0, 1) : 1, h = val(M.s.color, B);
+      S.lua07 = { k, hex: h != null ? toHex(h) : (S.lua07 && S.lua07.hex) || '#6f8cff' }; M.t += dt;
+      if (!S.chatSet07) {
+        const tagTxt = (B.shown && B.shown[S.id]) || S.spec.tag || '';
+        if (k > 0.01 && S.chat07) S.chat07.k = Math.max(0.18, 1 - M.t * 0.22);
+        else if (k <= 0.01) S.chat07 = /\bdư\b/i.test(tagTxt) ? { k: 0.45, hex: S.mauBot07 || '#ebd234' } : null;
+      }
+    }
     if (!M.ve && !B.seq.busy() && (B.run ? B.run.done : M.t > 2)) {
       M.ve = true; const J = M.J, aU = S.aUp07 || 0;
+      if (!S.chatSet07) {
+        const tagTxt = (B.shown && B.shown[S.id]) || S.spec.tag || '';
+        const con = M.s.con != null ? clamp(+val(M.s.con, B) || 0, 0, 1) : /\bdư\b/i.test(tagTxt) ? 0.45 : 0;
+        S.chat07 = con > 0.01 ? { k: con, hex: S.mauBot07 || '#ebd234' } : null;
+      }
+      setFocus(B, [J.id, S.id]);
       const seq = [di(S, () => ({ P: { x: J.pos.x, y: J.pos.y - J.h - 4 }, a: aU }), 0.6),
         { dur: 0.02, start() { S.trong = null; S.lua07 = null; S.dia07 = null; B.chay07[S.id] = false; } }, ...veNghi(S, 0.7), { dur: 0.4, fn: (k) => { J.lid07 = 1 - k; } }];
-      B.seq.play(seq, () => { B.muoiTrong = null; });
+      B.seq.play(seq, () => { B.muoiTrong = null; setFocus(B, [J.id, S.id]); });
     }
   }
 
@@ -204,15 +224,61 @@ export function taoHo07(H) {
     const B = it.B, C = c();
     switch (it.kind) {
       case 'burner': drawFlatImg(C, it.img, it.s); if (denBat(B, it.id)) { const L7 = it.lua07 || {}; veLua(C, 0, -it.h + 0.05, LUA_H, L7.hex || mauDen(it), L7.lan, 0.55); } return true;
-      case 'loop': drawFlatImg(C, it.img, it.s); if (it.mau07) { C.save(); C.fillStyle = rgba(it.mau07, 0.95); C.strokeStyle = 'rgba(60,60,60,0.5)'; C.lineWidth = 0.03; C.beginPath(); C.arc(it.tipX07, -it.h * 0.5, 0.24, 0, 6.3); C.fill(); C.stroke(); C.restore(); } return true;
-      case 'cobalt': drawFlatImg(C, it.img, it.s, { alpha: 0.85 }); return true;
+      case 'loop': if ((it.spec.opts || {}).chat === 'Cu') return veDayCu(it, C); drawFlatImg(C, it.img, it.s); if (it.mau07) { C.save(); C.fillStyle = rgba(it.mau07, 0.95); C.strokeStyle = 'rgba(60,60,60,0.5)'; C.lineWidth = 0.03; C.beginPath(); C.arc(it.tipX07, -it.h * 0.5, 0.24, 0, 6.3); C.fill(); C.stroke(); C.restore(); } return true;
+      case 'cobalt': return veCobalt(it, C);
       case 'deflag': return veMuoi(it, C);
       case 'gasjar': return veBinhThu(it, C);
       case 'condenser': return veSinhHan(B, it, C);
       case 'sepfunnel': return vePheu(B, it, C);
+      case 'dropfunnel': if (!B.lap07[it.id] && it.treo07) veGiaPheuNho(it, C); return false;
       case 'sideflask': return B.vessel[it.id] ? veBinhCat(B, it, C) : false;
       default: return false;
     }
+  }
+  function veDayCu(it, C) { /* BM_04 (mục 21): dây đồng xoắn có cán thuỷ tinh cách nhiệt, đầu lò xo 5 vòng đổi 3 màu (#c8643b đỏ đồng / #25272b CuO đen / #e06d44 Cu đỏ sáng) */
+    const y = -it.h * 0.5, col = it.mau07 || '#c8643b', toi = /^#([0-3][0-9a-f])/i.test(col);
+    C.save();
+    const g = C.createLinearGradient(0, y - 0.24, 0, y + 0.24); g.addColorStop(0, '#eef5f8'); g.addColorStop(0.5, '#c7d8e0'); g.addColorStop(1, '#8fa3ae');
+    C.fillStyle = g; C.strokeStyle = 'rgba(60,78,88,0.65)'; C.lineWidth = 0.05; C.beginPath(); C.roundRect(1.2, y - 0.23, 7.6, 0.46, 0.22); C.fill(); C.stroke();
+    C.fillStyle = 'rgba(255,255,255,0.72)'; C.fillRect(1.5, y - 0.14, 7.0, 0.08);
+    C.strokeStyle = '#9b4827'; C.lineWidth = 0.2; C.lineCap = 'round'; C.beginPath(); C.moveTo(1.25, y); C.lineTo(-5.65, y); C.stroke();
+    C.strokeStyle = '#d8754b'; C.lineWidth = 0.09; C.beginPath(); C.moveTo(1.2, y - 0.03); C.lineTo(-5.6, y - 0.03); C.stroke();
+    for (let i = 0; i < 5; i++) {
+      const cx = -5.9 - i * 0.65;
+      C.strokeStyle = toi ? '#141619' : rgba(col, 1, 0.72); C.lineWidth = 0.24; C.beginPath(); C.ellipse(cx, y, 0.24, 0.38, 0.22, 0, Math.PI * 2); C.stroke();
+      C.strokeStyle = col; C.lineWidth = 0.15; C.beginPath(); C.ellipse(cx, y, 0.24, 0.38, 0.22, 0, Math.PI * 2); C.stroke();
+      if (!toi) { C.strokeStyle = 'rgba(255,225,205,0.65)'; C.lineWidth = 0.05; C.beginPath(); C.ellipse(cx - 0.04, y - 0.04, 0.22, 0.34, 0.22, 3.4, 5.4); C.stroke(); }
+    }
+    C.restore();
+    return true;
+  }
+  function veCobalt(it, C) { /* BM_04 (mục 17): tấm kính lọc mỏng xanh cobalt trong mờ (LAB-028) trong khung viền thép mảnh + cán cầm và chân đế nhỏ, khớp khối 3D makeCobalt */
+    const wK = 4.8, hK = 4.4, cy = -3.9, x0 = -wK / 2, y0 = cy - hK / 2;
+    C.save();
+    C.fillStyle = '#23272e'; C.beginPath(); C.ellipse(0, -0.14, 1.4, 0.26, 0, 0, Math.PI * 2); C.fill();
+    C.fillStyle = '#2f353e'; C.fillRect(-0.18, y0 + hK, 0.36, -0.14 - (y0 + hK));
+    C.fillStyle = 'rgba(255,255,255,0.22)'; C.fillRect(-0.08, y0 + hK, 0.08, -0.14 - (y0 + hK));
+    C.save(); C.beginPath(); C.roundRect(x0 + 0.14, y0 + 0.14, wK - 0.28, hK - 0.28, 0.14); C.clip();
+    if (IM[it.img] && it.m) { C.globalAlpha = 0.76; C.drawImage(IM[it.img], x0, y0, wK, hK); C.globalAlpha = 1; }
+    else { C.fillStyle = 'rgba(18,36,178,0.74)'; C.fillRect(x0, y0, wK, hK); }
+    const gl = C.createLinearGradient(x0, y0, x0 + wK, y0 + hK);
+    gl.addColorStop(0, 'rgba(200,224,255,0.28)'); gl.addColorStop(0.32, 'rgba(255,255,255,0.06)'); gl.addColorStop(0.52, 'rgba(205,228,255,0.24)'); gl.addColorStop(0.68, 'rgba(20,40,160,0)'); gl.addColorStop(1, 'rgba(180,210,255,0.16)');
+    C.fillStyle = gl; C.fillRect(x0, y0, wK, hK); C.restore();
+    C.strokeStyle = '#2d323a'; C.lineWidth = 0.2; C.beginPath(); C.roundRect(x0 + 0.1, y0 + 0.1, wK - 0.2, hK - 0.2, 0.18); C.stroke();
+    C.strokeStyle = 'rgba(215,225,240,0.42)'; C.lineWidth = 0.05; C.beginPath(); C.roundRect(x0 + 0.19, y0 + 0.19, wK - 0.38, hK - 0.38, 0.12); C.stroke();
+    C.restore();
+    return true;
+  }
+  function veGiaPheuNho(it, C) { /* BM_04 (mục 19): giá vòng sắt đỡ phễu nhỏ giọt ở trạng thái chưa lắp (đứng yên ở chỗ nghỉ, cuống cách mặt bàn 2,2 cm) */
+    C.save(); C.rotate(-(it.pos.rot || 0)); C.translate(it.home.x - it.pos.x, it.home.y - it.pos.y);
+    const day = 2.2, rx = -3.4, yv = -it.h * 0.56;
+    C.fillStyle = '#2b2f35'; C.beginPath(); C.roundRect(-5.0, day - 0.45, 4.4, 0.45, 0.12); C.fill();
+    C.fillStyle = '#9aa2aa'; C.fillRect(rx - 0.18, yv - 2.2, 0.36, day - (yv - 2.2) - 0.4);
+    C.fillStyle = 'rgba(255,255,255,0.35)'; C.fillRect(rx - 0.11, yv - 2.2, 0.09, day - (yv - 2.2) - 0.4);
+    C.fillStyle = '#5b6168'; C.fillRect(rx - 0.35, yv - 0.32, 0.7, 0.64);
+    C.fillStyle = '#8c949c'; C.fillRect(rx, yv - 0.09, -rx - 1.5, 0.18);
+    C.strokeStyle = '#7d858d'; C.lineWidth = 0.17; C.beginPath(); C.ellipse(0, yv, 1.6, 0.32, 0, 0, Math.PI * 2); C.stroke();
+    C.restore();
   }
   function veMuoi(it, C) {
     const m = it.m, s = it.s, im = IM[it.img], D = DIEM.muoi, uh = it.uh || it.h; if (!m || !im) return false;
@@ -240,6 +306,11 @@ export function taoHo07(H) {
   function veSinhHan(B, it, C) {
     const m = it.m, s = it.s, D = DIEM.sh; if (!m) return false;
     const xa = (D.aoX[1] - m.cx) * s, ya0 = (D.ao[0] - m.bottom) * s, ya1 = (D.ao[1] - m.bottom) * s, yo0 = (D.ong[0] - m.bottom) * s, yo1 = (D.ong[1] - m.bottom) * s, L = it.L07, t = T0();
+    if (!B.lap07[it.id] && lapSteps(B).some((q) => q.item === it.id)) { /* BM_04 (mục 19): đôi gối đỡ chữ V đỡ sinh hàn khi chưa lắp */
+      C.save(); C.rotate(-(it.pos.rot || 0)); C.translate(it.home.x - it.pos.x, it.home.y - it.pos.y); C.fillStyle = '#343941';
+      [-xa * 0.72, xa * 0.72].forEach((xg) => { C.beginPath(); C.moveTo(xg - 0.55, 0); C.lineTo(xg + 0.55, 0); C.lineTo(xg + 0.42, ya1 + 0.25); C.lineTo(xg, ya1 + 0.55); C.lineTo(xg - 0.42, ya1 + 0.25); C.closePath(); C.fill(); });
+      C.restore();
+    }
     if (nuocMo(B, it.id)) { /* áo nước xanh nhạt; vạch sáng chạy từ vòi vào (dưới, đầu thấp bên phải) tới vòi ra (trên, đầu cao bên trái) */
       C.save(); C.fillStyle = 'rgba(120,190,245,0.42)'; C.fillRect(-xa, ya0, 2 * xa, yo0 - ya0); C.fillRect(-xa, yo1, 2 * xa, ya1 - yo1);
       C.fillStyle = 'rgba(235,248,255,0.55)'; for (let i = 0; i < 7; i++) { const x = xa - ((t * 3.2 + i * (2 * xa / 7)) % (2 * xa)); C.fillRect(x, ya0 + 0.15, 0.9, 0.12); C.fillRect(x + 0.5, ya1 - 0.27, 0.9, 0.12); } C.restore();
@@ -300,7 +371,7 @@ export function taoHo07(H) {
       const it = B.items[s.item], on = s.on != null ? !!s.on : !denBat(B, it.id), y0 = it.home.y, T = s.to && B.items[s.to];
       setFocus(B, [it.id, ...(T ? [T.id] : [])]);
       const seq = [{ dur: 0.3, fn: (k) => { it.pos.y = y0 + 0.15 * Math.sin(Math.PI * k); } },
-        { dur: 0.02, start() { B.den07[it.id] = on; if (it.kind === 'burner') chip07(B, it.id, on ? 'lửa xanh' : 'tắt'); else if (it.kind === 'lamp') it.lit = on; } }];
+        { dur: 0.02, start() { B.den07[it.id] = on; if (it.kind === 'burner') chip07(B, it.id, on ? 'lửa xanh' : 'tắt'); else if (it.kind === 'lamp') { it.lit = on; if (!T) chip07(B, it.id, on ? 'đang cháy' : 'tắt'); } } }];
       if (T && on && portL(T)) {
         const p0 = { ...it.home };
         seq.push({ dur: 0.9, start() { const t = dauOng(T); this.q = { x: t.x + 0.4, y: t.y + it.h + 1.4 }; }, fn(k) { hop(it, p0, this.q, 3)(k); } },
@@ -315,29 +386,32 @@ export function taoHo07(H) {
     sample(B, s, o) {
       const I = B.items[s.item], fid = (typeof s.from === 'function' ? s.from(B, o) : s.from) || (o && o.item), src = B.items[fid]; if (!I || !src) return [{ dur: 0.05 }];
       setFocus(B, [I.id, src.id]);
-      const xb = src.tang === 'T3' ? xuongBan(B, src) : null, seq = xb ? [...xb.down] : [], muoi = I.kind === 'deflag', a = I.kind === 'loop' ? -1.0 : muoi ? (I.aUp07 || 0) : 0;
-      const mo = () => ({ x: src.pos.x, y: src.pos.y - src.h }), tren = () => ({ P: { x: mo().x, y: mo().y - 4 }, a }), vao = () => ({ P: { x: mo().x, y: mo().y + (muoi ? 1.0 : 1.8) }, a });
+      const vSrc = B.vessel[src.id], xb = src.tang === 'T3' ? xuongBan(B, src) : null, seq = xb ? [...xb.down] : [], muoi = I.kind === 'deflag', a = I.kind === 'loop' ? (vSrc ? -1.48 : -1.0) : muoi ? (I.aUp07 || 0) : 0;
+      const mo = () => ({ x: src.pos.x, y: src.pos.y - src.h }), tren = () => ({ P: { x: mo().x, y: mo().y - 4 }, a }), vao = () => ({ P: { x: mo().x, y: vSrc ? Math.min(src.pos.y - 1.6, vSrc.surfaceY() + 0.4) : mo().y + (muoi ? 1.0 : 1.8) }, a });
       seq.push({ dur: 0.25, start() { if (src.K.label) src.cap = false; } }, di(I, tren, 0.7, 3), di(I, vao, 0.35),
-        { dur: 0.5, start() { if (muoi) I.chat07 = { k: 1, hex: toHex(s.powderHex || '#ebd234') }; else { nhungMau(B, I.id); I.mau07 = toHex(s.color || (o && o.color) || '#f1f1ee'); } } },
+        { dur: 0.5, start() { if (muoi) { const pHex = toHex(val(s.powderHex, B) || '#ebd234'); I.mauBot07 = pHex; I.chatSet07 = false; I.chat07 = { k: 1, hex: pHex }; } else { nhungMau(B, I.id); const cM = val(s.color ?? s.tip ?? (o && o.color), B); I.mau07 = toHex(cM != null ? cM : '#f1f1ee'); } } },
         di(I, tren, 0.35), ...veNghi(I, 0.6), { dur: 0.2, start() { if (src.K.label) src.cap = true; } });
       if (xb) seq.push(...xb.up);
       return seq;
     },
-    /* ĐỐT (G3.2): đầu vòng dây / chén muôi vào lửa đèn dur giây; lửa đèn nhuộm s.color (dây bẩn: lẫn màu cũ, G3.4) rồi về màu gốc. Muôi: chất chảy (s.melt), bắt cháy (lửa màu s.color),
+    /* ĐỐT (G3.2): đầu vòng dây / chén muôi vào lửa đèn dur giây; lửa đèn nhuộm s.color (dây bẩn: lẫn màu cũ, G3.4) rồi về màu gốc; s.tip đổi màu đầu dây (dây Cu phủ CuO đen). Muôi: chất chảy (s.melt), bắt cháy (lửa màu s.color),
        giữ cháy cạnh bình thu khí chờ việc lower. role 'prepare', không mở lượt chạy */
     flame(B, s) {
-      const I = B.items[s.item], T = B.items[denCua(B, s)], dur = s.dur ?? 2, h0 = val(s.color, B), hex = h0 != null ? toHex(h0) : null; if (!I || !T) return [{ dur: 0.05 }];
+      const I = B.items[s.item], T = B.items[denCua(B, s)], dur = s.dur ?? 2, h0 = val(s.color, B), hex = h0 != null ? toHex(h0) : null, t0 = s.tip != null ? val(s.tip, B) : null, tipHex = t0 != null ? toHex(t0) : null; if (!I || !T) return [{ dur: 0.05 }];
       setFocus(B, [I.id, T.id]);
       if (I.kind === 'deflag') {
-        const aU = I.aUp07 || 0, J = its(B).find((q) => q.kind === 'gasjar' && q.visible);
-        const seq = vaoLua(B, I, T, dur, (k) => { I.chat07 = { k: 1, hex: toHex(k < 0.5 ? s.powderHex || '#ebd234' : s.melt || '#b87b1e') }; if (k > 0.55) I.lua07 = { k: Math.min(1, (k - 0.55) * 3), hex: hex || '#6f8cff' }; }, aU);
+        const aF = Math.max(I.aUp07 || -1.57, -0.34), aW = Math.max(I.aUp07 || -1.57, -0.42), J = its(B).find((q) => q.kind === 'gasjar' && q.visible); /* BM_06 (M07a): cầm muôi chếch nghiêng khi hơ trên đèn khí để cán không đâm xuyên trần/trán cửa tủ hút */
+        const seq = vaoLua(B, I, T, dur, (k) => { I.chat07 = { k: 1, hex: toHex(k < 0.5 ? s.powderHex || I.mauBot07 || '#ebd234' : s.melt || '#b87b1e') }; if (k > 0.55) I.lua07 = { k: Math.min(1, (k - 0.55) * 3), hex: hex || '#6f8cff' }; }, aF);
         seq.push({ dur: 0.02, start() { I.lua07 = { k: 1, hex: hex || '#6f8cff' }; B.chay07[I.id] = true; } });
-        if (J) seq.push(di(I, () => ({ P: { x: J.pos.x - J.w * 0.5 - 3.5, y: J.pos.y - J.h - 2.5 }, a: aU }), 0.8, 3));
+        if (J) seq.push(di(I, () => ({ P: { x: J.pos.x - J.w * 0.5 - 3.5, y: J.pos.y - J.h - 2.0 }, a: aW }), 0.8, 2.5));
         return seq;
       }
       const lan = () => mauDay(B, I.id).lan;
-      const seq = vaoLua(B, I, T, dur, (k) => { datLuaDen(B, T, k < 0.92 ? hex : null, k < 0.92 ? lan() : null); });
-      seq.push({ dur: 0.02, start() { dotDay(B, I.id, hex); datLuaDen(B, T, null); } }, ...veNghi(I, 0.6));
+      const seq = vaoLua(B, I, T, dur, (k) => {
+        if (hex != null || lan()) datLuaDen(B, T, k < 0.92 ? hex : null, k < 0.92 ? lan() : null);
+        if (tipHex != null && k > 0.35) I.mau07 = tipHex;
+      });
+      seq.push({ dur: 0.02, start() { if (tipHex != null) I.mau07 = tipHex; if (hex != null) dotDay(B, I.id, hex); datLuaDen(B, T, null); } }, ...veNghi(I, 0.6));
       return seq;
     },
     /* RỬA DÂY (G3.2): nhúng đầu vòng dây vào cốc HCl s.from, đốt trong lửa dur giây tới khi lửa không còn màu; dây sạch (chip "· sạch") */
@@ -382,7 +456,7 @@ export function taoHo07(H) {
       const tp = B.lap07[T.id] ? { x: T.home.x, y: T.home.y, rot: T.rot07 || 0 } : null;
       return [{ dur: 1.0, start() { this.p = viTriLap(B, I.id, T.id, tp); this.a = { x: I.pos.x, y: I.pos.y }; this.r = I.pos.rot || 0; },
         fn(k) { I.pos.x = lerp(this.a.x, this.p.x, k); I.pos.y = lerp(this.a.y, this.p.y, k) - Math.sin(Math.PI * k) * 5; I.pos.rot = this.r + (this.p.rot - this.r) * k; } },
-        { dur: 0.2, start() { B.lap07[I.id] = T.id; dat(B, false); I.pos.x = I.home.x; I.pos.y = I.home.y; I.pos.rot = I.rot07 || 0; const p = B.pipes.find((q) => (q.a.id === T.id && q.b.id === I.id) || (q.a.id === I.id && q.b.id === T.id)); if (p) p.on = !B.d.pipesOff; } }];
+        { dur: 0.2, start() { B.lap07[I.id] = T.id; dat(B, false); I.pos.x = I.home.x; I.pos.y = I.home.y; I.pos.rot = I.rot07 || 0; B.pipes.forEach((q) => { if ((q.a.id === I.id || q.b.id === I.id || q.a.id === T.id || q.b.id === T.id) && !anLap(B, q.a.id, q.b.id)) q.on = true; }); } }];
     },
     /* XẢ ÁP (G4.2, G4.5): nhấc phễu, dốc ngược, mở khoá cho khí thoát (bụi khí ở đầu cuống), khoá, đặt lại. Hết cảnh báo áp */
     vent(B, s) {
@@ -427,9 +501,9 @@ export function taoHo07(H) {
     setFocus(B, [v.item.id, P.id]);
     return [{ dur: 0.3, fn: (k) => { P.pos.y = y0 + 0.1 * Math.sin(Math.PI * k); } }, { dur: 1.0, ease: lin, start() { P.temp = to; }, fn: (k) => { if (s.show) s.show(B, from + (to - from) * k); } }];
   }
-  const noiTren = (S) => !!(S && S.chem && NOI_NUOC[S.chem] && NOI_NUOC[S.chem] < 1);
+  const noiTren = (S, v) => noiTrenChat(S, v);
   function thaNoi(v, S) { if (v.vatNoi) v.vatNoi(1, S && S.color != null ? toHex(S.color) : '#d8dde3'); }
   /* cảnh báo không chặn trước động tác: rót từ phễu chiết còn áp (G4.5) */
   const canh = (B, s) => { if (s.verb === 'pour' && s.item && B.items[s.item] && B.items[s.item].kind === 'sepfunnel') nhacApSuat(B, s.item); };
-  return { build, dat, reset, draw, veNoi, verbs, chan, canh, lacPheu, laiTaiCho, noiTren, thaNoi, tick };
+  return { build, dat, reset, draw, veNoi, verbs, chan, canh, lacPheu, laiTaiCho, noiTren, thaNoi, klrCuaLo, laKimLoaiKiem, denBat, tick };
 }

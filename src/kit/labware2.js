@@ -16,8 +16,9 @@ const loader = new THREE.TextureLoader(), cache = {}, pending = [];
 // Vật liệu có vân: tạo ngay với màu dự phòng, ảnh tải xong thì gắn vào. settled() chờ mọi ảnh đang tải.
 export function texMat(name, { fallback = 0x999999, roughness = 0.8, metalness = 0, rep = 1, ...extra } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: fallback, roughness, metalness, ...extra });
+  mat.userData.fallback = fallback;
   if (!cache[name]) cache[name] = new Promise((ok) => loader.load(`${TEX_BASE}${name}.jpg`, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, () => ok(null)));
-  pending.push(cache[name].then((t) => { if (!t) return; const m = t.clone(); m.repeat.set(rep, rep); m.needsUpdate = true; mat.map = m; mat.color.set(0xffffff); mat.needsUpdate = true; }));
+  pending.push(cache[name].then((t) => { if (!t) return; const m = t.clone(); m.repeat.set(rep, rep); m.needsUpdate = true; mat.userData.texMap = m; if (!mat.userData.coated) { mat.map = m; mat.color.set(0xffffff); mat.needsUpdate = true; } }));
   return mat;
 }
 export const settled = () => Promise.all(pending);
@@ -122,24 +123,92 @@ export function makeSpatula() {
 }
 
 // ---------- Đèn cồn thuỷ tinh: thân Φ75 mm, cao 84 mm, cổ Φ22 mm, nút xỏ bấc bằng sứ, nắp thuỷ tinh (danh mục mục 1.20) ----------
+let WICK_TEX = null;
+function wickTex() {
+  if (WICK_TEX || typeof document === 'undefined') return WICK_TEX;
+  WICK_TEX = canvasTexture(128, 256, (c, w, h) => {
+    c.fillStyle = '#ede7dc'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = 'rgba(138,128,112,0.42)'; c.lineWidth = 6;
+    for (let y = -w; y < h + w; y += 22) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + w * 0.65); c.stroke();
+      c.beginPath(); c.moveTo(w, y); c.lineTo(0, y + w * 0.65); c.stroke();
+    }
+    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 3;
+    for (let y = -w + 8; y < h + w; y += 22) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + w * 0.65); c.stroke();
+    }
+  });
+  WICK_TEX.wrapS = WICK_TEX.wrapT = THREE.RepeatWrapping; WICK_TEX.repeat.set(2, 5);
+  return WICK_TEX;
+}
 export function makeAlcoholLamp() {
   const g = new THREE.Group();
-  const body = glassShell(lathe([[0, 0], [0.32, 0], [0.375, 0.06], [0.375, 0.4], [0.31, 0.62], [0.125, 0.74], [0.11, 0.82], [0.125, 0.84]], 56), lathe([[0, 0.04], [0.3, 0.04], [0.352, 0.08], [0.352, 0.39], [0.29, 0.6], [0.105, 0.725], [0.09, 0.82], [0.105, 0.84]], 56));
-  const fuel = new THREE.Mesh(lathe([[0, 0.045], [0.295, 0.045], [0.347, 0.085], [0.347, 0.3], [0, 0.3]], 48), liquidMat(0xdfe9f2, 0.5)); fuel.renderOrder = 1;
-  const collar = new THREE.Mesh(lathe([[0.155, 0], [0.16, 0.03], [0.09, 0.07], [0.055, 0.12], [0.04, 0.12], [0.04, 0]], 32), solidMat(0xf3f3f1, 0.35)); collar.position.y = 0.83;
-  const wick = new THREE.Mesh(cyl(0.032, 0.032, 0.1, 14), solidMat(0xefe9dc, 1)); wick.position.y = 0.99;
-  const wickTip = new THREE.Mesh(cyl(0.03, 0.032, 0.03, 14), solidMat(0x4a4038, 1)); wickTip.position.y = 1.045;
-  const wickIn = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.86, 0], [0.01, 0.45, 0], [0.1, 0.13, 0.03], [0.22, 0.07, 0.05]].map((p) => new THREE.Vector3(...p))), 24, 0.028, 8), solidMat(0xefe9dc, 1));
+  const e40Off = /[?&]e40=0/.test(globalThis.location?.search || '');
+  let body, fuel, collar, wick, wickTip, wickIn, cap;
+  if (e40Off) {
+    body = glassShell(lathe([[0, 0], [0.32, 0], [0.375, 0.06], [0.375, 0.4], [0.31, 0.62], [0.125, 0.74], [0.11, 0.82], [0.125, 0.84]], 56), lathe([[0, 0.04], [0.3, 0.04], [0.352, 0.08], [0.352, 0.39], [0.29, 0.6], [0.105, 0.725], [0.09, 0.82], [0.105, 0.84]], 56));
+    fuel = new THREE.Mesh(lathe([[0, 0.045], [0.295, 0.045], [0.347, 0.085], [0.347, 0.3], [0, 0.3]], 48), liquidMat(0xdfe9f2, 0.5)); fuel.renderOrder = 1;
+    collar = new THREE.Mesh(lathe([[0.155, 0], [0.16, 0.03], [0.09, 0.07], [0.055, 0.12], [0.04, 0.12], [0.04, 0]], 32), solidMat(0xf3f3f1, 0.35)); collar.position.y = 0.83;
+    wick = new THREE.Mesh(cyl(0.032, 0.032, 0.1, 14), solidMat(0xefe9dc, 1)); wick.position.y = 0.99;
+    wickTip = new THREE.Mesh(cyl(0.03, 0.032, 0.03, 14), solidMat(0x4a4038, 1)); wickTip.position.y = 1.045;
+    wickIn = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.86, 0], [0.01, 0.45, 0], [0.1, 0.13, 0.03], [0.22, 0.07, 0.05]].map((p) => new THREE.Vector3(...p))), 24, 0.028, 8), solidMat(0xefe9dc, 1));
+    cap = glassPair(lathe([[0.17, 0], [0.185, 0.015], [0.185, 0.3], [0.13, 0.4], [0.04, 0.44], [0, 0.445]], 40), 0xd3e3e8, 0.34);
+  } else {
+    /* BM_07 mục 3 (nợ E40): đèn cồn thuỷ tinh trong suốt theo ảnh 2D lamp.webp — bầu trụ vai bo tròn, đáy kính dày, cồn trong có mặt khum rõ, cổ sứ trắng hai bậc cắm vào cổ kính, bấc bông bện đứng thẳng tới đáy, nắp chụp kính trong thấy bấc */
+    const outerP = [[0, 0], [0.29, 0], [0.345, 0.022], [0.375, 0.075], [0.375, 0.44], [0.355, 0.535], [0.300, 0.600], [0.210, 0.635], [0.145, 0.655], [0.145, 0.775], [0.162, 0.790], [0.158, 0.812]];
+    const innerP = [[0, 0.052], [0.275, 0.052], [0.328, 0.072], [0.348, 0.110], [0.348, 0.435], [0.330, 0.515], [0.280, 0.575], [0.195, 0.608], [0.122, 0.635], [0.122, 0.795], [0.150, 0.812]];
+    body = glassShell(lathe(outerP, 56), lathe(innerP, 56), 0xc8dce6, 0.13);
+    /* cồn lỏng trong suốt (không trắng đục) + mặt thoáng & vòng khum rõ để nhìn thấy mực cồn và bấc bên trong */
+    const yFuel = 0.345;
+    fuel = new THREE.Group();
+    const fuelBody = new THREE.Mesh(
+      lathe([[0, 0.056], [0.272, 0.056], [0.324, 0.076], [0.344, 0.112], [0.344, yFuel], [0, yFuel]], 48),
+      new THREE.MeshPhysicalMaterial({ color: 0xc2dce9, transparent: true, opacity: 0.15, roughness: 0.04, metalness: 0, envMapIntensity: 0.4, depthWrite: false }),
+    );
+    fuelBody.renderOrder = 1;
+    const fuelTop = new THREE.Mesh(
+      new THREE.CircleGeometry(0.343, 48),
+      new THREE.MeshPhysicalMaterial({ color: 0xd8eaf4, transparent: true, opacity: 0.22, roughness: 0.04, metalness: 0, envMapIntensity: 0.85, depthWrite: false }),
+    );
+    fuelTop.rotation.x = -Math.PI / 2; fuelTop.position.y = yFuel; fuelTop.renderOrder = 2;
+    const menHi = new THREE.Mesh(
+      new THREE.TorusGeometry(0.341, 0.008, 10, 56),
+      new THREE.MeshBasicMaterial({ color: 0xecf5fa, transparent: true, opacity: 0.62, depthWrite: false }),
+    );
+    menHi.rotation.x = Math.PI / 2; menHi.position.y = yFuel + 0.004; menHi.renderOrder = 3;
+    const menLo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.341, 0.005, 8, 56),
+      new THREE.MeshBasicMaterial({ color: 0x5d707e, transparent: true, opacity: 0.45, depthWrite: false }),
+    );
+    menLo.rotation.x = Math.PI / 2; menLo.position.y = yFuel - 0.006; menLo.renderOrder = 3;
+    fuel.add(fuelBody, fuelTop, menHi, menLo);
+    /* cổ sứ trắng hai bậc: phần ống cắm sâu trong cổ kính + vành bích nằm trên miệng cổ + ống giữ bấc trên */
+    const suMat = new THREE.MeshPhysicalMaterial({ color: 0xe6e6e3, roughness: 0.26, clearcoat: 0.55, clearcoatRoughness: 0.22 });
+    collar = new THREE.Mesh(lathe([
+      [0.042, 0.635], [0.114, 0.635], [0.114, 0.798], [0.170, 0.802], [0.175, 0.818], [0.175, 0.844], [0.165, 0.855],
+      [0.108, 0.858], [0.108, 0.935], [0.096, 0.946], [0.044, 0.946], [0.042, 0.935], [0.042, 0.635],
+    ], 40), suMat);
+    collar.castShadow = true;
+    /* bấc bông bện trắng chạy thẳng từ đỉnh bấc qua cổ sứ xuống tới sát đáy cồn (nhìn xuyên rõ qua thuỷ tinh & cồn) */
+    const wickMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, map: wickTex(), roughness: 0.95, metalness: 0 });
+    wick = new THREE.Mesh(cyl(0.034, 0.036, 0.11, 16), wickMat); wick.position.y = 0.995;
+    wickTip = new THREE.Mesh(cyl(0.031, 0.034, 0.026, 16), solidMat(0x52483f, 1)); wickTip.position.y = 1.048;
+    wickIn = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.66, 0], [0, 0.42, 0], [0.004, 0.22, 0], [-0.015, 0.088, 0.008]].map((p) => new THREE.Vector3(...p))), 24, 0.035, 12),
+      wickMat,
+    );
+    /* nắp chụp thuỷ tinh trong suốt có núm tròn nhỏ trên đỉnh (khớp 2D labset2d.js khi đèn tắt, vẫn thấy cổ sứ và bấc bên trong) */
+    cap = glassPair(lathe([[0.168, 0], [0.180, 0.015], [0.162, 0.30], [0.118, 0.38], [0.042, 0.41], [0.022, 0.422], [0.034, 0.442], [0.024, 0.464], [0, 0.470]], 40), 0xc8dce6, 0.14);
+  }
   const flame = new THREE.Group(); flame.position.y = 1.04;
   const fm = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
   const outer = new THREE.Mesh(lathe([[0, 0], [0.045, 0.04], [0.07, 0.14], [0.058, 0.26], [0.028, 0.38], [0, 0.47]], 24), fm(0xffb469, 0.3)); outer.renderOrder = 8;
   const core = new THREE.Mesh(lathe([[0, 0], [0.04, 0.03], [0.055, 0.12], [0.035, 0.24], [0, 0.33]], 20), fm(0x3f86ff, 0.6)); core.renderOrder = 9;
   flame.add(outer, core); flame.visible = false;
-  const cap = glassPair(lathe([[0.17, 0], [0.185, 0.015], [0.185, 0.3], [0.13, 0.4], [0.04, 0.44], [0, 0.445]], 40), 0xd3e3e8, 0.34);
-  const capOn = () => { cap.position.set(0, 0.83, 0); setLit(false); }, capOff = (x = 0.75) => { cap.position.set(x, 0, 0); };
+  const capOn = () => { cap.position.set(0, e40Off ? 0.83 : 0.805, 0); setLit(false); }, capOff = (x = 0.75) => { cap.position.set(x, 0, 0); };
   const setLit = (b) => { flame.visible = b; g.userData.lit = b; };
   const flicker = (t) => { if (!flame.visible) return; const k = 1 + 0.07 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29.3); flame.scale.set(1 + 0.05 * Math.sin(t * 17), k, 1); };
-  g.add(contactShadow(0.75), fuel, wickIn, body, collar, wick, wickTip, flame, cap);
+  g.add(contactShadow(0.75), wickIn, fuel, body, collar, wick, wickTip, flame, cap);
   g.userData = { cap, flame, capOn, capOff, setLit, flicker, lit: false, flameY: 1.25 };
   capOn();
   return g;

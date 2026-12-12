@@ -24,10 +24,11 @@ export function denBat(B, id) { const d = B.den07 || {}; return id ? !!d[id] : O
 /* nước sinh hàn: B.nuoc(id, bật) đặt; không đặt thì đọc opts.nuoc (giá trị hoặc hàm (B) → bật) của món */
 export function nuocMo(B, id) { const it = B.items[id]; if (!it) return false; if (it.nuoc07 !== undefined) return !!it.nuoc07; const v = (it.spec.opts || {}).nuoc; return !!val(v, B); }
 export const laKind = (B, id, k) => !!(B.items[id] && B.items[id].kind === k);
-/* đèn của việc dùng lửa: tool là đèn khí / đèn cồn; không khai thì đèn khí đầu tiên của bàn */
+/* đèn của việc dùng lửa: tool là đèn khí / đèn cồn; không khai thì đèn khí hoặc đèn cồn đầu tiên của bàn */
 export function denCua(B, s) {
   if (s.tool && B.items[s.tool] && DEN.has(B.items[s.tool].kind)) return s.tool;
-  const b = Object.values(B.items).find((it) => it.kind === 'burner'); return b ? b.id : null;
+  const b = Object.values(B.items).find((it) => it.kind === 'burner') || Object.values(B.items).find((it) => it.kind === 'lamp');
+  return b ? b.id : null;
 }
 /* vòng dây của việc soi kính: s.loop, không thì vòng dây vừa nhúng mẫu, không thì vòng dây đầu tiên */
 export function dayCua(B, s) {
@@ -39,12 +40,25 @@ export const dayCuaMuoi = (B) => (Object.values(B.items).find((it) => it.kind ==
 /* màu lửa đang nhuộm của vòng dây (G3.4: dây bẩn thì kèm màu cũ) */
 export function mauDay(B, id) { const d = B.day07[id] || {}; return { mau: d.mauLua || null, lan: d.lan || null }; }
 
-/* G3.4: nhúng mẫu (sample) vào vòng dây id */
+/* G3.4: nhúng mẫu (sample) vào vòng dây id (dây Cu xoắn oxi hoá – khử không áp cơ chế lẫn màu lửa ion của dây Pt) */
 export function nhungMau(B, id) {
+  const it = B.items[id]; if (it && (it.spec.opts || {}).chat === 'Cu') return;
   const d = B.day07[id] || (B.day07[id] = {});
   if (d.coMau) { d.lan = d.mauLua || d.lan || null; d.ban = true; chip07(B, id, 'dây chưa rửa'); }
   d.coMau = true; d.mauLua = null;
 }
+/* BM_04 (mục 21): khối lượng riêng chất lỏng suy từ lọ nguồn (dung dịch nước mặc định 1,00 g/mL; alcohol và dung môi hữu cơ nhẹ ~0,80 g/mL) để Na (0,97) nổi trên nước nhưng chìm trong alcohol */
+export function klrCuaLo(src) {
+  if (!src) return 1;
+  const o = (src.spec && src.spec.opts) || {};
+  if (typeof o.klr === 'number' && o.klr > 0) return o.klr;
+  if (typeof o.rho === 'number' && o.rho > 0) return o.rho;
+  const txt = [o.title, o.sub, o.name, src.spec && src.spec.tag].filter(Boolean).join(' ');
+  if (/alcohol|ethanol|methanol|propanol|butanol|\b[\w-]*-\d-ol\b|c[234]h[579]oh|\(ch[₃3]\)[₃3]coh|hexan|heptan|ether|xăng|dầu/i.test(txt) && !/phenol|glycerol|glycol/i.test(txt)) return 0.8;
+  return 1;
+}
+export const laKimLoaiKiem = (S) => !!(S && S.chem && NOI_NUOC[S.chem] != null);
+export const noiTrenChat = (S, v) => !!(S && S.chem && NOI_NUOC[S.chem] != null && NOI_NUOC[S.chem] < ((v && v.klr) || 1));
 export function ruaDay(B, id) { B.day07[id] = { coMau: false, ban: false, lan: null, mauLua: null }; chip07(B, id, 'sạch'); }
 export function dotDay(B, id, hex) { const d = B.day07[id] || (B.day07[id] = {}); d.mauLua = hex; }
 

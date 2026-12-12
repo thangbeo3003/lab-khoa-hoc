@@ -68,11 +68,15 @@ function amount(lab, bid, s) {
     btn, back);
 }
 
-// Bảng kết quả: mỗi lần chạy một dòng. cols = 4 tiêu đề cột; rows = [{ cond, exp, ref, ratio }]
+// Bảng kết quả: mỗi lần chạy một dòng. cols = N tiêu đề cột;
+// mỗi dòng dạng mới { cols: [ô0, …, ôN-1] } (đúng cols.length ô) hoặc dạng cũ { cond, exp, ref, ratio } (giữ nguyên 4 ô).
 export function resultTable(rows, cols) {
   if (!rows.length) return h('p', { class: 'lk-msg', text: 'Chưa có lần chạy nào. Mỗi lần chạy xong sẽ thành một dòng ở đây.' });
+  const cells = (r) => (Array.isArray(r.cols)
+    ? cols.map((_, i) => h('td', { text: r.cols[i] == null ? '' : String(r.cols[i]) }))
+    : [h('td', { text: r.cond }), h('td', { text: r.exp }), h('td', { text: r.ref }), h('td', { text: r.ratio })]);
   return h('table', { class: 'lk-table' }, h('thead', {}, h('tr', {}, cols.map((c) => h('th', { text: c })))),
-    h('tbody', {}, rows.map((r) => h('tr', {}, h('td', { text: r.cond }), h('td', { text: r.exp }), h('td', { text: r.ref }), h('td', { text: r.ratio })))));
+    h('tbody', {}, rows.map((r) => h('tr', {}, cells(r)))));
 }
 
 // Vùng an toàn: phần cảnh 3D không bị thẻ "Bước này" và "Bảng điều khiển" che. bottom() = số điểm ảnh bị thẻ ở đáy che.

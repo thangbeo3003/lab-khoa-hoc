@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi" data-font="plex">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kho đồ dạng bàn · Lab Khoa Học</title>
+  <link rel="icon" href="data:,">
+  <!-- F12 (06/12): kho đồ dạng bàn. ?ban=ong|coc|nho|dun|tu &mode=2d|3d. &chup=1 ẩn thanh trên (để tools/kho_do.py chụp). Trang kiểm của Lead, không phải bài học. -->
+  <link rel="stylesheet" href="./src/shell/shell.css">
+  <link rel="stylesheet" href="./src/free/ds.css">
+  <link rel="stylesheet" href="./src/shell/shell_ds.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { display: grid; grid-template-rows: auto minmax(0, 1fr); font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid #e7e6ee; background: #fff; font-size: 14px; }
+    header b { margin-right: 8px; }
+    header a { padding: 4px 10px; border: 1px solid #e7e6ee; border-radius: 999px; color: #090a2b; text-decoration: none; }
+    header a.on { background: #6254f4; color: #fff; border-color: #6254f4; }
+    body.chup header { display: none; }
+    #wrap { position: relative; min-height: 0; }
+    #stage { position: absolute; inset: 0; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <header id="hd"></header>
+  <div id="wrap" class="lk is-v3"><div id="stage" class="lk-stage"></div></div>
+  <script type="module">
+    import { DECL_KHO, BAN_KHO } from './src/kho/kho_do_ban.js';
+    const q = new URLSearchParams(location.search), mode = q.get('mode') === '3d' ? '3d' : '2d', ban = BAN_KHO.some((b) => b.id === q.get('ban')) ? q.get('ban') : BAN_KHO[0].id;
+    if (q.get('chup')) document.body.classList.add('chup');
+    const lien = (b, m) => { const p = new URLSearchParams(location.search); p.set('ban', b); p.set('mode', m); return '?' + p; };
+    document.getElementById('hd').innerHTML = '<b>Kho đồ dạng bàn</b>' + BAN_KHO.map((b) => `<a class="${b.id === ban ? 'on' : ''}" href="${lien(b.id, mode)}">${b.name}</a>`).join('') +
+      ` · <a class="${mode === '2d' ? 'on' : ''}" href="${lien(ban, '2d')}">2D</a><a class="${mode === '3d' ? 'on' : ''}" href="${lien(ban, '3d')}">3D</a>`;
+    const host = document.getElementById('stage');
+    const { createLab } = mode === '3d' ? await import('./src/kit/labset.js') : await import('./src/flat/labset2d.js').then((m) => ({ createLab: m.createLab2d }));
+    const lab = createLab(host, DECL_KHO);
+    (await import('./src/kiem/kiem_bo_cuc.js')).ganKiemBoCuc(lab);
+    if (mode === '3d') lab.stage.onFrame((dt) => lab.update(dt));
+    lab.stage.insets = { l: 0, r: 0, t: 0.07, b: 0.03 }; lab.stage.setInsets(lab.stage.insets); /* như khung bài khi không có bảng nổi (shell/labui.js: đỉnh ≥ 0,07, đáy 0,03): máy quay 3D tự vừa cả bàn */
+    lab.setActive(ban); lab.view(ban, true);
+    window.__kho = { lab, ban, mode, mon: BAN_KHO.find((b) => b.id === ban).mon };
+  </script>
+</body>
+</html>

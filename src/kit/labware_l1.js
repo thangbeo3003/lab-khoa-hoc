@@ -209,30 +209,101 @@ export function makeGasSyringe({ L = 1.25, r = 0.17, travel = 1.1, max = 100, di
   return g;
 }
 
+// ---------- Khối bo góc trượt mượt (dùng cho chậu sứ vành cuộn & thân cân điện tử bo góc, BM_07) ----------
+function loftRRect(rings, seg = 8) {
+  const M = 4 * (seg + 1), pos = [], col = [], idx = [];
+  const corners = [
+    [1, 1, 0],
+    [-1, 1, Math.PI * 0.5],
+    [-1, -1, Math.PI],
+    [1, -1, Math.PI * 1.5],
+  ];
+  rings.forEach(({ hx, hz, y, rc = 0, zOff = 0, shade = 1 }) => {
+    const r = Math.max(0, Math.min(rc, hx, hz)), dx = Math.max(0, hx - r), dz = Math.max(0, hz - r);
+    for (let q = 0; q < 4; q++) {
+      const [sx, sz, a0] = corners[q], cx = sx * dx, cz = sz * dz + zOff;
+      for (let k = 0; k <= seg; k++) {
+        const a = a0 + (k / seg) * (Math.PI * 0.5);
+        pos.push(cx + r * Math.cos(a), y, cz + r * Math.sin(a));
+        col.push(shade, shade, shade);
+      }
+    }
+  });
+  for (let i = 0; i < rings.length - 1; i++) {
+    const r0 = i * M, r1 = (i + 1) * M;
+    for (let j = 0; j < M; j++) {
+      const j1 = (j + 1) % M;
+      idx.push(r0 + j, r1 + j, r0 + j1, r0 + j1, r1 + j, r1 + j1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 // ---------- Chậu rửa inox nhỏ đặt trên bàn + vòi cổ ngỗng. userData.setFlow(true) cho nước chảy ----------
 const SAU_CHAU = (w) => Math.min(1.0, Math.max(0.42, 0.33 * w)); /* E40: chậu sứ cao ≈ 1/3 bề ngang như ảnh 2D sink */
 export function makeSink({ w = 1.4, d = 1.25, su = false } = {}) { /* su (E37, 06/12): chậu sứ trắng men như ảnh chậu 2D hình B (kit/labset.js truyền cho bàn theo lớp) */
   const g = new THREE.Group(), steel = steelMat(), box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m), SU = PHONG_MOI || su;
-  const men = su ? new THREE.MeshPhysicalMaterial({ color: 0xc8c7c2, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 }) /* E40: màu thân chậu 2D ~[192,193,193]; trước 0xe9e8e3 lên 238 (chói, như khối trắng) */ : solidMat(0xf1f1ee, 0.5);
+  const e40On = !/[?&]e40=0/.test(globalThis.location?.search || '');
+  const men = su ? new THREE.MeshPhysicalMaterial({ color: 0xcbcac5, roughness: 0.32, clearcoat: 0.48, clearcoatRoughness: 0.28, vertexColors: e40On }) /* E40 + BM_07: men sứ trắng bóng mịn, màu thân khớp ảnh 2D ~[193,193,194] */ : solidMat(0xf1f1ee, 0.5);
   let rim, bowl;
-  if (su && !PHONG_MOI) { /* E39 (06/12, chủ "backround 3d đang sáng quá"): chậu sứ là khối rỗng thật như ảnh 2D: bốn thành dày 9 cm cao 42 cm, lòng chậu sâu, đáy xám nhạt; trước là một khối đặc trắng (trông như nắp hộp) */
-    const t = 0.09, H = SAU_CHAU(w); rim = new THREE.Group(); /* E40: sâu như ảnh 2D (cao ≈ 1/3 bề ngang, 0,42–1,0) */
+  if (su && !PHONG_MOI && e40On) { /* BM_07 mục 2 (nợ E40): chậu sứ liền khối theo ảnh 2D sink.webp — vành cuộn dày bo tròn nhô ngoài, thân hơi côn bo góc đáy, lòng chậu bầu sâu kèm phễu thoát nước inox */
+    const H = SAU_CHAU(w), hw = w / 2, hd = d / 2, rcO = Math.min(0.11, w * 0.06, d * 0.11);
+    const inX = (v) => Math.max(0.015, hw - Math.min(v, hw * 0.78)), inZ = (v) => Math.max(0.015, hd - Math.min(v, hd * 0.78));
+    const lipH = Math.min(0.175, H * 0.24), zIn = Math.min(0.032, hd * 0.07);
+    const rings = [
+      { hx: 0.002, hz: 0.002, y: 0, rc: 0.001, shade: 0.98 },
+      { hx: inX(0.062), hz: inZ(0.062), y: 0, rc: rcO * 0.65, shade: 0.98 },
+      { hx: inX(0.044), hz: inZ(0.044), y: 0.014, rc: rcO * 0.72, shade: 0.99 },
+      { hx: inX(0.036), hz: inZ(0.036), y: 0.045, rc: rcO * 0.78, shade: 1.00 },
+      { hx: inX(0.033), hz: inZ(0.033), y: H * 0.48, rc: rcO * 0.80, shade: 1.00 },
+      { hx: inX(0.032), hz: inZ(0.032), y: H - lipH, rc: rcO * 0.82, shade: 0.96 }, /* rãnh đổ bóng nhẹ dưới vành cuộn */
+      { hx: inX(0.016), hz: inZ(0.016), y: H - lipH * 0.86, rc: rcO * 0.90, shade: 0.99 },
+      { hx: inX(0.003), hz: inZ(0.003), y: H - lipH * 0.66, rc: rcO * 0.98, shade: 1.01 },
+      { hx: hw, hz: hd, y: H - lipH * 0.44, rc: rcO, shade: 1.02 }, /* mép ngoài vành cuộn = đúng ±w/2, ±d/2 */
+      { hx: inX(0.005), hz: inZ(0.005), y: H - lipH * 0.20, rc: rcO * 0.97, shade: 1.02 },
+      { hx: inX(0.022), hz: inZ(0.022), y: H - lipH * 0.05, rc: rcO * 0.90, shade: 1.02 },
+      { hx: inX(0.054), hz: inZ(0.054), y: H, rc: rcO * 0.84, shade: 1.01 }, /* mặt trên vành cuộn */
+      { hx: inX(0.132), hz: inZ(0.148), y: H, rc: rcO * 0.80, zOff: zIn, shade: 1.01 }, /* gờ sau rộng hơn để đặt chân vòi */
+      { hx: inX(0.160), hz: inZ(0.174), y: H - 0.014, rc: rcO * 0.80, zOff: zIn, shade: 1.00 },
+      { hx: inX(0.176), hz: inZ(0.190), y: H - 0.048, rc: rcO * 0.84, zOff: zIn, shade: 1.00 },
+      { hx: inX(0.186), hz: inZ(0.202), y: H - 0.13, rc: rcO * 0.90, zOff: zIn, shade: 0.99 },
+      { hx: inX(0.208), hz: inZ(0.226), y: H * 0.46, rc: rcO * 1.05, zOff: zIn, shade: 0.99 },
+      { hx: inX(0.244), hz: inZ(0.262), y: Math.min(H * 0.34, 0.25), rc: rcO * 1.25, zOff: zIn, shade: 0.98 }, /* lòng bầu cong sâu */
+      { hx: inX(0.296), hz: inZ(0.314), y: Math.min(H * 0.22, 0.155), rc: rcO * 1.45, zOff: zIn, shade: 0.98 },
+      { hx: inX(0.366), hz: inZ(0.376), y: Math.min(H * 0.16, 0.110), rc: rcO * 1.55, zOff: zIn, shade: 0.97 },
+      { hx: inX(0.442), hz: inZ(0.436), y: 0.095, rc: rcO * 1.40, zOff: zIn, shade: 0.97 },
+      { hx: 0.002, hz: 0.002, y: 0.088, rc: 0.001, zOff: zIn, shade: 0.97 },
+    ];
+    rim = new THREE.Mesh(loftRRect(rings, 8), men);
+    rim.castShadow = rim.receiveShadow = true;
+    bowl = new THREE.Group(); /* phễu thoát nước inox chìm giữa đáy lòng chậu */
+    const drainRing = new THREE.Mesh(cyl(0.082, 0.082, 0.008, 24), steel); drainRing.position.set(0, 0.092, zIn);
+    const drainCore = new THREE.Mesh(cyl(0.054, 0.054, 0.010, 20), solidMat(0x9aa1a9, 0.5)); drainCore.position.set(0, 0.092, zIn);
+    bowl.add(drainRing, drainCore);
+  } else if (su && !PHONG_MOI) { /* giữ khối E39 khi &e40=0 */
+    const t = 0.09, H = SAU_CHAU(w); rim = new THREE.Group();
     [[w, H, t, 0, d / 2 - t / 2], [w, H, t, 0, -d / 2 + t / 2], [t, H, d - 2 * t, w / 2 - t / 2, 0], [t, H, d - 2 * t, -w / 2 + t / 2, 0]].forEach(([a, b, c, x, z]) => { const o = box(a, b, c, men); o.position.set(x, H / 2, z); o.castShadow = o.receiveShadow = true; rim.add(o); });
     bowl = box(w - 2 * t, 0.06, d - 2 * t, solidMat(0xc9ced1, 0.45)); bowl.position.y = 0.03; bowl.receiveShadow = true;
   } else {
     rim = SU ? box(w, 0.42, d, men) : box(w, 0.06, d, steel); rim.position.y = SU ? 0.21 : 0.03; rim.receiveShadow = true; rim.castShadow = SU; /* phong cách mới: chậu sứ trắng đặt trên bàn như ảnh 2D (H7) */
     bowl = box(w - 0.2, 0.02, d - 0.2, SU ? solidMat(su ? 0xd8dcdf : 0xc9ccd0, 0.5) : solidMat(0x565d66, 0.35, { metalness: 0.8 })); bowl.position.y = SU ? 0.425 : 0.065;
   }
-  if (su && !PHONG_MOI && !/[?&]e40=0/.test(globalThis.location?.search || '')) { /* E40 (06/12, kho đồ F12; chủ "Sửa luôn"): vòi cổ ngỗng crôm như ảnh 2D sink:
-       trụ đứng ở GÓC SAU BÊN TRÁI trên thành chậu, cong sang phải, mỏ vòi chúc xuống lòng chậu có đầu khía, tay gạt đen ở chân trụ. Trước là ống chữ L xám giữa chậu */
-    const H = SAU_CHAU(w), Hf = Math.max(0.9, H * 1.05), xr = -w / 2 + Math.max(0.16, 0.12 * w), R = Math.min(0.8, 0.27 * w), zr = -d / 2 + 0.045, zs = -d / 2 + 0.3;
-    const crom = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: 0.16 }), den = solidMat(0x1d2024, 0.45);
-    const P = [[xr, H, zr], [xr, H + Hf * 0.8, zr], [xr + R * 0.12, H + Hf * 0.98, zr + 0.04], [xr + R * 0.5, H + Hf * 1.02, (zr + zs) / 2], [xr + R * 0.9, H + Hf * 0.94, zs], [xr + R, H + Hf * 0.78, zs], [xr + R, H + Hf * 0.62, zs]];
-    const tap2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((q) => new THREE.Vector3(...q))), 48, 0.045, 14), crom); tap2.castShadow = true;
-    const de = new THREE.Mesh(cyl(0.08, 0.09, 0.08, 20), crom); de.position.set(xr, H + 0.04, zr);
-    const khia = new THREE.Mesh(cyl(0.032, 0.04, 0.14, 14), crom); khia.position.set(xr + R, H + Hf * 0.62 - 0.07, zs);
-    const tay = box(0.32, 0.05, 0.07, den); tay.position.set(xr + 0.2, H + Hf * 0.3, zr + 0.04); tay.rotation.z = 0.25; const coTay = new THREE.Mesh(cyl(0.05, 0.05, 0.12, 14), crom); coTay.rotation.z = Math.PI / 2; coTay.position.set(xr + 0.05, H + Hf * 0.3, zr);
-    const yS = H + Hf * 0.62 - 0.14, water2 = new THREE.Mesh(cyl(0.03, 0.026, 1, 10), liquidMat(PAL.water, 0.7)); water2.scale.y = yS - 0.06; water2.position.set(xr + R, (yS + 0.06) / 2, zs); water2.visible = false; water2.renderOrder = 3;
+  if (su && !PHONG_MOI && e40On) { /* E40 + BM_07: vòi cổ ngỗng crôm như ảnh 2D sink.webp: đế loe trên gờ sau bên trái, trụ van đứng có tay gạt đen, cổ ngỗng uốn cong sang phải, đầu vòi có vòng khấc và vòi khía */
+    const H = SAU_CHAU(w), Hf = Math.max(0.84, H * 0.94), xr = -w / 2 + Math.max(0.18, 0.115 * w), R = Math.min(0.76, 0.26 * w), zr = -d / 2 + 0.072, zs = -d / 2 + 0.30;
+    const crom = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 0.92, roughness: 0.16 }), den = solidMat(0x1d2024, 0.42);
+    const P = [[xr, H + 0.26, zr], [xr, H + Hf * 0.78, zr], [xr + R * 0.12, H + Hf * 0.96, zr + 0.04], [xr + R * 0.50, H + Hf * 1.00, (zr + zs) / 2], [xr + R * 0.90, H + Hf * 0.92, zs], [xr + R, H + Hf * 0.76, zs], [xr + R, H + Hf * 0.62, zs]];
+    const tap2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((q) => new THREE.Vector3(...q))), 48, 0.044, 16), crom); tap2.castShadow = true;
+    const de = new THREE.Mesh(lathe([[0, 0], [0.105, 0], [0.098, 0.022], [0.072, 0.058], [0.062, 0.075], [0.062, 0.25], [0.070, 0.26], [0.070, 0.295], [0.056, 0.305], [0.046, 0.305]], 24), crom); de.position.set(xr, H, zr); de.castShadow = true;
+    const khia = new THREE.Mesh(lathe([[0, 0], [0.028, 0], [0.036, 0.028], [0.031, 0.040], [0.040, 0.064], [0.034, 0.076], [0.044, 0.100], [0.039, 0.112], [0.058, 0.122], [0.058, 0.165], [0.046, 0.172]], 18), crom);
+    const yS = H + Hf * 0.62 - 0.155; khia.position.set(xr + R, yS, zs);
+    const tay = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.26, 6, 12), den); tay.rotation.z = Math.PI / 2 + 0.18; tay.position.set(xr + 0.21, H + 0.24, zr + 0.03);
+    const coTay = new THREE.Mesh(cyl(0.046, 0.046, 0.13, 16), crom); coTay.rotation.z = Math.PI / 2; coTay.position.set(xr + 0.055, H + 0.20, zr + 0.015);
+    const water2 = new THREE.Mesh(cyl(0.03, 0.026, 1, 10), liquidMat(PAL.water, 0.7)); water2.scale.y = yS - 0.09; water2.position.set(xr + R, (yS + 0.09) / 2, zs); water2.visible = false; water2.renderOrder = 3;
     g.add(rim, bowl, tap2, de, khia, tay, coTay, water2);
     g.userData = { spout: new THREE.Vector3(xr + R, yS, zs), setFlow: (on) => { water2.visible = !!on; }, top: H };
     return g;
@@ -247,14 +318,30 @@ export function makeSink({ w = 1.4, d = 1.25, su = false } = {}) { /* su (E37, 0
   return g;
 }
 
-// ---------- Nhiệt kế rượu màu đỏ, thang 0 đến 100 °C. Gốc ở bầu ----------
-export function makeThermometer({ h = 1.9 } = {}) {
+// ---------- Nhiệt kế rượu màu đỏ, thang mặc định 0 đến 100 °C (tự mở thang 250 °C khi đo trên 105 °C; yDoc != null: thang đọc nhô trên nắp cốc đục 0–70 °C). Gốc ở bầu ----------
+export function makeThermometer({ h = 1.9, max = 100, nutY = null, yDoc = null } = {}) {
   const g = new THREE.Group(), red = new THREE.MeshBasicMaterial({ color: 0xd62f2f });
   const rod = new THREE.Mesh(cyl(0.022, 0.022, h, 12), glassMat(0xe8f1f4, 0.4)); rod.position.y = h / 2; rod.renderOrder = 4;
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), red); bulb.position.y = 0.03;
   const col = new THREE.Mesh(cyl(0.009, 0.009, 1, 8), red);
+  if (nutY != null) { const nut = new THREE.Mesh(cyl(0.105, 0.085, 0.14, 20), solidMat(0x2b2f35, 0.75)); nut.position.y = nutY; nut.castShadow = true; g.add(nut); }
   const y0 = 0.06, y1 = h - 0.12;
-  const setTemp = (t) => { const len = Math.max(0.02, (y1 - y0) * Math.min(1, Math.max(0, t / 100))); col.scale.y = len; col.position.y = y0 + len / 2; g.userData.temp = t; };
+  if (yDoc != null) {
+    const hTh = Math.max(0.25, y1 - yDoc), tk = canvasTexture(64, 256, (c, w, hh) => {
+      c.strokeStyle = 'rgba(20,30,40,0.75)';
+      for (let i = 0; i <= 14; i++) { const y = hh - 10 - ((hh - 20) * i) / 14; c.lineWidth = i % 2 === 0 ? 4 : 2; c.beginPath(); c.moveTo(w * 0.52, y); c.lineTo(w * (i % 2 === 0 ? 0.92 : 0.78), y); c.stroke(); }
+    });
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.036, hTh), new THREE.MeshBasicMaterial({ map: tk, transparent: true, depthWrite: false }));
+    sc.position.set(0.012, yDoc + hTh / 2, 0.024); sc.renderOrder = 5; g.add(sc);
+  }
+  let tMax = yDoc != null && max === 100 ? 70 : max;
+  const setTemp = (t) => {
+    if (t > 105) tMax = 250; else if (t > 68 && tMax < 100) tMax = 100; else if (t <= 35 && max <= 100) tMax = yDoc != null ? 70 : max;
+    const base = yDoc != null ? Math.min(y1 - 0.15, yDoc + 0.04) : y0;
+    const topY = base + Math.max(0.02, (y1 - base) * Math.min(1, Math.max(0, t / tMax)));
+    const len = Math.max(0.02, topY - y0);
+    col.scale.y = len; col.position.y = y0 + len / 2; g.userData.temp = t;
+  };
   g.add(bulb, col, rod);
   g.userData = { setTemp, temp: 25, h };
   setTemp(25);
@@ -271,27 +358,94 @@ export function makePost({ h = 3.0 } = {}) {
   return g;
 }
 
-// ---------- Cân điện tử để bàn: thân trắng, đĩa cân inox, màn hình số ở mặt trước. userData.setValue(gam) hoặc setValue(null) để về 0 ----------
+// ---------- Cân điện tử để bàn: thân nhựa trắng bo góc, 4 chân đế, đĩa cân inox xước ở giữa, mặt LCD lõm cùng hai nút tròn xám như ảnh 2D balance.webp. userData.setValue(gam) hoặc setValue(null) để về 0 ----------
+let PAN_BRUSH_TEX = null;
+function panBrushTex() {
+  if (PAN_BRUSH_TEX || typeof document === 'undefined') return PAN_BRUSH_TEX;
+  PAN_BRUSH_TEX = canvasTexture(256, 256, (c, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    c.fillStyle = '#cfd4d9'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 48; i++) {
+      const a0 = (i / 48) * Math.PI * 2, a1 = ((i + 1) / 48) * Math.PI * 2;
+      const g = Math.round(196 + 26 * Math.cos(a0 * 2 - 0.7));
+      c.fillStyle = `rgb(${g},${g + 3},${g + 6})`;
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, w * 0.72, a0, a1); c.closePath(); c.fill();
+    }
+    for (let r = 8; r < w * 0.55; r += 3) {
+      c.strokeStyle = r % 6 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(60,68,78,0.08)';
+      c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+    }
+  });
+  return PAN_BRUSH_TEX;
+}
 export function makeBalance({ digits = 2 } = {}) {
-  const g = new THREE.Group(), W = 1.15, D = 1.3, H = 0.2, box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
-  const body = box(W, H, D, solidMat(PAL.plastic, 0.45)); body.position.y = H / 2;
-  const desk = box(W, 0.34, 0.3, solidMat(PAL.plastic, 0.45)); desk.position.set(0, 0.17, D / 2 - 0.15);
-  const pan = new THREE.Mesh(cyl(0.46, 0.46, 0.03, 40), steelMat()); pan.position.set(0, H + 0.055, -0.16);
-  const neck = new THREE.Mesh(cyl(0.08, 0.08, 0.05, 16), solidMat(PAL.metalDark, 0.5)); neck.position.set(0, H + 0.02, -0.16);
-  [body, desk, pan].forEach((m) => { m.castShadow = true; m.receiveShadow = true; });
+  const g = new THREE.Group();
   const cv = document.createElement('canvas'); cv.width = 384; cv.height = 128;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.26), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 0.18, D / 2 + 0.004);
   let shown;
   const setValue = (v) => {
     const val = v == null ? 0 : +v || 0, dg = Math.max(digits, Math.abs(Math.round(val * 100) - val * 100) > 5e-4 ? 4 : 2);
     const t = val.toFixed(dg).replace('.', ','); if (t === shown) return; shown = t;
     const c = cv.getContext('2d'), fs = t.length > 6 ? 64 : t.length > 5 ? 74 : 92; c.fillStyle = '#dfe8dc'; c.fillRect(0, 0, 384, 128);
+    c.strokeStyle = 'rgba(42,50,46,0.32)'; c.lineWidth = 8; c.strokeRect(4, 4, 376, 120);
     c.fillStyle = '#14181c'; c.textBaseline = 'middle'; c.textAlign = 'right'; c.font = `700 ${fs}px ${FONT}`; c.fillText(t, 300, 68);
     c.textAlign = 'left'; c.font = `600 48px ${FONT}`; c.fillText('g', 312, 80); tex.needsUpdate = true; g.userData.value = v;
   };
-  g.add(contactShadow(0.9), body, desk, neck, pan, face);
-  g.userData = { setValue, value: null, panTop: new THREE.Vector3(0, H + 0.075, -0.16) };
+  if (/[?&]e40=0/.test(globalThis.location?.search || '')) { /* giữ khối hộp cũ khi &e40=0 */
+    const W = 1.15, D = 1.3, H = 0.2, box = (a, b, c, m) => new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
+    const body = box(W, H, D, solidMat(PAL.plastic, 0.45)); body.position.y = H / 2;
+    const desk = box(W, 0.34, 0.3, solidMat(PAL.plastic, 0.45)); desk.position.set(0, 0.17, D / 2 - 0.15);
+    const pan = new THREE.Mesh(cyl(0.46, 0.46, 0.03, 40), steelMat()); pan.position.set(0, H + 0.055, -0.16);
+    const neck = new THREE.Mesh(cyl(0.08, 0.08, 0.05, 16), solidMat(PAL.metalDark, 0.5)); neck.position.set(0, H + 0.02, -0.16);
+    [body, desk, pan].forEach((m) => { m.castShadow = true; m.receiveShadow = true; });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.26), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 0.18, D / 2 + 0.004);
+    g.add(contactShadow(0.9), body, desk, neck, pan, face);
+    g.userData = { setValue, value: null, panTop: new THREE.Vector3(0, H + 0.075, -0.16) };
+    setValue(null);
+    return g;
+  }
+  /* BM_07 mục 3: dựng theo ảnh 2D balance.webp — thân bo góc liền khối, 4 chân đế xám, rãnh ghép đáy, mặt trước hơi ngả gắn LCD lõm + 2 nút tròn xám, đĩa cân inox xước rộng ở giữa trên đỉnh */
+  const hw = 0.62, hd = 0.58, yF = 0.028, yTop = 0.405, zPan = -0.025;
+  const bodyRings = [
+    { hx: 0.002, hz: 0.002, y: yF, rc: 0.001, shade: 0.90 },
+    { hx: hw - 0.068, hz: hd - 0.065, y: yF, rc: 0.11, shade: 0.92 },
+    { hx: hw - 0.024, hz: hd - 0.024, y: 0.050, rc: 0.135, shade: 0.97 },
+    { hx: hw - 0.004, hz: hd - 0.004, y: 0.086, rc: 0.145, shade: 0.99 },
+    { hx: hw - 0.012, hz: hd - 0.012, y: 0.094, rc: 0.142, shade: 0.78 }, /* đường rãnh ghép vỏ thấp như ảnh balance.webp */
+    { hx: hw, hz: hd, y: 0.104, rc: 0.145, shade: 1.00 },
+    { hx: hw - 0.004, hz: hd - 0.011, y: 0.210, rc: 0.145, zOff: -0.010, shade: 1.01 },
+    { hx: hw - 0.014, hz: hd - 0.023, y: 0.315, rc: 0.142, zOff: -0.020, shade: 1.02 },
+    { hx: hw - 0.036, hz: hd - 0.048, y: 0.360, rc: 0.135, zOff: -0.030, shade: 1.03 },
+    { hx: hw - 0.072, hz: hd - 0.082, y: 0.392, rc: 0.125, zOff: -0.036, shade: 1.04 },
+    { hx: hw - 0.108, hz: hd - 0.115, y: yTop, rc: 0.115, zOff: -0.040, shade: 1.04 },
+    { hx: 0.002, hz: 0.002, y: yTop, rc: 0.001, zOff: -0.040, shade: 1.04 },
+  ];
+  const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xcfcfd2, roughness: 0.36, clearcoat: 0.26, clearcoatRoughness: 0.35, vertexColors: true });
+  const body = new THREE.Mesh(loftRRect(bodyRings, 8), shellMat); body.castShadow = body.receiveShadow = true;
+  const footMat = solidMat(0x7c8086, 0.72), feet = [[-0.45, -0.38], [0.45, -0.38], [-0.45, 0.38], [0.45, 0.38]].map(([x, z]) => {
+    const f = new THREE.Mesh(cyl(0.074, 0.066, yF + 0.006, 20), footMat); f.position.set(x, (yF + 0.006) / 2, z); f.castShadow = true; return f;
+  });
+  /* cụm mặt trước: khung viền lõm LCD + tấm số LCD + hai nút tròn xám hai bên, ngả 0,196 rad theo độ nghiêng mặt trước để nhìn rõ từ góc máy 3D */
+  const front = new THREE.Group(); front.position.set(0, 0.210, hd - 0.020); front.rotation.x = -0.196;
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.20, 0.016), solidMat(0x636966, 0.55)); bezel.position.z = 0.001;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.535, 0.172), new THREE.MeshBasicMaterial({ map: tex })); face.position.z = 0.011;
+  const btnSockMat = solidMat(0x5b6067, 0.6), btnCapMat = solidMat(0x969ba2, 0.48);
+  const btns = [-0.40, 0.40].map((bx) => {
+    const bg = new THREE.Group(); bg.position.set(bx, 0, 0.002);
+    const s = new THREE.Mesh(cyl(0.066, 0.066, 0.010, 26), btnSockMat); s.rotation.x = Math.PI / 2;
+    const cap = new THREE.Mesh(cyl(0.057, 0.059, 0.018, 26), btnCapMat); cap.rotation.x = Math.PI / 2; cap.position.z = 0.005;
+    bg.add(s, cap); return bg;
+  });
+  front.add(bezel, face, ...btns);
+  /* đĩa cân inox xước lớn ở chính giữa, có khe tối mảnh dưới chân đĩa như balance.webp */
+  const gap = new THREE.Mesh(cyl(0.434, 0.434, 0.016, 48), solidMat(0x23262b, 0.6)); gap.position.set(0, yTop + 0.006, zPan);
+  const panMat = new THREE.MeshStandardMaterial({ color: 0xd4d8dc, roughness: 0.28, metalness: 0.62 });
+  const panSide = new THREE.Mesh(lathe([[0.422, yTop + 0.012], [0.430, yTop + 0.020], [0.430, yTop + 0.084], [0.418, yTop + 0.094], [0.405, yTop + 0.094]], 56), panMat);
+  const panTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panBrushTex(), roughness: 0.30, metalness: 0.58 });
+  const panTopDisk = new THREE.Mesh(new THREE.CircleGeometry(0.418, 56), panTopMat); panTopDisk.rotation.x = -Math.PI / 2; panTopDisk.position.set(0, yTop + 0.0945, zPan);
+  panSide.position.z = zPan; panSide.castShadow = panSide.receiveShadow = panTopDisk.receiveShadow = true;
+  g.add(contactShadow(0.9), body, ...feet, front, gap, panSide, panTopDisk);
+  g.userData = { setValue, value: null, panTop: new THREE.Vector3(0, yTop + 0.096, zPan), top: yTop + 0.10 };
   setValue(null);
   return g;
 }
@@ -507,7 +661,44 @@ export function photoBoard(key, H, { alpha = false, z = 0, flip = false, crop = 
 // Ảnh dropbottle(_amber) cắt làm hai: phần nắp + bóp (hàng 0 tới CUT) gắn vào ống hút, phần cổ + thân lọ đứng yên.
 // Gốc ống hút ở mép dưới nắp; ống thuỷ tinh dài STEM chĩa xuống, chỉ hiện khi ống hút đã ra khỏi lọ. userData: pip, seat, tipY, setOut(bật), setLoad(k, màu).
 const DROP_IMG = { amber: { key: 'dropbottle_amber', cut: 456, top: 10.5, bottom: 1506.5 }, clear: { key: 'dropbottle', cut: 450, top: 10.3, bottom: 1509.0 } }; // số đo từ assets/flat/meta.json và ảnh (hàng mép dưới nắp)
-export function makeDropPip({ title = '', name = '', clear = false, H = 0.93 } = {}) {
+export function makeDropPip({ title = '', sub = '', name = '', clear = false, content = null, H = 0.93, khoi = false } = {}) {
+  const subTxt = sub || (khoi ? '' : name);
+  if (khoi) { /* BM_06 (M02, HT16): khối 3D thuỷ tinh thật có dung dịch đúng màu opts.content, nhãn cong title + sub, bóp cao su đỏ + nắp khía rời */
+    const g = new THREE.Group(), r = 0.195, rn = 0.092, hB = 0.52, seat = 0.65, STEM = 0.56, T = 0.018;
+    const latheP = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+    const outP = [[0, 0], [r - 0.03, 0], [r, 0.03], [r, hB - 0.07], [r - 0.025, hB - 0.01], [rn + 0.015, hB + 0.04], [rn, hB + 0.06], [rn, seat + 0.03]];
+    const inP = [[0, 0.032], [r - 0.03 - T, 0.032], [r - T, 0.055], [r - T, hB - 0.08], [rn - T, hB + 0.05], [rn - T, seat + 0.03]];
+    const body = glassShell(latheP(outP, 44), latheP(inP, 44), clear ? 0xd3e3e8 : PAL.amber, clear ? 0.34 : 0.88);
+    const liqHex = content != null ? content : PAL.water, hasCol = content != null && content !== PAL.water && content !== 0xdcecf5;
+    const liqM = new THREE.Mesh(latheP([[0, 0.036], [r - 0.035 - T, 0.036], [r - T - 0.004, 0.06], [r - T - 0.004, 0.38], [0, 0.38]], 36), liquidMat(liqHex, hasCol ? 0.78 : 0.46));
+    liqM.renderOrder = 1; liqM.visible = clear || hasCol;
+    const stemIn = new THREE.Mesh(cyl(0.018, 0.012, seat - 0.08, 12, 1, true), glassMat(0xdde8ec, 0.36));
+    stemIn.position.y = 0.06 + (seat - 0.08) / 2; stemIn.renderOrder = 2; stemIn.visible = clear;
+    const pip = new THREE.Group(); pip.position.y = seat;
+    const collar = new THREE.Mesh(cyl(0.115, 0.118, 0.105, 32), solidMat(0x20242a, 0.48)); collar.position.y = 0.052; collar.castShadow = true;
+    const bulb = new THREE.Mesh(latheP([[0.058, 0.095], [0.072, 0.13], [0.076, 0.21], [0.058, 0.265], [0.026, 0.285], [0, 0.29]], 28), solidMat(0xb3282d, 0.55)); bulb.castShadow = true;
+    const stem = new THREE.Mesh(cyl(0.022, 0.012, STEM, 16, 1, true), glassMat(0xe6f0f4, 0.48)); stem.position.y = -STEM / 2; stem.renderOrder = 4;
+    const load = new THREE.Mesh(cyl(0.014, 0.008, 1, 12), liquidMat(liqHex, 0.88));
+    load.geometry.translate(0, 0.5, 0); load.position.y = -STEM + 0.01; load.renderOrder = 5; load.visible = false;
+    const stemG = new THREE.Group(); stemG.add(stem, load); stemG.visible = false;
+    pip.add(collar, bulb, stemG);
+    const tex = canvasTexture(512, 300, (c, w, hh) => {
+      c.fillStyle = 'rgba(255,255,255,0.96)'; c.fillRect(0, 0, w, hh);
+      c.fillStyle = clear ? '#0e7490' : '#2f6fd0'; c.fillRect(0, 0, w, 22);
+      c.fillStyle = '#16324f'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `700 ${subTxt ? 94 : 116}px ${FONT}`; c.fillText(title, w / 2, subTxt ? 118 : 162, w - 44);
+      if (subTxt) { c.font = `600 50px ${FONT}`; c.fillStyle = '#42566b'; c.fillText(subTxt, w / 2, 224, w - 44); }
+    });
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.003, r + 0.003, 0.23, 36, 1, true, -0.88, 1.76), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 }));
+    label.position.y = 0.24; label.renderOrder = 6;
+    g.add(contactShadow(0.32), liqM, stemIn, body, label, pip);
+    g.userData = {
+      pip, seat, stemLen: STEM, tipY: -STEM - 0.01, top: H + 0.02, cap: pip, label, inner: liqM,
+      setOut: (on) => { stemG.visible = !!on; stemIn.visible = clear && !on; },
+      setLoad: (kk, hex) => { load.visible = kk > 0.02; load.scale.y = Math.max(0.001, kk * (STEM - 0.06)); if (hex) load.material.color.set(hex); },
+    };
+    return g;
+  }
   const I = clear ? DROP_IMG.clear : DROP_IMG.amber, k = H / (I.bottom - I.top), seat = (I.bottom - I.cut) * k, STEM = 0.56;
   const g = new THREE.Group();
   const bottle = photoBoard(I.key, H, { crop: [I.cut, null], z: 0.15, sort: 0 });
@@ -520,7 +711,7 @@ export function makeDropPip({ title = '', name = '', clear = false, H = 0.93 } =
   const stemG = new THREE.Group(); stemG.add(stem, load); stemG.visible = false;
   pip.add(capB, stemG);
   // nhãn lọ: tấm phẳng trên mặt trước thân lọ, quay theo tấm ảnh
-  const tex = canvasTexture(512, 300, (c, w, hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, hh); c.fillStyle = clear ? '#0e7490' : '#2f6fd0'; c.fillRect(0, 0, w, 22); c.fillStyle = '#16324f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${name ? 96 : 120}px ${FONT}`; c.fillText(title, w / 2, name ? 120 : 160, w - 40); if (name) { c.font = `600 48px ${FONT}`; c.fillStyle = '#34495e'; c.fillText(name, w / 2, 222, w - 40); } });
+  const tex = canvasTexture(512, 300, (c, w, hh) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, hh); c.fillStyle = clear ? '#0e7490' : '#2f6fd0'; c.fillRect(0, 0, w, 22); c.fillStyle = '#16324f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${subTxt ? 96 : 120}px ${FONT}`; c.fillText(title, w / 2, subTxt ? 120 : 160, w - 40); if (subTxt) { c.font = `600 48px ${FONT}`; c.fillStyle = '#34495e'; c.fillText(subTxt, w / 2, 222, w - 40); } });
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.141), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
   label.position.set(0, 0.3, 0.17); label.renderOrder = 9; bottle.userData.board.pivot.add(label); // nằm trong tấm ảnh thân lọ: quay theo
   if (bottle.userData.board.rec) bottle.userData.board.rec.tops.push(label);
@@ -602,25 +793,84 @@ export function makeSideFlask({ h = 1.45 } = {}) {
   return g;
 }
 
-// Phễu nhỏ giọt (ảnh dropping_funnel) chứa HCl đặc; setOn(mở/khoá): tay khoá xoay ngang/dọc, giọt rơi khỏi chuôi khi mở.
-export function makeDropFunnel({ h = 1.35 } = {}) {
-  const g = new THREE.Group(), board = photoBoard('dropping_funnel', h, { z: 0.12 });
-  const tapY = h * 0.3, tap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.06), solidMat(0xc2410c, 0.5)); tap.position.set(0, tapY, 0.16);
-  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), liquidMat(0xf5f5dc, 0.8)); drop.visible = false; drop.renderOrder = 6; g.add(drop);
-  g.add(board, tap);
+// Phễu nhỏ giọt chứa chất lỏng; setOn(mở/khoá): tay khoá xoay ngang/dọc, giọt rơi khỏi chuôi khi mở.
+// BM_04 (mục 19) + BM_06 (M02, HT16): trên bàn hình B (khoi: true) dựng khối thuỷ tinh 3D thật tại z = 0 kèm giá vòng sắt nhỏ (gia, mặc định ẩn) khi chưa lắp.
+export function makeDropFunnel({ h = 1.35, fill = 0.55, color = 0xeef2e6, khoi = false } = {}) {
+  const g = new THREE.Group();
+  const gia = new THREE.Group(), stM = steelMat(), deM = solidMat(0x2b2f35, 0.65), yV = h * 0.56;
+  const de = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 0.36), deM); de.position.set(0, 0.018, -0.16);
+  const tru = new THREE.Mesh(cyl(0.018, 0.018, yV + 0.55, 12), stM); tru.position.set(0, 0.035 + (yV + 0.55) / 2, -0.28);
+  const tay = new THREE.Mesh(cyl(0.013, 0.013, 0.28, 10), stM); tay.position.set(0, yV + 0.2, -0.14); tay.rotation.x = Math.PI / 2;
+  const vong = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.013, 8, 28), stM); vong.rotation.x = Math.PI / 2; vong.position.set(0, yV + 0.2, 0);
+  [de, tru, tay, vong].forEach((m) => { m.castShadow = true; }); gia.add(de, tru, tay, vong); gia.visible = false;
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), liquidMat(color, 0.85)); drop.visible = false; drop.renderOrder = 6; g.add(drop);
+  let tap;
+  if (khoi) {
+    const latheP = (pts, seg = 36) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+    const tapY = h * 0.3, yB0 = h * 0.4, yB1 = h * 0.86, yN = h * 0.96, rB = 0.2, rN = 0.075, T = 0.014;
+    const outP = [[0.016, 0], [0.024, tapY - 0.05], [0.026, yB0], [rB, yB0 + 0.14], [rB, yB1 - 0.1], [rN, yB1 + 0.03], [rN, yN], [rN + 0.015, yN + 0.015]];
+    const inP = outP.map(([x, y]) => [Math.max(0.005, x - T), y]);
+    const shell = glassShell(latheP(outP, 40), latheP(inP, 40), 0xd3e3e8, 0.34);
+    const fCl = Math.max(0.05, Math.min(0.92, fill));
+    const yL = yB0 + 0.03 + (yB1 - 0.04 - (yB0 + 0.03)) * fCl, rL = (y) => (y < yB0 + 0.14 ? 0.01 + ((rB - T - 0.014) * (y - yB0)) / 0.14 : rB - T - 0.004);
+    const liq = new THREE.Mesh(latheP([[0, yB0 + 0.02], [0.012, yB0 + 0.02], ...(yL > yB0 + 0.14 ? [[rB - T - 0.004, yB0 + 0.14]] : []), [rL(yL), yL], [0, yL]], 32), liquidMat(color, 0.52));
+    liq.renderOrder = 1;
+    const barrel = new THREE.Mesh(cyl(0.036, 0.036, 0.19, 18), glassMat(0xd3e3e8, 0.42)); barrel.rotation.z = Math.PI / 2; barrel.position.y = tapY; barrel.renderOrder = 4;
+    tap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.048, 0.048), solidMat(0xc2410c, 0.48)); tap.position.set(0, tapY, 0.055); tap.castShadow = true;
+    const mai = new THREE.MeshPhysicalMaterial({ color: 0xe6eef0, roughness: 0.55, transparent: true, opacity: 0.84 });
+    const stopper = new THREE.Group();
+    const stStem = new THREE.Mesh(cyl(rN - 0.012, rN - 0.02, 0.09, 20), mai); stStem.position.y = yN - 0.02;
+    const stHead = new THREE.Mesh(new THREE.SphereGeometry(rN + 0.03, 20, 12), mai); stHead.scale.set(1, 0.55, 1); stHead.position.y = yN + 0.045;
+    stopper.add(stStem, stHead);
+    g.add(gia, liq, shell, barrel, tap, stopper);
+  } else {
+    const board = photoBoard('dropping_funnel', h, { z: 0.12 });
+    const tapY = h * 0.3; tap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.06), solidMat(0xc2410c, 0.5)); tap.position.set(0, tapY, 0.16);
+    g.add(gia, board, tap);
+  }
   let open = false, t = 0;
-  g.userData = { top: h, on: false, setOn(v) { open = !!v; g.userData.on = open; tap.rotation.z = open ? Math.PI / 2 : 0; },
-    update(dt) { drop.visible = open; if (!open) return; t = (t + dt * 1.6) % 1; drop.position.set(0, -0.02 - t * 0.28, 0.02); } };
+  g.userData = { top: h + 0.06, gia, on: false, setOn(v) { open = !!v; g.userData.on = open; tap.rotation.z = open ? Math.PI / 2 : 0; },
+    update(dt) { drop.visible = open; if (!open) return; t = (t + dt * 1.6) % 1; drop.position.set(0, -0.02 - t * 0.28, khoi ? 0 : 0.02); } };
   return g;
 }
 
-// Bình rửa khí (ảnh gas_wash_bottle) có chất lỏng bên trong; setFizz(k) khi khí đi qua.
-export function makeGasWash({ h = 1.15 } = {}) {
-  const g = new THREE.Group(), board = photoBoard('gas_wash_bottle', h, { z: 0.3 });
-  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h * 0.42, 28), liquidMat(0xdcecf5, 0.35)); liquid.position.y = h * 0.25; liquid.renderOrder = 3;
+// Bình rửa khí Drechsel có chất lỏng bên trong; setFizz(k) khi khí đi qua.
+// BM_06 (M02, HT16): trên bàn hình B (khoi: true) dựng khối 3D thuỷ tinh thật tại z = 0, đọc opts.color & opts.fill, hai nhánh chữ T trái (-0.23) / phải (+0.23) khớp makePipe.
+export function makeGasWash({ h = 1.15, fill = 0.45, color = null, khoi = false } = {}) {
+  const g = new THREE.Group();
+  const liqHex = color != null ? color : 0xdcecf5, hasCol = color != null && color !== 0xdcecf5 && color !== '#dcecf5';
+  if (khoi) {
+    const latheP = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+    const r = 0.235, rn = 0.11, hB = h * 0.72, yHead = h * 0.92, T = 0.016;
+    const outP = [[0, 0], [r - 0.03, 0], [r, 0.03], [r, hB - 0.06], [rn + 0.02, hB + 0.03], [rn, hB + 0.05], [rn, h * 0.88]];
+    const inP = [[0, 0.032], [r - 0.03 - T, 0.032], [r - T, 0.055], [r - T, hB - 0.07], [rn - T, hB + 0.05], [rn - T, h * 0.88]];
+    const body = glassShell(latheP(outP, 44), latheP(inP, 44), 0xd3e3e8, 0.34);
+    const fCl = Math.max(0.06, Math.min(0.86, fill)), yL = 0.04 + (hB - 0.08) * fCl;
+    const liquid = new THREE.Mesh(latheP([[0, 0.036], [r - 0.034 - T, 0.036], [r - T - 0.004, 0.06], [r - T - 0.004, yL], [0, yL]], 36), liquidMat(liqHex, hasCol ? 0.68 : 0.4));
+    liquid.renderOrder = 1;
+    const stopper = new THREE.Mesh(cyl(rn + 0.016, rn - 0.005, 0.11, 28), new THREE.MeshPhysicalMaterial({ color: 0xe4ecee, roughness: 0.58, transparent: true, opacity: 0.84 }));
+    stopper.position.y = h * 0.86;
+    const tubeMat = glassMat(0xd6e4ea, 0.46);
+    const inCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.23, yHead, 0), new THREE.Vector3(-0.045, yHead, 0), new THREE.Vector3(-0.04, yHead - 0.06, 0), new THREE.Vector3(-0.04, 0.075, 0)]);
+    const outCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.045, hB - 0.03, 0), new THREE.Vector3(0.045, yHead - 0.05, 0), new THREE.Vector3(0.05, yHead, 0), new THREE.Vector3(0.23, yHead, 0)]);
+    const inTube = new THREE.Mesh(new THREE.TubeGeometry(inCurve, 28, 0.022, 10, false), tubeMat); inTube.renderOrder = 4;
+    const outTube = new THREE.Mesh(new THREE.TubeGeometry(outCurve, 20, 0.022, 10, false), tubeMat); outTube.renderOrder = 4;
+    const fizz = bubbleColumn({ r: 0.14, y0: 0.08, y1: Math.max(0.18, yL - 0.02), n: 20 });
+    g.add(contactShadow(0.36, 0.35), liquid, fizz.g, inTube, outTube, body, stopper);
+    g.userData = {
+      top: h, liquid,
+      inPort: new THREE.Vector3(-0.23, yHead, 0),
+      port: new THREE.Vector3(0.23, yHead, 0),
+      setColor: (hex) => liquid.material.color.set(hex),
+      update: fizz.update, setFizz: fizz.set,
+    };
+    return g;
+  }
+  const board = photoBoard('gas_wash_bottle', h, { z: 0.3 });
+  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h * 0.42, 28), liquidMat(liqHex, hasCol ? 0.62 : 0.35)); liquid.position.y = h * 0.25; liquid.renderOrder = 3;
   const fizz = bubbleColumn({ r: 0.14, y0: 0.08, y1: h * 0.45, n: 18 });
   g.add(contactShadow(0.35, 0.35), liquid, fizz.g, board);
-  g.userData = { top: h, port: new THREE.Vector3(0, h * 0.95, 0), update: fizz.update, setFizz: fizz.set };
+  g.userData = { top: h, port: new THREE.Vector3(0, h * 0.95, 0), liquid, setColor: (hex) => liquid.material.color.set(hex), update: fizz.update, setFizz: fizz.set };
   return g;
 }
 

@@ -42,11 +42,11 @@ export const banDienPhan = ({ x = 0, cap = 250, chatK = 'C', chatA = 'C', mang =
   { id: 'wK', kind: 'wire', opts: { tu: 'power', den: 'eK', mau: 'den' } },
   { id: 'wA', kind: 'wire', opts: { tu: 'power', den: 'eA', mau: 'do' } },
 ];
-/* G2 · pin hai cốc: mỗi cốc một trạm (hai cốc đứng sát nhau); cầu muối là đồ chung hai trạm (lop 'truoc', tram mảng) nhưng bộ máy úp nó giữa hai cốc;
+/* G2 · pin hai cốc: mỗi cốc một trạm (hai cốc đứng sát nhau); cầu muối là đồ lớp giữa nối hai trạm (lop 'giua', tram mảng), bộ máy úp nó giữa hai cốc;
    vôn kế dùng chung (tram mảng) đứng CÙNG HÀNG, ngay sau cốc cuối (lop 'giua', at sau cK: FINAL 7b.1 "đồ đọc số", máy B12), không đứng sau hai cốc và cầu muối */
 export const banPin = ({ x = 0, chatA = 'Zn', chatK = 'Cu', tagA = 'Cốc ZnSO₄', tagK = 'Cốc CuSO₄', cauMuoi = 'KNO₃' } = {}) => [
   { id: 'cA', kind: 'beaker', at: [x - 0.9, 0.05], opts: { vessel: true, cap: 250, h: 0.9, fill: 0, khoi: true }, tag: tagA, lop: 'giua', tram: 'pA' },
-  { id: 'bridge', kind: 'saltbridge', at: [x, 0.05], opts: { chat: cauMuoi, tu: 'cA', den: 'cK' }, tag: `Cầu muối ${cauMuoi}`, lop: 'truoc', tram: ['pA', 'pK'] },
+  { id: 'bridge', kind: 'saltbridge', at: [x, 0.05], opts: { chat: cauMuoi, tu: 'cA', den: 'cK' }, tag: `Cầu muối ${cauMuoi}`, lop: 'giua', tram: ['pA', 'pK'] },
   { id: 'cK', kind: 'beaker', at: [x + 0.9, 0.05], opts: { vessel: true, cap: 250, h: 0.9, fill: 0, khoi: true }, tag: tagK, lop: 'giua', tram: 'pK' },
   { id: 'eA', kind: 'electrode', in: 'cA', at: [0, 0.04, 0], opts: { chat: chatA, cuc: 'anode' }, tag: `${chatA} · anode (−)` },
   { id: 'eK', kind: 'electrode', in: 'cK', at: [0, 0.04, 0], opts: { chat: chatK, cuc: 'cathode' }, tag: `${chatK} · cathode (+)` },
@@ -89,4 +89,16 @@ export const banLapBo = ({ x = 0, flaskCap = 250, voiNhon = false, solid = null,
     { id: 'pheu', kind: 'sepfunnel', at: [x + 3.2, 0.05], opts: { cap: pheuCap }, tag: 'Phễu chiết · rỗng', lop: 'giua', tram: 'chiet' },
     { id: 'cocHung', kind: 'beaker', at: [x + 3.9, 0.05], opts: { vessel: true, cap: 100, h: 0.85, fill: 0, khoi: true }, tag: 'Cốc hứng · rỗng', lop: 'giua', tram: 'chiet' },
   ] : []),
+];
+
+// ---------- KHUÔN TRẠM HỌ NGUYÊN TỬ (BM_05, CHEM10-07): bàn thiết bị khô không kệ KE, không chai, giữ cụm rửa chuẩn ----------
+export const banThomson = ({ x = 0, maxUaKv = 10, maxUeKv = 1.0, bMt = 0.50 } = {}) => [
+  { id: 'hv', kind: 'hv_supply', at: [x - 1.4, 0.05], opts: { maxUaKv, maxUeKv, donVi: 'kV' }, tag: 'Nguồn cao thế · tắt', lop: 'giua', tram: 'th' },
+  { id: 'crt', kind: 'cathode_tube', at: [x + 1.0, 0.05], opts: { rMm: 45 }, tag: 'Ống phóng điện', lop: 'giua', tram: 'th' },
+  { id: 'mag', kind: 'magnet', at: [x - 2.4, 1.35], opts: { bMt, pol: 'N' }, tag: 'Nam châm chữ U', lop: 'truoc' },
+];
+export const banRutherford = ({ x = 0, eMeV = 5.0, dUm = 0.4, arcDeg = 340 } = {}) => [
+  { id: 'src', kind: 'alpha_src', at: [x - 1.5, 0.05], opts: { eMeV, shutter: false }, tag: 'Nguồn α · đóng', lop: 'giua', tram: 'rf' },
+  { id: 'screen', kind: 'fluor_screen', at: [x + 0.9, 0.05], opts: { arcDeg, rCm: 11.0 }, tag: 'Màn ZnS 340°', lop: 'giua', tram: 'rf' },
+  { id: 'foil', kind: 'gold_foil', in: 'screen', at: [0, 0.12, 0], opts: { dUm }, tag: `Lá Au · ${String(dUm).replace('.', ',')} µm` },
 ];

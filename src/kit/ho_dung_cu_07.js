@@ -77,10 +77,23 @@ export function makeBurner({ lua = 'xanh' } = {}) {
   return g;
 }
 
-// ---------- VÒNG DÂY Pt (G3.1, ảnh flame_loop 18 cm): nằm ngang theo x, vòng dây ở đầu −x, cán thuỷ tinh ở +x (như ảnh). tip: đầu vòng dây ----------
-export function makeLoop() {
-  const g = new THREE.Group(), y = 0.025;
+// ---------- VÒNG DÂY Pt / DÂY Cu XOẮN (G3.1, ảnh flame_loop 18 cm; BM_04 mục 21 opts.chat = 'Cu'): nằm ngang theo x, đầu dây ở −x, cán thuỷ tinh ở +x ----------
+export function makeLoop({ chat = 'Pt' } = {}) {
+  const g = new THREE.Group(), y = 0.032, laCu = chat === 'Cu';
   const can = at(new THREE.Mesh(cyl(0.024, 0.024, 0.8, 16), glassMat(0xdde7ec, 0.5)), 0.5, y, 0); can.rotation.z = Math.PI / 2; can.renderOrder = 4;
+  if (laCu) {
+    const cuGoc = 0xc8643b, dayMat = solidMat(cuGoc, 0.3, { metalness: 0.78 }), dauMat = solidMat(cuGoc, 0.3, { metalness: 0.78 });
+    const day = at(new THREE.Mesh(cyl(0.0075, 0.0075, 0.68, 10), dayMat), -0.22, y, 0); day.rotation.z = Math.PI / 2;
+    const pts = []; for (let i = 0; i <= 90; i++) { const t = i / 90, a = t * Math.PI * 2 * 5; pts.push(V3(-0.56 - 0.33 * t, y + 0.028 * Math.sin(a), 0.028 * Math.cos(a))); }
+    const xoan = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 110, 0.008, 8, false), dauMat);
+    [can, day, xoan].forEach(bong); g.add(can, day, xoan);
+    const tmpC = new THREE.Color();
+    g.userData = { top: 0.2, tip: V3(-0.78, y, 0), dai: 1.8, chat: 'Cu', setMau(hex) {
+      tmpC.set(hex != null ? hex : cuGoc); dauMat.color.copy(tmpC);
+      const toi = tmpC.r + tmpC.g + tmpC.b < 0.55; dauMat.roughness = toi ? 0.82 : 0.28; dauMat.metalness = toi ? 0.16 : 0.82;
+    } };
+    return g;
+  }
   const day = at(new THREE.Mesh(cyl(0.006, 0.006, 0.95, 8), solidMat(0xcfd2d4, 0.3, { metalness: 0.8 })), -0.37, y, 0); day.rotation.z = Math.PI / 2;
   const vong = at(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 20), day.material), -0.87, y, 0);
   const mau = at(new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), solidMat(0xffffff, 0.6)), -0.87, y, 0); mau.visible = false;
@@ -93,7 +106,7 @@ export function makeLoop() {
 // ---------- KÍNH QUANG PHỔ cầm tay (ảnh spectroscope 13 cm): ống đen, hai đầu đồng thau; nằm ngang theo x, khe ở −x, thị kính ở +x ----------
 export function makeSpectroscope() {
   const g = new THREE.Group(), M = VL(), y = 0.1;
-  const ong = at(new THREE.Mesh(cyl(0.085, 0.085, 1.06, 32), solidMat(0x121315, 0.72)), 0, y, 0); /* ống sơn đen mờ như ảnh (thân ảnh ≈ #202122 khi không dính chip, KD1) */ ong.rotation.z = Math.PI / 2;
+  const ong = at(new THREE.Mesh(cyl(0.085, 0.085, 1.06, 32), solidMat(0x1b1c20, 0.68)), 0, y, 0); /* ống sơn đen mờ như ảnh (thân ảnh ≈ #202122..#282729 khi không dính chip, khớp KD1 cả 1440 & 850) */ ong.rotation.z = Math.PI / 2;
   const a = at(new THREE.Mesh(cyl(0.098, 0.098, 0.12, 32), M.dong), -0.6, y, 0); a.rotation.z = Math.PI / 2;
   const b = at(new THREE.Mesh(cyl(0.1, 0.1, 0.13, 32), M.dong), 0.6, y, 0); b.rotation.z = Math.PI / 2;
   const kinh = at(new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), solidMat(0x2b3a48, 0.1, { metalness: 0.3 })), 0.667, y, 0); kinh.rotation.y = Math.PI / 2;
@@ -102,13 +115,20 @@ export function makeSpectroscope() {
   return g;
 }
 
-// ---------- KÍNH COBALT (ảnh cobalt_glass, kính 5 cm): tấm thuỷ tinh xanh cobalt dày 3 mm đứng trong đế nhỏ, mặt quay về phía người xem ----------
+// ---------- KÍNH COBALT (BM_04 mục 17, ảnh cobalt_glass LAB-028): tấm kính lọc mỏng xanh cobalt trong mờ có khung viền kim loại mảnh + cán cầm trên đế nhỏ ----------
 export function makeCobalt() {
-  const g = new THREE.Group();
-  const tam = at(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.03), new THREE.MeshStandardMaterial({ color: 0x050998, roughness: 0.26, metalness: 0, transparent: true, opacity: 0.99 }) /* xanh cobalt đậm như ảnh (≈ #11149f, KD1) */), 0, 0.31, 0); tam.renderOrder = 4;
-  const de = at(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.12), solidMat(0x26282c, 0.6)), 0, 0.035, 0);
-  [tam, de].forEach(bong); g.add(contactShadow(0.3, 0.3), tam, de);
-  g.userData = { top: 0.6, tam };
+  const g = new THREE.Group(), wK = 0.48, hK = 0.44, cy = 0.39, tF = 0.02, khungM = solidMat(0x2d323a, 0.42, { metalness: 0.55 });
+  const kinhM = new THREE.MeshPhysicalMaterial({ color: 0x1022ad, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.78, clearcoat: 0.85, clearcoatRoughness: 0.12, depthWrite: false });
+  const tam = at(new THREE.Mesh(new THREE.BoxGeometry(wK - tF, hK - tF, 0.01), kinhM), 0, cy, 0); tam.renderOrder = 5;
+  const nT = at(new THREE.Mesh(new THREE.BoxGeometry(wK + tF, tF, 0.022), khungM), 0, cy + hK / 2, 0);
+  const nD = at(new THREE.Mesh(new THREE.BoxGeometry(wK + tF, tF, 0.022), khungM), 0, cy - hK / 2, 0);
+  const nL = at(new THREE.Mesh(new THREE.BoxGeometry(tF, hK, 0.022), khungM), -wK / 2, cy, 0);
+  const nR = at(new THREE.Mesh(new THREE.BoxGeometry(tF, hK, 0.022), khungM), wK / 2, cy, 0);
+  const can = at(new THREE.Mesh(cyl(0.018, 0.02, cy - hK / 2 - 0.02, 14), khungM), 0, 0.022 + (cy - hK / 2 - 0.02) / 2, 0);
+  const de = at(new THREE.Mesh(cyl(0.13, 0.145, 0.024, 24), solidMat(0x23272e, 0.58)), 0, 0.012, 0);
+  [nT, nD, nL, nR, can, de].forEach(bong);
+  g.add(contactShadow(0.22, 0.22), de, can, nT, nD, nL, nR, tam);
+  g.userData = { top: cy + hK / 2 + 0.02, tam };
   return g;
 }
 
@@ -140,7 +160,7 @@ export function makeGasJar({ cap = 500 } = {}) {
   const nap = at(new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 0.98), glassMat(0xcfe0e6, 0.4)), 0, h + 0.025, 0); nap.renderOrder = 4;
   const khi = at(new THREE.Mesh(cyl(rI - 0.012, rI - 0.012, 1, 32), new THREE.MeshBasicMaterial({ color: 0xdfe6ea, transparent: true, opacity: 0, depthWrite: false })), 0, 0, 0); khi.visible = false; khi.renderOrder = 60;
   g.add(contactShadow(0.45, 0.3), than, nap, khi);
-  const U = g.userData = { top: h + 0.04, mouthY: h, cap, nap, khiK: 0, khiHex: 0xdfe6ea, vol: cap,
+  const U = g.userData = { top: h + 0.04, mouthY: h, dungTich: cap, nap, khiK: 0, khiHex: 0xdfe6ea, vol: cap,
     setLid(k) { nap.position.x = clamp(k, 0, 1) * 0.75; nap.position.y = h + 0.025 + Math.sin(Math.PI * clamp(k, 0, 1)) * 0.04; },
     setKhi(k, hex) { U.khiK = clamp(+k || 0, 0, 1); if (hex != null) khi.material.color.set(hex); ve(); },
     setVolume(mL) { U.vol = clamp(mL, 0, cap); if (U.khiK < 0.01) U.khiK = 0.35; ve(); } };
@@ -161,9 +181,13 @@ export function makeCondenser({ L = 2.2 } = {}) {
   const vVao = voi(hJ - 0.12, 0.2, -rJ - 0.08), vRa = voi(-hJ + 0.12, 0.2, rJ + 0.08);
   const hat = [], hm = liquidMat(0x5fb0e8, 0.8); for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), hm); p.userData.f = i / 10; p.visible = false; p.renderOrder = 5; g.add(p); hat.push(p); }
   const giot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), liquidMat(PAL.water, 0.9)); giot.visible = false; giot.renderOrder = 6; giot.scale.y = 1.3; g.add(giot);
-  g.add(body, vVao, vRa);
+  /* BM_04 (mục 19): đôi gối đỡ thấp tại chỗ nghỉ khi sinh hàn chưa lắp (gia.visible bật từ ho_07_3d khi !B.lap07[id]) */
+  const gia = new THREE.Group(), goiM = solidMat(0x343941, 0.65);
+  [-hJ + 0.2, hJ - 0.2].forEach((xg) => { const p = at(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.26), goiM), xg, 0.02, 0); bong(p); gia.add(p); });
+  gia.visible = false;
+  g.add(gia, body, vVao, vRa);
   let t = 0, ng = 0;
-  const U = g.userData = { top: 0.4, L, dauCao: V3(-L / 2, 0, 0), dauThap: V3(L / 2, 0, 0), giua: V3(0, 0, 0), nuoc: false,
+  const U = g.userData = { top: 0.4, L, gia, dauCao: V3(-L / 2, 0, 0), dauThap: V3(L / 2, 0, 0), giua: V3(0, 0, 0), nuoc: false,
     setNuoc(on) { U.nuoc = !!on; nuoc.visible = U.nuoc; hat.forEach((p) => { p.visible = U.nuoc; }); },
     setNgung(k, hex) { ng = clamp(+k || 0, 0, 1); if (hex != null) giot.material.color.set(hex); giot.visible = ng > 0.01; },
     update(dt) { t += dt; if (U.nuoc) hat.forEach((p) => { const q = (t * 0.35 + p.userData.f) % 1, a = p.userData.f * 17; p.position.set(hJ - q * hJ * 2, Math.sin(a) * (rJ - 0.04), Math.cos(a) * (rJ - 0.04)); });
@@ -193,7 +217,7 @@ export function makeSepFunnel({ cap = 125 } = {}) {
   const U = longBinh(g, { rAt: rIn, y0: y0 + 0.01, h: yN, lmax: 2.92 / yN, liquid: lq });
   const st = makeDong(g, V3(0, yT, 0));
   const xa = at(new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xf2f4f6, transparent: true, opacity: 0.55, depthWrite: false })), 0, yT - 0.06, 0); xa.visible = false; xa.renderOrder = 61; xa.userData.noFit = true; g.add(xa);
-  Object.assign(U, { top: yN + 0.12, tip: V3(0, yT, 0), giua07: (y0 + yN) / 2, gia, khoa, setOpen: (k) => khoa.userData.setOpen(k), setNut: (on) => { nut.visible = !!on; }, setStream: st, cap, setXa: (on) => { xa.visible = !!on; } }); /* setXa: bụi khí thoát ở đầu cuống lúc xả áp */
+  Object.assign(U, { top: yN + 0.12, tip: V3(0, yT, 0), giua07: (y0 + yN) / 2, gia, khoa, cap: nut, dungTich: cap, setOpen: (k) => khoa.userData.setOpen(k), setNut: (on) => { nut.visible = !!on; }, setStream: st, setXa: (on) => { xa.visible = !!on; } }); /* BM_04 (mục 15): cap chỉ dùng cho đối tượng 3D nắp/nút, dungTich là số mL; setXa: bụi khí thoát ở đầu cuống lúc xả áp */
   return g;
 }
 
@@ -204,7 +228,7 @@ export function makeTrough({ cap = 500 } = {}) {
   const lq = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat(PAL.water, 0.55)); lq.visible = false; lq.renderOrder = 1;
   g.add(contactShadow(1.15, 0.35), lq, than);
   const U = longBinh(g, { rAt: (y) => (y < 0.055 ? R - 0.04 : R - 0.02), y0: 0.035, h, lmax: 0.8, liquid: lq });
-  U.top = h; U.cap = cap;
+  U.top = h; U.dungTich = cap;
   return g;
 }
 
@@ -217,10 +241,10 @@ export function makeBinhCat({ voiNhon = false } = {}) {
   const ngoai = [...cau(R, 28), [rN, yC + 0.05], [rN, yN], [rN + 0.018, yN + 0.015]], trong = [...cau(R - T, 28), [rN - T, yC + 0.05], [rN - T, yN + 0.015]];
   const than = glassShell(lathe(ngoai, 44), lathe(trong, 44));
   const a = V3(0.08, 1.78, 0), b = V3(0.97, 1.6, 0), dir = b.clone().sub(a).normalize(), len = a.distanceTo(b);
-  const nhanh = new THREE.Mesh(cyl(0.034, 0.034, len, 14, 1), glassMat(0xd3e3e8, 0.36)); nhanh.position.copy(a).add(b).multiplyScalar(0.5); nhanh.quaternion.setFromUnitVectors(V3(0, 1, 0), dir); nhanh.renderOrder = 4;
+  const nhanh = new THREE.Mesh(cyl(0.036, 0.036, len, 14, 1), glassMat(0xc4d8e0, 0.52)); nhanh.position.copy(a).add(b).multiplyScalar(0.5); nhanh.quaternion.setFromUnitVectors(V3(0, 1, 0), dir); nhanh.renderOrder = 4;
   g.add(contactShadow(0.45, 0.35), than, nhanh);
   let port = b.clone();
-  if (voiNhon) { const c = b.clone().addScaledVector(dir, 0.2), m = new THREE.Mesh(cyl(0.008, 0.034, 0.2, 12), nhanh.material); m.position.copy(b).add(c).multiplyScalar(0.5); m.quaternion.copy(nhanh.quaternion); m.renderOrder = 4; g.add(m); port = c; }
+  if (voiNhon) { const c = b.clone().addScaledVector(dir, 0.2), m = new THREE.Mesh(cyl(0.011, 0.036, 0.2, 12), glassMat(0xb8cfd8, 0.6)); m.position.copy(b).add(c).multiplyScalar(0.5); m.quaternion.copy(nhanh.quaternion); m.renderOrder = 4; g.add(m); port = c; }
   const lq = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat(PAL.water, 0.55)); lq.visible = false; lq.renderOrder = 1; g.add(lq);
   const rIn = (y) => (y < yC ? Math.max(0.004, Math.sqrt(Math.max(0, (R - T) ** 2 - (y - cy) ** 2))) : rN - T);
   const U = longBinh(g, { rAt: rIn, y0: cy - R + T + 0.004, h: yN, lmax: 0.78 / yN, liquid: lq });

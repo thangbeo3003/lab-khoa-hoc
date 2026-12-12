@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="vi" data-font="plex">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Bàn thử động tác họ nguyên tử (BM_05) · Lab Khoa Học</title>
+  <link rel="icon" href="data:,">
+  <!-- BÀN THỬ ĐỘNG TÁC HỌ NGUYÊN TỬ (BM_05, CHEM10-07): ?ban=thomson|rutherford &mode=2d|3d &chup=1.
+       window.__chay({ ban?, dung?: { id, giay } }) chạy KỊCH BẢN (kiem/thu_nguyen_tu_giao_an.js) bằng thời gian ảo (1/30 s),
+       trả window.__ketQua. Gắn sẵn window.__kiemBoCuc() (B1–B12) để tools/thu_nguyen_tu.py đo cả Q-BM2 và Q-BM4. -->
+  <link rel="stylesheet" href="./src/shell/shell.css">
+  <link rel="stylesheet" href="./src/free/ds.css">
+  <link rel="stylesheet" href="./src/shell/shell_ds.css">
+  <link rel="stylesheet" href="./src/shell/mix.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { display: grid; grid-template-rows: auto minmax(0, 1fr); font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+    body.chup { grid-template-rows: minmax(0, 1fr); }
+    header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid #e7e6ee; background: #fff; font-size: 14px; }
+    header b { margin-right: 8px; }
+    header a, header button { padding: 4px 10px; border: 1px solid #e7e6ee; border-radius: 999px; color: #090a2b; text-decoration: none; background: #fff; font: inherit; cursor: pointer; }
+    header a.on { background: #6254f4; color: #fff; border-color: #6254f4; }
+    header span#kq { margin-left: 8px; color: #555; }
+    body.chup header { display: none; }
+    body:not(.khung-bai) #wrap { position: relative; min-height: 0; display: block; height: 100%; }
+    body:not(.khung-bai) #stage { position: absolute; inset: 0; height: 100%; flex: none; }
+    /* chế độ khung=bai (Q-BM4): dựng đúng vỏ bài học bản 3 (ux-mix, mix.css) ở 640 / 850 / 1024 / 1440 */
+    body.khung-bai { display: block; }
+    body.khung-bai header#hd { display: none; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <header id="hd"></header>
+  <div id="wrap" class="lk ds is-v3"><div id="stage" class="lk-stage"></div></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { DECL_THU, BAN_THU, KICH } from './kiem/thu_nguyen_tu_giao_an.js';
+
+    const q = new URLSearchParams(location.search);
+    const mode = q.get('mode') === '3d' ? '3d' : '2d';
+    const ban = BAN_THU.some((b) => b.id === q.get('ban')) ? q.get('ban') : BAN_THU[0].id;
+    const khungBai = q.get('khung') === 'bai';
+    if (q.get('chup')) document.body.classList.add('chup');
+    if (khungBai) {
+      document.body.classList.add('khung-bai');
+      const wrap = document.getElementById('wrap');
+      const hep = innerWidth < 1200 ? ' mx-hep mx-left-off' : '';
+      wrap.className = 'lk ds is-full is-v3 ux-mix' + hep;
+      wrap.setAttribute('data-mxtab', 'guide');
+      wrap.innerHTML = `<div class="app-main">` +
+        `<header class="mx-top"><span class="mx-code">CHEM10-07</span><h1 class="mx-title">Khung bài mẫu BM_05</h1></header>` +
+        `<main class="lk-main">` +
+        `<aside class="mx-out"><div class="mx-out-head">Lộ trình</div></aside>` +
+        `<section id="stage" class="lk-stage"></section>` +
+        `<div class="mx-run"><button class="mx-run-main" type="button">Làm thí nghiệm</button></div>` +
+        `<div class="mx-tabs"><button type="button" aria-selected="true">Hướng dẫn</button></div>` +
+        `<section class="lk-card"><h2 class="lk-q">Thí nghiệm nguyên tử</h2></section>` +
+        `<section class="lk-panel"></section>` +
+        `</main></div>`;
+    }
+    const lien = (b, m) => { const p = new URLSearchParams(location.search); p.set('ban', b); p.set('mode', m); return '?' + p; };
+    document.getElementById('hd').innerHTML = '<b>Bàn thử họ nguyên tử (BM_05)</b>' +
+      BAN_THU.map((b) => `<a class="${b.id === ban ? 'on' : ''}" href="${lien(b.id, mode)}">${b.name}</a>`).join('') +
+      ` · <a class="${mode === '2d' ? 'on' : ''}" href="${lien(ban, '2d')}">2D</a><a class="${mode === '3d' ? 'on' : ''}" href="${lien(ban, '3d')}">3D</a> · <button id="chay">Chạy kịch bản bàn này</button><span id="kq"></span>`;
+
+    const loi = [];
+    window.addEventListener('error', (e) => loi.push('error: ' + e.message));
+    window.addEventListener('unhandledrejection', (e) => loi.push('promise: ' + (e.reason && e.reason.message || e.reason)));
+    const ce = console.error.bind(console);
+    console.error = (...a) => { loi.push('console.error: ' + a.map(String).join(' ').slice(0, 300)); ce(...a); };
+
+    const host = document.getElementById('stage');
+    const { createLab } = mode === '3d' ? await import('./src/kit/labset.js') : await import('./src/flat/labset2d.js').then((m) => ({ createLab: m.createLab2d }));
+    const lab = createLab(host, DECL_THU);
+    (await import('./src/kiem/kiem_bo_cuc.js')).ganKiemBoCuc(lab);
+    window.__ts = 1;
+    lab.stage.onFrame((dt) => lab.update(dt * window.__ts));
+    lab.stage.insets = { l: 0, r: 0, t: 0.07, b: 0.03 };
+    lab.stage.setInsets(lab.stage.insets);
+    const msgs = [];
+    lab.on('say', (t) => msgs.push(t));
+    lab.setActive(ban);
+    lab.view(ban, true);
+    window.__lab = lab;
+    window.__mode = mode;
+
+    const V = new THREE.Vector3(), d3 = mode === '3d';
+    const it = (B, id) => B.items[id];
+    const H = {
+      mode,
+      cach: (B, id) => {
+        const e = it(B, id);
+        return d3 ? e.obj.position.distanceTo(e.home) * 10 : Math.hypot(e.pos.x - e.home.x, e.pos.y - e.home.y);
+      },
+      ntPos: (B, id) => B.diemNt(id, 'pos'),
+      tia: (B, id) => B.diemNt(id, 'tia') || {},
+      alpha: (B, id) => B.diemNt(id, 'alpha') || {},
+      namCham: (B, id) => B.diemNt(id, 'namCham') || {},
+      laVang: (B, id) => B.diemNt(id, 'laVang') || {},
+      hv: (B, id) => B.diemNt(id, 'hv') || {},
+      src: (B, id) => B.diemNt(id, 'src') || {},
+    };
+    window.__H = H;
+
+    const TIEN = 1 / 30;
+    const tien = (g) => { for (let n = Math.round(g / TIEN); n > 0; n--) lab.update(TIEN); };
+    const cho = (B, max = 120) => { let t = 0; while (B.seq.busy() && t < max) { lab.update(TIEN); t += TIEN; } return t; };
+    const phut = (ds) => ds.map(([t, ok, so]) => [t, !!ok, typeof so === 'number' ? +so.toFixed(4) : so === undefined ? null : so]);
+
+    window.__chay = (opt = {}) => {
+      const bid = opt.ban || ban, B = lab.benches[bid], kich = [], t0 = performance.now();
+      window.__ts = 0;
+      lab.setActive(bid); lab.view(bid, true); lab.reset(bid); tien(0.5);
+      for (const e of KICH[bid]) {
+        const ctx = { truoc: e.chup ? e.chup(H, B) : {} }, l0 = loi.length;
+        msgs.length = 0;
+        const r = { id: e.id, s: e.s || (e.rinse ? 'rinse' : ''), dk: [], loi: [], loiNhac: [] };
+        let ok;
+        try {
+          ok = e.rinse ? lab.rinse(bid) : lab.act(bid, e.s, e.k);
+        } catch (x) {
+          loi.push('ném lỗi: ' + x.message);
+          ok = false;
+        }
+        if (e.chan) {
+          r.dk.push(['việc bị chặn (act trả false)', ok === false, ok]);
+          const nhac = msgs[msgs.length - 1] || '';
+          r.dk.push(['lời nhắc cuối khớp ' + e.chan, e.chan.test(nhac), nhac]);
+          r.dk.push(...phut(e.kiem(H, B, ctx)));
+        } else if (!ok) {
+          r.dk.push(['việc làm được', false, msgs[msgs.length - 1] || null]);
+        } else {
+          const dung = opt.dung && opt.dung.id === e.id;
+          const dungSau = dung && opt.dung.giay < 0;
+          if (dungSau) {
+            const t = cho(B);
+            r.giay = +t.toFixed(2);
+            r.dung = true; kich.push(r); r.loi = loi.slice(l0);
+            Object.values(lab.benches).forEach((b) => { b.seq.tick = () => {}; });
+            window.__ts = 1;
+            return (window.__ketQua = { mode, ban: bid, kich, dung: e.id, tong: null });
+          }
+          if (e.giua || dung) {
+            const t = dung ? opt.dung.giay : e.giua.t;
+            tien(t);
+            if (e.giua && !dung) r.dk.push(...phut(e.giua.kiem(H, B, ctx).map(([a, b, c]) => ['giữa việc (' + t + ' s): ' + a, b, c])));
+          }
+          if (dung) {
+            r.dung = true; kich.push(r); r.loi = loi.slice(l0);
+            Object.values(lab.benches).forEach((b) => { b.seq.tick = () => {}; });
+            window.__ts = 1;
+            return (window.__ketQua = { mode, ban: bid, kich, dung: e.id, tong: null });
+          }
+          const t = cho(B);
+          r.giay = +t.toFixed(2);
+          r.dk.push(['xong trong ≤ 120 s', t < 120, t]);
+          r.dk.push(...phut(e.kiem(H, B, ctx)));
+        }
+        r.loi = loi.slice(l0);
+        r.loiNhac = msgs.slice();
+        r.dk.push(['không lỗi console / trang', r.loi.length === 0, r.loi.length]);
+        r.kq = r.dk.every(([, d]) => d) ? 'dat' : 'loi';
+        kich.push(r);
+      }
+      window.__ts = 1;
+      const tong = { dat: kich.filter((r) => r.kq === 'dat').length, loi: kich.filter((r) => r.kq === 'loi').length, ms: Math.round(performance.now() - t0) };
+      document.getElementById('kq').textContent = ` ${tong.dat} đạt · ${tong.loi} lỗi`;
+      return (window.__ketQua = { mode, ban: bid, kich, tong, loiTrang: loi.slice() });
+    };
+
+    document.getElementById('chay').onclick = () => { const r = window.__chay(); console.log(JSON.stringify(r.tong)); };
+    window.__sanSang = true;
+  </script>
+</body>
+</html>
