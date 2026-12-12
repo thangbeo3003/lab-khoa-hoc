@@ -150,7 +150,7 @@ export function createLesson(shell){
     if(step===4)add('audit','Điền phiếu nghiệm thu',true,done(4));
     return {steps:list,busy:!!run};
   }
-  const render=dockView(shell.els.stage,act);
+  const render=dockView(shell.els.stage,act,shell);
   const paint=()=>{
     const rack=onRack(),progress=run?Math.min(1,run.elapsed/2):1;
     const levels={};
@@ -186,7 +186,7 @@ export function createLesson(shell){
     'Mỗi mẫu có cùng phần Fe lộ, cùng nước có oxygen. Tua cả giá ba ngày. Chạm từng ống để so với mẫu Fe trần.',
     'Thử trên cùng vết tróc của con tàu ở cảng Bình Định: để thép trần, nối Cu rồi nối Zn. Mỗi lượt bắt đầu ở ngày 0 trong cùng nước biển và kéo dài 365 ngày. Với Zn, chỉnh khối lượng theo nấc 0,1 kg để tìm nấc nhỏ nhất đủ điện lượng.',
     'Dùng F = 96.485 C/mol, M(Zn) = 65,38 g/mol, 1 Ah = 3.600 C. Tính dung lượng lí thuyết và hiệu suất so với 780 Ah/kg (làm tròn số nguyên). Tính lượng Zn cho 365 ngày với 0,5 A và hệ số sử dụng 0,8 (làm tròn 0,1 kg). Chọn bốn hạng mục nghiệm thu.'];
-  return {lab:{proc:process,act:(_bid,id)=>act(id),update,draw:paint},isDone:done,
+  return {lab:{proc:process,act:(_bid,id)=>act(id),update,draw:paint,stage:render.stage},isDone:done,
     enter(i){if(i!==step)inspect=false;step=i;run=null;feedback='';for(const el of charts)chart(el);},
     renderCard(i,el){
       el.append(h('h2',{class:'lk-q'},steps[i].q),h('p',{class:'lk-ctx'},prompts[i]));

@@ -81,13 +81,14 @@ export function dockDiagram(host,act){
           for(const [i,id] of metals.entries()){
             const x=248+i*169;
             apparatus(x);
-            c.fillStyle='rgba(102,176,186,.32)';c.beginPath();c.roundRect(x-24,226,48,174,[0,0,20,20]);c.fill();
+            /* 13/12: nước trong ống và đinh vẽ đậm hơn: ở khung 850 đinh cũ chỉ còn khoảng 4 px, ống nhìn như rỗng */
+            c.fillStyle='rgba(92,164,176,.48)';c.beginPath();c.roundRect(x-24,226,48,174,[0,0,20,20]);c.fill();
             photo('tube',x-28,118,56,304);
             const selected=s.metal===id, age=s.levels[id]||0;
-            photo('nail',x-15,158,28,218);
+            photo('nail',x-19,158,38,218);
             if(age&&id!=='Zn'){
               const rust=s.seaRack?seaRust[id]/4:id==='Fe'?.40:.84;
-              c.save();c.beginPath();c.rect(x-18,375-218*age*rust,36,218*age*rust);c.clip();photo('nail_rusty',x-16,158,32,218);c.restore();
+              c.save();c.beginPath();c.rect(x-22,375-218*age*rust,44,218*age*rust);c.clip();photo('nail_rusty',x-21,158,42,218);c.restore();
             }
             if(i){
               const rings=age&&id==='Zn'?Math.max(1,4-Math.round(3*age)):4;
