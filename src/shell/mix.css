@@ -254,3 +254,15 @@
 
 /* 05/12 (E7): phần còn khoá trong lộ trình */
 .ux-mix .mx-cnt.is-lock { display:inline-flex; align-items:center; gap:3px; color:var(--muted); } .ux-mix .mx-cnt.is-lock svg { width:12px; height:12px; } .ux-mix .mx-part.is-lock .mx-name { color:var(--muted); }
+
+/* Chấm câu trả lời độc lập với hoàn thành thao tác. */
+.ux-mix .mx-run .mx-pill[data-verdict]{order:-1;white-space:nowrap;font-weight:700}
+.ux-mix .mx-run:has(.mx-pill[data-verdict]){flex-wrap:wrap;row-gap:5px;padding-block:6px}
+.ux-mix .mx-run:has(.mx-pill[data-verdict]) .mx-run-hint{flex:1 1 0}
+.ux-mix .mx-pill[data-verdict=miss],.ds.ux-mix .lk-pstep[data-verdict=miss] .lk-pn{color:#a52239;background:#fff0f2;border-color:#f3b9c4}
+.ux-mix .mx-pill[data-verdict=ok],.ds.ux-mix .lk-pstep[data-verdict=ok] .lk-pn{color:#106046;background:#e2f6ef;border-color:#a8ddca}
+.ux-mix .mx-pill[data-verdict=wait],.ds.ux-mix .lk-pstep[data-verdict=wait] .lk-pn{color:#4b43a0;background:#f0eeff;border-color:#d4d0fa}
+.ds.ux-mix .lk-seg button.is-on[data-verdict=miss]{background:#ab263c;color:white;opacity:1}
+.ds.ux-mix .lk-seg button.is-on[data-verdict=ok]{background:#137056;color:white;opacity:1}
+.ds.ux-mix .lk-seg button.is-on[data-verdict=miss]::before{content:"✕ ";}
+.ds.ux-mix .lk-seg button.is-on[data-verdict=ok]::before{content:"✓ ";}

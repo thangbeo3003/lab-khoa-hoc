@@ -89,6 +89,19 @@ export const DANG_DUNG = {
   /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 
 };
 export const READY = {
+  'CHEM12-22': { href:'./index.html?bai=CHEM12-22', modes:['2d','3d'], title:'Amino acid và điện di', label:'Thử nghiệm' },
+  'CHEM12-14': { href:'./index.html?bai=CHEM12-14', modes:['2d','3d'], title:'Thuỷ phân saccharose', label:'Thử nghiệm' },
+  'CHEM11-13': { href:'./index.html?bai=CHEM11-13', modes:['2d','3d'], title:'Nitrogen trong cơn giông', label:'Thử nghiệm' },
+  'CHEM12-27': { href:'./index.html?bai=CHEM12-27', modes:['2d','3d'], title:'Lưu hoá cao su', label:'Thử nghiệm' },
+  'CHEM12-26': { href:'./index.html?bai=CHEM12-26', modes:['2d','3d'], title:'Tạo mạch polymer', label:'Thử nghiệm' },
+  'CHEM10-16': { href:'./index.html?bai=CHEM10-16', modes:['2d','3d'], title:'Liên kết hydrogen', label:'Thử nghiệm' },
+  'CHEM12-50': { href:'./index.html?bai=CHEM12-50', modes:['2d','3d'], title:'Hình học phức chất', label:'Thử nghiệm' },
+  'CHEM11-26': { href:'./index.html?bai=CHEM11-26', modes:['2d','3d'], title:'Đồng phân cấu tạo', label:'Thử nghiệm' },
+  'CHEM10-15': { href:'./index.html?bai=CHEM10-15', modes:['2d','3d'], title:'Liên kết σ và π', label:'Thử nghiệm' },
+  'CHEM10-29': { href:'./index.html?bai=CHEM10-29', modes:['2d','3d'], title:'Quy tắc octet', label:'Thử nghiệm' },
+  'CHEM10-01': { href:'./index.html?bai=CHEM10-01', modes:['2d','3d'], title:'Cấu hình electron', label:'Thử nghiệm' },
+  'CHEM12-39': { href:'./index.html?bai=CHEM12-39', modes:['2d','3d'], title:'Hợp kim', label:'Thử nghiệm' },
+  'CHEM12-31': { href:'./index.html?bai=CHEM12-31', modes:['2d','3d'], title:'Mạng tinh thể kim loại', label:'Thử nghiệm' },
   'CHEM10-17': { href: './index.html?bai=CHEM10-17', modes: ['2d', '3d'], title: 'Phản ứng oxi hoá – khử: đinh Fe với CuSO₄ và H₂SO₄ loãng', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
   'CHEM10-03': { href: './index.html?bai=CHEM10-03', modes: ['2d', '3d'], title: 'Nhiệt lượng kế: biến thiên enthalpy', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */
   'CHEM10-07': { href: './index.html?bai=CHEM10-07', modes: ['2d', '3d'], title: 'Thí nghiệm Thomson và Rutherford: phát hiện electron và hạt nhân', label: 'Thử nghiệm' }, /* bàn thí nghiệm, đợt Antigravity 03–09, chủ bảo commit 12/12 */

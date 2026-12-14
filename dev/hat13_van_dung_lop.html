@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khi bánh xe lăn · Lưu hoá cao su</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162540;background:#f3f6fa;font:16px/1.52 system-ui,sans-serif}
+main{max-width:1460px;margin:0 auto;padding:clamp(16px,3vw,50px)}
+header,.row,.tools,.tabs{display:flex;align-items:center;gap:12px}header{justify-content:space-between;margin-bottom:24px}
+small,.tag{font-size:13px;font-weight:650;color:#566378}.tag{color:#4b41c6}
+h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.045em;line-height:1.12;margin:6px 0}
+h2{font-size:clamp(19px,1.6vw,24px);line-height:1.35;letter-spacing:-.02em;margin:10px 0 14px}
+section{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,410px);background:white;border-radius:20px;border:1px solid #d8e0e9;overflow:hidden}
+article{min-width:0}aside{border-left:1px solid #dfe5ee;padding:clamp(18px,2vw,32px)}
+button,input,summary{cursor:pointer;font:inherit}button{font-size:15px;color:inherit;border:1px solid #d6dce6;background:white;border-radius:10px;padding:10px 14px;font-weight:600}
+button:enabled:hover,button[aria-pressed=true]{background:#eeedff;border-color:#5347ce;color:#3e329f}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #9b92f9;outline-offset:3px}
+button:disabled,input:disabled{opacity:.54;cursor:default}button.go{background:#4c40cf;color:white;border-color:#4c40cf}button.go:enabled:hover{background:#302699;color:white}
+#stage{background:#eef4f7}svg{display:block;width:100%;height:auto}
+#actions{padding:16px 20px 18px}.tools{flex-wrap:wrap}.tools input{flex:1;min-width:96px;accent-color:#4c40cf}.tabs{margin-top:14px;gap:6px}.tabs button{flex:1;font-size:14px;padding:8px 2px}
+#choices{display:grid;gap:9px}#choices button{text-align:left;line-height:1.4;padding:13px 15px}
+p{margin:10px 0 16px}#desc,#note,footer{color:#53647a;font-size:15px}#note:not(:empty){border-left:3px solid #544bd3;padding-left:12px;margin-top:18px}
+#submit{margin-top:16px;width:100%}footer{margin:16px 4px}summary{font-weight:700;color:#4337bd}details{border-top:1px solid #d9e0eb;padding-top:15px}#status{font-weight:700;color:#4639c2}#label{margin:0 0 10px;font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:920px){section{display:block}aside{border:0;border-top:1px solid #dfe5ee}.tools button{font-size:14px}header{margin-bottom:14px}#actions{padding:12px}.tools{gap:7px}aside{padding:18px}#choices button{padding:10px}}
+@media(max-width:560px){main{padding:12px}.tools input{order:3;flex-basis:100%}.tools button{flex:1;padding:8px 5px}.tabs button{font-size:12px}#label{font-size:14px}}
+.readout{display:grid;grid-template-columns:1fr 1.22fr;align-items:center;gap:10px;margin:0 0 15px;border-bottom:1px solid #dfe5ee;padding:0 0 14px}
+#label{font-size:14px;font-weight:650;margin:0}
+.number{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;font-variant-numeric:tabular-nums}
+#current{font-size:29px;color:#4133b3;line-height:1.26}
+#change{font-size:14px;font-weight:650;color:#82470b}
+#plot{min-width:0}#plot svg{max-height:96px}
+#unit{font-weight:500;font-size:13px}
+.tools button{padding:10px 12px;white-space:nowrap}
+.tools input{width:110px}
+@media(max-width:1120px) and (min-width:921px){.tools input{order:5;flex-basis:100%}}
+@media(max-width:660px){.readout{display:block;padding-bottom:6px;margin-bottom:9px}#plot{max-width:410px}#label{font-size:14px}.tools button{padding:9px;font-size:13px}.tools input{order:4;flex-basis:100%}}
+</style>
+<main>
+<header><div><span class="tag">Hoá 12 &nbsp; / &nbsp; Lưu hoá cao su &nbsp; / &nbsp; Vận dụng</span><h1>Khi bánh xe lăn</h1></div><button id="reset">Làm lại</button></header>
+<section>
+<article>
+<div id="stage"></div>
+<div id="actions">
+<div class="readout">
+<div><p id="label"></p><div class="number"><b id="current"></b><span id="change"></span></div>
+<small id="unit">Độ dày trên hình · Ban đầu = 100%</small></div>
+<div id="plot" aria-hidden="true"></div>
+</div>
+<div class="tools"><button id="play" class="go">Cho bánh lăn</button><input aria-label="Vị trí bánh xe" id="scrub" type="range" min="0" max="1000" value="0"><button id="slow" aria-pressed="false">Chậm 0,35×</button><button id="switchView">Xem mạch cao su</button></div>
+<div class="tabs"><button data-t="0">Trước khi chạm</button><button data-t=".5">Đang chạm</button><button data-t="1">Đã rời đường</button></div>
+</div>
+</article>
+<aside><small id="status"></small><h2 id="question"></h2><p id="desc"></p><div id="choices"></div><button class="go" id="submit">Kiểm tra</button><p id="note" role="status"></p>
+<details id="extra" hidden><summary>Tính thêm · Phần trăm lưu huỳnh</summary><p>Giả sử cứ 50 mắt xích C₅H₈ có một cầu –S–S–. Hai nguyên tử S của một cầu chỉ tính một lần.</p><p>Bỏ qua phụ gia và sự thay đổi số H, phần khối lượng S xấp xỉ 64 / (50 × 68 + 64) × 100% ≈ <b>1,85%</b>.</p></details>
+</aside>
+</section>
+<footer>Bản thử 2D · Độ biến dạng trên hình được phóng đại. Tỉ lệ hiển thị chỉ dùng để so sánh trong mô hình. Áp suất khí, cấu tạo bố lốp và tải trọng cũng ảnh hưởng đến hình dạng của lốp.</footer>
+</main>
+<script type="module">
+import {theoDoi,khoangDo} from '../src/kit/hat/bai/theo_doi.js';
+const PI=Math.PI, Sin=Math.sin,Cos=Math.cos;
+const trong=109,ngoai=164,matDuong=148;
+const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+function pose(t){
+  const a=1.2-2.4*t, x=450-ngoai*a;
+  const delta=b=>Math.max(0,ngoai*Cos(b)-matDuong);
+  function pt(b,r){
+    const weight=Math.max(0,(r-106)/(ngoai-106));
+    return [r*Sin(b),r*Cos(b)-delta(b)*weight];
+  }
+  return {x,a,pt,stress:delta(a)/(ngoai-matDuong)};
+}
+function doDay(t){
+ const {a,pt}=pose(t);
+ const moc=ngoai-trong, hienTai=khoangDo(pt(a,trong),pt(a,ngoai));
+ const nhip=hienTai<moc-1e-6?(t<.5?'Đang nén':t>.5?'Đang hồi phục':'Giữa vùng tiếp xúc'):
+   t<.5?'Chưa chạm đường':'Đã rời đường';
+ return theoDoi({id:'vach-cam',ten:'Độ dày tại vạch trắng',moc,hienTai,thang:moc,nguon:'bai_tu_dat',nhip});
+}
+function dauDo(t){
+ const {a,x,pt,stress:k}=pose(t);
+ const [x0,y0]=pt(a,trong),[x1,y1]=pt(a,ngoai);
+ const line=`M${x0} ${y0} L${x1} ${y1}`;
+ const h=Math.sqrt(ngoai**2-matDuong**2);
+ const dau=k<=0?'':`<g opacity="${Math.min(1,k*3)}">
+   <path d="M${-h} 152 H${h}" stroke="#ffbc60" stroke-width="6" stroke-linecap="round"/>
+   <path d="M${-h} 148 A164 164 0 0 0 ${h} 148" stroke="white" fill="none" stroke-dasharray="6 5" stroke-width="2.6"/>
+   ${[-1,1].map(d=>`<g transform="translate(${d*(h+19)} 148)" fill="none" stroke="#713604" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M0 -50V-8M-8 -17L0 -8L8 -17M0 28V9M-8 18L0 9L8 18" stroke="#fff" stroke-width="8"/>
+   <path d="M0 -50V-8M-8 -17L0 -8L8 -17M0 28V9M-8 18L0 9L8 18"/></g>`).join('')}
+ </g>`;
+ return `<g transform="translate(${x} 212)">${dau}
+ <path d="${line}" stroke="#9d410a" stroke-width="8"/>
+ <path d="${line}" stroke="white" stroke-width="4"/>
+ ${[[x0,y0],[x1,y1]].map(([u,v])=>`<circle cx="${u}" cy="${v}" r="5" fill="#fff" stroke="#893500" stroke-width="2"/>`).join('')}
+ </g>`;
+}
+const mauDo=Array.from({length:101},(_,j)=>doDay(j/100).giaTri);
+function bieuDo(t,phepDo){
+ const x=v=>48+v*376,y=v=>13+(100-v)*1.65;
+ /* Chỉ vẽ phần đường đã tới. Tua ngược không để sót dữ liệu tương lai. */
+ const ds=seq(Math.ceil(t*100),j=>x(j/100)+','+y(mauDo[j])+' ')+x(t)+','+y(phepDo.giaTri);
+ return `<svg viewBox="0 0 438 95" aria-hidden="true" font-family="system-ui,sans-serif">
+ <g font-size="12" fill="#4b5871" text-anchor="end">
+ ${[100,70].map(n=>`<text x="39" y="${y(n)+4}">${n}%</text><path d="M48 ${y(n)}H424" stroke="#c9d3df" stroke-dasharray="5 4"/>`).join('')}
+ </g>
+ <g fill="#495673" font-size="12">
+ <text x="48" y="89">Đầu lượt</text><text x="236" y="89" text-anchor="middle">Giữa lượt</text><text x="424" y="89" text-anchor="end">Cuối lượt</text>
+ </g>
+ <polyline points="${ds}" stroke="#5245ce" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <path d="M${x(t)} 7V71" stroke="#5642ce" opacity=".35" stroke-dasharray="3 3"/>
+ <circle cx="${x(t)}" cy="${y(phepDo.giaTri)}" r="5.5" fill="#5043d1" stroke="white" stroke-width="2"/>
+ </svg>`;
+}
+function wheel(t){
+ const {a,x,pt}=pose(t);
+ const points=(b,r)=>pt(b,r).map(x=>x.toFixed(2)).join(',');
+ function band(from,to,r1,r2,n=4){
+   return 'M'+seq(n+1,i=>points(from+(to-from)*i/n,r2)+' ')+'L'+seq(n+1,i=>points(to-(to-from)*i/n,r1)+' ')+'Z';
+ }
+ const cx=x+pt(a,137)[0];
+ return `<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d6e8f2"/><stop offset="1" stop-color="#f9faf7"/></linearGradient>
+ <linearGradient id="metal" x2=".75" y2="1"><stop stop-color="#687583"/><stop offset=".33" stop-color="#fff"/><stop offset=".56" stop-color="#a3b0bc"/><stop offset=".76" stop-color="#edf1f2"/><stop offset="1" stop-color="#576575"/></linearGradient>
+ <radialGradient id="rubber"><stop offset=".64" stop-color="#191e24"/><stop offset=".7" stop-color="#424850"/><stop offset=".77" stop-color="#30353b"/><stop offset=".9" stop-color="#1d2229"/><stop offset="1" stop-color="#353b44"/></radialGradient>
+ <pattern id="road" width="64" height="23" patternUnits="userSpaceOnUse"><path d="M2 4h10m23 10h6m15-7h3M20 20h7" stroke="#fff" opacity=".12" stroke-width="2"/></pattern>
+ </defs>
+ <rect width="900" height="365" fill="url(#sky)"/>
+ <path fill="#bed3d7" d="M0 230Q94 160 200 202T460 196T680 175T900 188V374H0Z"/>
+ <path fill="#a1bdbb" d="M0 248Q160 192 290 249T540 230T900 248V369H0Z"/>
+ <path fill="#8fa9a1" d="M0 319Q150 285 318 320T650 301T900 315V370H0Z"/>
+ <path d="M0 339H900" stroke="#dae5dd" stroke-width="12"/>
+ <rect y="360" width="900" height="100" fill="#4f5b68"/><rect y="360" width="900" height="100" fill="url(#road)"/>
+ <path d="M0 425H900" stroke="#f7eee1" stroke-width="8" stroke-dasharray="112 66"/>
+ <ellipse cx="${x}" cy="360" rx="150" ry="10" fill="#172638" opacity=".24"/>
+ <g transform="translate(${x},212)">
+ <path d="${band(0,PI*2,97,161,152)}" fill="url(#rubber)" stroke="#191f26" stroke-width="2"/>
+ ${seq(72,i=>`<path d="${band(a+i*PI/36-.037,a+i*PI/36+.037,150,164)}" fill="#272e37" stroke="#101720" stroke-width="1.6"/>`)}
+ ${[112,116,124,140,144].map(r=>`<path d="${band(0,PI*2,r,r+1,132)}" fill="#919aa2" opacity=".24"/>`).join('')}
+ <circle r="105" fill="url(#metal)" stroke="#1b2026" stroke-width="3"/>
+ <circle r="94" fill="#17212a" stroke="#64707d" stroke-width="2"/>
+ <circle r="74" fill="#73808b"/><circle r="64" fill="none" stroke="#aeb7c0" stroke-width="10"/>
+ <g transform="rotate(${-a*180/PI})">
+ ${seq(30,i=>`<circle cx="68" r="2.3" fill="#414955" transform="rotate(${12*i})"/>`)}
+ ${seq(10,i=>`<g transform="rotate(${36*i})"><path d="M-11 18L-15 95L10 95L8 18Z" fill="url(#metal)" stroke="#53606b" stroke-width="2"/><path d="M-4 34L-11 91H-7L1 34Z" fill="#707c86"/></g>`)}
+ <circle r="35" fill="url(#metal)" stroke="#4f5963" stroke-width="2"/>
+ ${seq(5,i=>`<circle cx="24" r="5" fill="#384352" stroke="#ecf0f5" transform="rotate(${i*72})"/>`)}
+ <circle r="14" fill="#46535e" stroke="#f2f3f8" stroke-width="2"/>
+ </g>
+ <path d="${band(a-.19,a+.19,trong,ngoai,20)}" fill="#ff953b" stroke="#713808" stroke-width="2"/>
+ ${seq(5,i=>`<path d="M${points(a+(i-2)*.08,149)} L${points(a+(i-2)*.08,163)}" stroke="#a64b14" stroke-width="3"/>`)}
+
+ </g>
+ ${dauDo(t)}
+ <rect x="${cx-121}" y="388" width="242" height="46" rx="12" fill="#fff" stroke="#ccdbdf"/>
+ <text x="${cx}" y="418" text-anchor="middle" font-size="21" fill="#8d390e" font-weight="bold">${doDay(t).nhip}</text>
+ <path d="M${x-52} 25h104m-14-12 14 12-14 12" stroke="#425975" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function chains(t){
+ const {stress:k}=pose(t),p=(i,j)=>[105+i*69+(j?1:-1)*k*14*Sin(i*.88),230+(j?1:-1)*(92-29*k)+17*Cos(i*PI)+k*13*Sin(i*.8)];
+ const line=(a,b,c,w)=>`<path d="M${a}L${b}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+ const sphere=([x,y],r,color)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${color})"/>`;
+ return `<defs>${['carbon','sulfur'].map((id,i)=>`<radialGradient id="${id}" cx=".32" cy=".24" r=".8"><stop stop-color="${i?'#fffabe':'#a3adb9'}"/><stop offset=".42" stop-color="${i?'#f5bb17':'#475361'}"/><stop offset="1" stop-color="${i?'#b16900':'#182335'}"/></radialGradient>`).join('')}</defs>
+ <rect width="900" height="460" fill="#edf2f6"/>
+ <g text-anchor="middle" font-size="22" fill="#21314c"><text x="450" y="47" font-weight="bold">Hai đoạn mạch cao su ở vùng màu cam</text>
+ ${k>0?'<g stroke-dasharray="6 6" opacity=".6">'+seq(2,j=>seq(10,i=>{
+ const initial=u=>[105+u*69,230+(j?1:-1)*92+17*Cos(u*PI)];
+ return line(initial(i),initial(i+1),'#52607e',3);
+ }))+'</g>':''}
+ ${seq(2,j=>seq(10,i=>line(p(i,j),p(i+1,j),'#8997a7',10)))}
+ ${[2,5,8].map(i=>{
+ const a=p(i,0),b=p(i,1),u=v=>a.map((x,j)=>x+(b[j]-x)*v),r=18/Math.hypot(a[0]-b[0],a[1]-b[1]);
+ return line(a,b,'#b37b1f',8)+sphere(u(.5-r),16,'sulfur')+sphere(u(.5+r),16,'sulfur')
+ }).join('')}
+ ${seq(2,j=>seq(11,i=>sphere(p(i,j),21,'carbon')))}
+ <text x="450" y="407" font-weight="bold">Cầu nối –S–S– được tô màu vàng</text>
+ <text x="450" y="439" font-size="18">${k>0?'Nét đứt chỉ vị trí hai mạch trước khi nén.':'Sơ đồ rút gọn, chỉ minh hoạ biến dạng của mạng.'}</text></g>`;
+}
+const by=id=>document.getElementById(id),tabs=Array.from(document.querySelectorAll('[data-t]'));
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t=0,first=null,phase=0,mode=false,running=false,start=0,frame=0,answer=null,observed=false,viewed=false;
+const phases=[
+ ['Dự đoán','Khi rời mặt đường, mảng màu cam sẽ thế nào?','Mảng cam đánh dấu một phần của mặt lốp. Hãy chọn dự đoán rồi cho bánh xe lăn.',['Vẫn dẹt như lúc chạm đường','Trở về gần hình dạng ban đầu']],
+ ['Quan sát','Mảng cam dẹt nhất ở lúc nào?','Vạch trắng đo độ dày mảng cam. Khi bánh dừng, so vạch trắng với nét đứt chỉ đường viền ban đầu. Bấm Tiếp tục để xem lúc rời đường.',['Trước khi chạm','Đang chạm','Đã rời đường']],
+ ['Giải thích','Vì sao cao su có thể hồi phục sau khi thôi chịu lực?','Mở sơ đồ mạch cao su. So vị trí các cầu nối màu vàng lúc chạm đường và sau khi rời đường.',['Các cầu nối hạn chế các mạch trượt hẳn qua nhau.','Các cầu nối đứt rồi tự hình thành lại sau mỗi vòng lăn.','Cao su đã lưu hoá nên hoàn toàn không biến dạng.']],
+ ['Đối chiếu','Sau khi rời mặt đường, mảng cam đã thay đổi thế nào?','Dùng hình bánh xe và điều vừa thấy ở các mạch để chốt lại.',['Vẫn dẹt như lúc chạm đường','Trở về gần hình dạng ban đầu']]
+];
+const hints=['','So độ dày của mảng cam ở cả ba mốc. Lúc nào khoảng cách từ vành tới mặt ngoài nhỏ nhất?','Tua qua lúc nén và thả. Cầu màu vàng còn gắn với hai mạch hay đã biến mất?','Đưa thanh về mốc đầu rồi so với mốc cuối. Chú ý chính mảng màu cam.'];
+const seen=new Set();
+let slow=false;
+function draw(){
+ const key=t===0?0:t===1?2:t===.5?1:-1;
+ if(first!==null&&key>=0)(mode?seenChain:seen).add(key);
+ observed=seen.size===3;viewed=seenChain.has(1)&&seenChain.has(2);
+ const phepDo=doDay(t);
+ const title=phepDo.nhip;
+ const giam=Math.round(-phepDo.chenhLech);
+ by('current').textContent=phepDo.chu+'%';
+ by('change').textContent=giam>0?'Giảm '+giam+'%':t===0?'Mốc ban đầu':t===1?'Bằng lúc đầu':'';
+ by('plot').innerHTML=bieuDo(t,phepDo);
+ by('scrub').setAttribute('aria-valuetext',title+' · độ dày '+phepDo.chu+'%');
+ by('slow').hidden=reduced;
+ by('slow').disabled=first===null;
+ by('slow').setAttribute('aria-pressed',String(slow));
+ by('stage').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" role="img" aria-label="${mode?'Hai mạch và các cầu nối':'Mảng cam trên bánh xe'} · ${title}" font-family="system-ui,sans-serif">${mode?chains(t):wheel(t)}</svg>`;
+ by('label').textContent=mode?'Mảng cam · '+title:'Độ dày tại vạch trắng';
+ by('unit').textContent=mode?'Độ dày mảng cam, không phải độ dài liên kết':'Ban đầu = 100% · Chỉ đo trên hình';
+ by('scrub').value=Math.round(t*1000);
+ by('scrub').disabled=by('play').disabled=first===null;
+ by('switchView').hidden=phase<2;
+ by('switchView').textContent=mode?'Về bánh xe':'Xem mạch cao su';
+ by('play').textContent=running?'Dừng':t===1?'Xem lại':t>0?'Tiếp tục':mode?'Xem biến dạng':'Cho bánh lăn';
+ tabs.forEach((b,i)=>{b.disabled=first===null;b.setAttribute('aria-pressed',String(key===i))});
+ ready();
+}
+function ready(){
+ by('submit').disabled=answer===null||phase===1&&!observed||phase===2&&!viewed;
+ if(phase===1)by('submit').textContent=observed?'Kiểm tra':'Xem đủ ba mốc';
+ if(phase===2)by('submit').textContent=viewed?'Kiểm tra':mode?'So hai mốc cuối':'Mở sơ đồ mạch trước';
+}
+function panel(){
+ by('choices').replaceChildren();by('note').textContent='';answer=null;
+ by('extra').hidden=phase!==4;by('submit').hidden=phase===4;
+ if(phase===4){
+   by('status').textContent='Hoàn thành';
+   by('question').textContent='Cao su biến dạng rồi hồi phục';
+   by('desc').textContent='Lúc chạm đường, phần màu cam bị nén. Khi rời đường, nó trở về gần hình dạng ban đầu. Các cầu nối hạn chế các mạch trượt hẳn qua nhau, giúp cao su hồi phục.';
+   by('note').textContent='Dự đoán ban đầu của em là “'+phases[0][3][first]+'”. '+(first===1?'Em đã tìm được bằng chứng cho dự đoán.':'Em đã điều chỉnh kết luận sau khi quan sát.');
+ }else{
+   const [step,q,d,opts]=phases[phase];
+   by('status').textContent=(phase+1)+'/4 · '+step;by('question').textContent=q;by('desc').textContent=d;
+   opts.forEach((opt,i)=>{
+     const b=document.createElement('button');b.textContent=opt;b.setAttribute('aria-pressed','false');
+     b.onclick=()=>{answer=i;for(const el of by('choices').children)el.setAttribute('aria-pressed',String(el===b));ready()};
+     by('choices').append(b);
+   });
+   by('submit').textContent=phase===0?'Chốt dự đoán và xem':'Kiểm tra';
+ }
+ draw();
+}
+const seenChain=new Set();
+function stop(){running=false;cancelAnimationFrame(frame)}
+function go(v){stop();t=v;draw()}
+function play(){
+ if(running){stop();draw();return}
+ if(t===1)t=0;
+ const target=t<.5?.5:1;
+ if(reduced){go(target);return}
+ const duration=5600/(slow ? .35 : 1);
+ start=performance.now()-t*duration;running=true;
+ function tick(now){
+   t=Math.min(target,Math.max(0,(now-start)/duration));
+   if(t===target)stop();else frame=requestAnimationFrame(tick);
+   draw();
+ }
+ frame=requestAnimationFrame(tick);
+}
+by('submit').onclick=()=>{
+ if(by('submit').disabled||phase>=4)return;
+ if(phase>0&&answer!==[null,1,0,1][phase]){by('note').textContent=hints[phase];return}
+ stop();
+ if(phase===0)first=answer;
+ mode=false;phase++;t=phase===1?0:1;panel();
+ if(phase===1&&!reduced)play();
+};
+tabs.forEach(b=>b.onclick=()=>go(Number(b.dataset.t)));
+by('scrub').oninput=e=>go(+e.target.value/1000);
+by('play').onclick=play;
+by('slow').onclick=()=>{const again=running;stop();slow=!slow;draw();if(again)play()};
+by('switchView').onclick=()=>{stop();mode=!mode;draw()};
+by('reset').onclick=()=>{stop();slow=false;first=null;phase=0;t=0;mode=false;seen.clear();seenChain.clear();by('extra').open=false;panel()};
+panel();
+</script>
+</html>

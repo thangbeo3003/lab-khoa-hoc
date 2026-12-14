@@ -4,14 +4,21 @@ import { h, fmt } from './shell.js';
 import { icon } from '../free/icons.js';
 
 // Danh sách việc của bàn bid. Việc kế tiếp sáng lên; việc chưa tới lượt bị khoá; việc có lựa chọn thì hiện các lựa chọn.
+// Bài có chấm đáp án truyền verdict riêng. done chỉ cho biết tiến độ.
+export const verdictMark = { ok: '✓', miss: '✕', wait: '•' };
+export function choiceAttrs(s,o){
+  const grade=o.on?s.verdict:null;
+  const name={ok:'Đúng',miss:'Sai',wait:'Chưa chấm'}[grade];
+  return {class:o.on?'is-on':'', 'data-verdict':grade, 'aria-label':name?o.label+' · '+name:null};
+}
 export function procList(lab, bid) {
   const P = lab.proc(bid), box = h('ol', { class: 'lk-proc' });
   P.steps.forEach((s) => {
     const cls = 'lk-pstep' + (s.done ? ' is-done' : '') + (s.next ? ' is-next' : '') + (!s.can && !s.done ? ' is-lock' : '');
-    box.append(h('li', { class: cls }, h('span', { class: 'lk-pn', text: s.done ? '✓' : String(s.n) }),
+    box.append(h('li', { class: cls, 'data-verdict':s.verdict }, h('span', { class: 'lk-pn', text: verdictMark[s.verdict] || (s.done ? '✓' : String(s.n)) }),
       s.range ? amount(lab, bid, s) : s.options
         ? h('div', { class: 'lk-pb' }, h('span', { class: 'lk-pl', text: s.label }),
-          h('div', { class: 'lk-seg', role: 'radiogroup', 'aria-label': s.label }, s.options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.on), class: o.on ? 'is-on' : '', disabled: !s.can || o.off || null, onclick: () => lab.act(bid, s.id, o.k) }, o.label))))
+          h('div', { class: 'lk-seg', role: 'radiogroup', 'aria-label': s.label }, s.options.map((o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.on), ...choiceAttrs(s,o), disabled: !s.can || o.off || null, onclick: () => lab.act(bid, s.id, o.k) }, o.label))))
         : h('div', { class: 'lk-pb' }, h('button', { class: 'lk-btn' + (s.next ? ' is-pri' : ''), type: 'button', disabled: !s.can || null, onclick: () => lab.act(bid, s.id) }, s.label))));
   });
   if (P.rinse) box.append(h('li', { class: 'lk-pstep is-rinse' + (P.rinse.next ? ' is-next' : '') + (P.rinse.can ? '' : ' is-lock') }, h('span', { class: 'lk-pn', text: '↺' }),
