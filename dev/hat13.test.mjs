@@ -1,6 +1,7 @@
+import {lam} from './hat13_mau.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moi,traLoi,kiem,phuongAn,doiMau} from '../src/kit/hat/bai/giao_an.js';
+import {nhanKiem,moi,traLoi,kiem,phuongAn,doiMau} from '../src/kit/hat/bai/giao_an.js';
 import {kiemBang,goc,khoangCach} from '../src/kit/hat/du_lieu.js';
 import {dangCay} from '../src/kit/hat/bai/mach.js';
 const models={}, lessons={};
@@ -28,7 +29,7 @@ for(const [id,slug] of [["12-31","h12_mang_kim_loai"],["12-39","h12_hop_kim"],["
    const s=moi(),ok=phuongAn(m,s),bad=(ok+1)%m.chon.length;
    assert.ok(m.chon[ok]);kiem(m,s);assert.ok(!s.kiem);
    traLoi(m,s,bad);kiem(m,s);assert.ok(!s.kiem);
-   if(m.dauHieu)Object.assign(s,{dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung});
+   lam(m,s);if(m.dauHieu)Object.assign(s,{dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung});
    s.thu=(m.mau||['']).map((_,j)=>j);
    if(m.du&&!m.mau){kiem(m,s);assert.ok(!s.kiem);s.v=2.6}
    kiem(m,s);assert.ok(s.kiem&&!s.xong);
@@ -55,7 +56,8 @@ test('10-01 · khối lượng đồng vị và electron Li, Fe',()=>{
 });
 test('10-29 · giữ đủ electron hoá trị cả cặp chung lẫn cặp riêng',()=>{
  for(const t of [0,.48,1]){
-  for(const [i,n] of [[1,8],[3,16]])assert.equal(model('10-29',i,0,t).e.length,n);
+  assert.equal(model('10-29',1,0,t).e.length,8);
+  assert.equal(models['10-29'].veChuyen({t}).e.length,16);
   for(const [k,n] of [2,12,10].entries()){
    const e=model('10-29',2,k,t).e;assert.equal(e.length,n);
    if(t===1)assert.equal(e.filter(x=>Math.abs(x.p[1])<.2).length,2*(k+1));
@@ -130,7 +132,7 @@ test('H20 · phát hiện thiếu H, thừa một liên kết và sai điện t�
  assert.ok(dungNuoc(water));
  const thieu=structuredClone(water);thieu.hat.pop();thieu.lien.pop();assert.ok(!dungNuoc(thieu));
  const thua=structuredClone(water);thua.lien.push({a:'h1',b:'h2',kieu:'don'});assert.ok(!dungNuoc(thua));
- const muoi=model('10-29',3);
+ const muoi=models['10-29'].veChuyen({t:1});
  const dungDienTich=c=>c.chu.includes('Mg²⁺')&&c.chu.includes('hai Cl⁻')&&count(c).Cl===2&&c.e.filter(x=>x.chuyen).length===2;
  assert.ok(dungDienTich(muoi));
  assert.ok(!dungDienTich({...muoi,chu:muoi.chu.replace('Mg²⁺','Mg⁺')}));
@@ -239,4 +241,18 @@ test('Tách lớp · ba mốc riêng biệt, tua ngược khớp ở mọi vị 
    assert.ok(1>=a&&a>=b&&b>=0&&(!b||a===1));
    if(i)assert.ok(a>=trace[i-1][0]&&b>=trace[i-1][1]);
  }
+});
+
+test('13 bài · tên nút nêu việc học sinh làm, không dùng tên công cụ nội bộ',()=>{
+  assert.equal(Object.keys(lessons).length,13);
+  for(const b of Object.values(lessons)){
+    b.ds.forEach((m,i)=>{
+      const ten=nhanKiem(b,m);
+      if(i===3)assert.equal(ten,'Xác nhận lựa chọn',b.code);
+      else assert.match(ten,/^Kiểm tra /);
+      assert.doesNotMatch([ten,m.q,m.lam,m.hd,m.goi,m.chot].join(' '),/máy kiểm/i);
+    });
+  }
+  assert.equal(nhanKiem(lessons['10-15'],lessons['10-15'].ds[1]),'Kiểm tra số liên kết');
+  assert.equal(nhanKiem({nhanKiem:'Xem kết quả'},{ }),'Xem kết quả');
 });

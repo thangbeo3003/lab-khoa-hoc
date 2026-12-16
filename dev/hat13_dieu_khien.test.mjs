@@ -1,3 +1,4 @@
+import actions from './hat13_thao_tac.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {phuongAn} from '../src/kit/hat/bai/giao_an.js';
@@ -27,7 +28,7 @@ test('13 bài · đi qua bộ điều khiển từ đầu đến cuối và đ�
    const tua=stage.querySelector('.tua'),ds=shell.state.data.hat13;
    assert.equal(ds.luotCu,cu);
    assert.ok(!lesson.isDone(3));
-   if(b.code==='CHEM12-27')assert.equal(ds[3],undefined);
+   if(b.ds[3].thucHanh||b.ds[3].phienBan)assert.equal(ds[3],undefined);
    else {assert.equal(ds[3].dau,1);assert.deepEqual(ds[3].thu,[]);assert.equal(ds[3].t,0)}
    assert.equal(cu.xong,true);
    lesson.mix.reset(3);
@@ -90,10 +91,10 @@ test('13 bài · đi qua bộ điều khiển từ đầu đến cuối và đ�
          if(m.them){
            act('play');for(let n=0;n<110;n++)frame();
            assert.equal(s.t,.5);assert.ok(!lesson.lab.proc().busy);
-         }else doc.children[2].onclick();
+         }else if(!m.trenSan)doc.children[2].onclick();
          frame();
          assert.ok(stage.querySelector('.h13-thuc').html.includes('<svg'));
-         doc.children[0].onclick();frame();assert.equal(s.t,.5);assert.ok(stage.querySelector('.h13-thuc').hidden);
+         doc.children[0].onclick();frame();assert.equal(s.t,m.trenSan?0:.5);assert.ok(stage.querySelector('.h13-thuc').hidden);
          doc.children[0].onclick();frame();
        }
        tua.value=1000;tua.oninput();frame();
@@ -106,7 +107,17 @@ test('13 bài · đi qua bộ điều khiển từ đầu đến cuối và đ�
        }
      }
      if(m.trenSan){
+       assert.equal(s.t,0);assert.deepEqual(s.thu,[]);
        const input=stage.querySelector('.h13-ty-le');input.value=2.7;input.oninput();frame();
+       assert.deepEqual(s.thu,[0]);assert.equal(s.t,0);
+     }
+     if(m.thucHanh){
+       assert.equal(s.thu.length,0);
+       for(const k of actions[m.thucHanh]){
+         if(typeof k==='number'){tua.value=1000*k;tua.oninput()}
+         else act('preuve',k);
+         frame();
+       }
      }
      if(m.dauHieu){
        act('kiem');assert.ok(!s.kiem);

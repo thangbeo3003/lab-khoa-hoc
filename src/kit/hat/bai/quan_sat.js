@@ -2,6 +2,7 @@ import {theoDoi} from './theo_doi.js';
 import {ganSoDo,em} from './canh.js';
 import {goc} from '../du_lieu.js';
 import {gocHaiHe} from './he_pi.js';
+import {khoiLuong} from './lithium.js';
 import {doDay} from './banh_xe.js';
 
 // Mỗi dấu bám mã hạt, không phụ thuộc thứ tự vẽ hoặc tư thế máy.
@@ -24,8 +25,7 @@ export function quanSat(code,i,s,c){
      delete c.soDong;
    }else if(i===0||i===3){
      const p=i===3?s.v:7.59*(1-em(t))+2.6*em(t);
-     const mass=x=>6.0151*x/100+7.016*(1-x/100);
-     c.theoDoi=theoDoi({id:'Li',ten:'Trung bình',moc:mass(7.59),hienTai:mass(p),donVi:' u',le:3,nguon:'6,0151 · 7,0160',nhip:'Mẫu thử'});
+     c.theoDoi=theoDoi({id:'Li',ten:'Trung bình',moc:khoiLuong(7.59),hienTai:khoiLuong(p),donVi:' u',le:3,nguon:'6,0151 · 7,0160',nhip:'Mẫu thử'});
    }
    break;
  case '10-15':{
@@ -58,11 +58,12 @@ export function quanSat(code,i,s,c){
    }
    break;
  case '10-29':
-   if(i===1||i===3){
+   if(i===3)dau('h0','h1');
+   if(i===1){
      const es=c.e.filter(e=>e.chuyen);
      dau(...es.map(e=>e.id));
      ghiDo('e','Chấm cam','Đã tới Cl',0,es.filter(e=>c.hat.some(h=>h.el==='Cl'&&Math.hypot(...h.p.map((v,j)=>v-e.p[j]))<=.860001)).length,' e');
-     if(t===1)c.chu+=i===1?' · Na⁺  Cl⁻':' · Mg²⁺  2Cl⁻';
+     if(t===1)c.chu+=' · Na⁺  Cl⁻';
    }
    break;
  case '11-13':{
@@ -123,7 +124,7 @@ export function quanSat(code,i,s,c){
    break;
  case '12-39':
    if(i===1&&k===2)dau(c.hat.find(h=>h.el==='C').id);
-   if(i===3)ghiDo('Au','Mẫu Au–Cu','Au',0,c.hat.filter(h=>h.el==='Au').length,' / '+c.hat.length+' nút');
+   if(i===3)dau('0-h24','1-h24');
    break;
  case '12-50':
    if(i>=2){

@@ -15,7 +15,27 @@ export function ve(i,s){
     }
     c.chu=el+'₂ · chấm cam và xanh là e hoá trị';return c;
   }
-  const mg=i===3;hat(c,mg?'Mg':'Na',[0,mg?0:-1.6,0],noi(.56,mg?.31:.36,t));
+  if(i===3){
+    const r=.49+1.24*(s.so?(s.so.khuay?em(s.t*2-1):0):t);
+    hat(c,'Na',[-r,0,0],.36);hat(c,'Cl',[r,0,0],.57);
+    for(const d of [-1,1]){
+      const x=d*r;
+      c.ghi.push({p:[x+d*.75,.75,0],s:d<0?'Na⁺':'Cl⁻',r:.2});
+      for(const [a,b] of [[d,0],[0,-1],[0,1]]){
+        const o=[x+a*1.64,b*1.64,0],id=hat(c,'O',o,.29);
+        for(const side of [-1,1]){
+          const h=hat(c,'H',cong(o,[-d*a*.38-side*b*.48,-d*b*.38+side*a*.48,0]),.18);
+          lien(c,id,h);
+        }
+      }
+    }
+    c.chu='Na⁺ và Cl⁻ · hướng của nước';return c;
+  }
+  return veChuyen(s,false);
+}
+export function veChuyen(s,mg=true){
+  const c=canh(),t=em(s.t);
+  hat(c,mg?'Mg':'Na',[0,mg?0:-1.6,0],noi(.56,mg?.31:.36,t));
   for(const d of mg?[1,-1]:[1]){
     const y=mg?2.4:1.45;
     hat(c,'Cl',[0,d*y,0],.6);

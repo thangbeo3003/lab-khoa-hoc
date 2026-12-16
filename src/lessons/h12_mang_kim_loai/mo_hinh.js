@@ -51,23 +51,24 @@ export function ve(i,s){
     return c;
   }
   if(i===0&&t>0)c.lien=[];
-  if(i===2){
-    const sign=s.chon?-1:1;
+  if(i===2||i===3){
+    const sign=i===3?(s.so?.dao?1:-1):s.chon?-1:1;
+    const mo=i===3&&!s.so?.dong;
     // Lõi dao động quanh nút, không trôi theo điện trường.
     c.hat.forEach((h,j)=>h.p[1]+=.045*Math.sin(10*Math.PI*s.t+j));
-    for(let n=0;n<22;n++)e(c,[sign*(2.2-((n*.93+s.t*4.4)%4.4)),1.7*Math.sin(n*4.3+s.t*2),1.8*Math.cos(n*.89+s.t*1.7)],n%4===0);
-    c.chu=s.chon?'Điện trường ← · theo dõi e':'Điện trường → · theo dõi e';
+    for(let n=0;n<22;n++)e(c,[sign*(2.2-((n*.93+(mo?0:s.t*4.4))%4.4)),1.7*Math.sin(n*4.3+s.t*2),1.8*Math.cos(n*.89+s.t*1.7)],n%4===0);
+    c.chu=mo?'Mạch hở · không có dòng điện':sign<0?'Điện trường ← · theo dõi e':'Điện trường → · theo dõi e';
   }else{
     for(const h of c.hat){
       if(i===1)h.p[1]*=1+.42*Math.sin(Math.PI*t);
       if(i===0)h.r=noi(.46,1.8/Math.SQRT2,t); // Đường chéo mặt 3,6√2 = 4r.
-      if(i===3&&h.phan===.5)h.sang=t>.4;
+
     }
     if(s.v){c.may={yaw:0,pitch:0};c.hat=c.hat.filter(h=>h.p[2]<.1);c.lien=c.lien.filter(l=>[l.a,l.b].every(id=>c.hat.some(h=>h.id===id)))}
     if(s.v)c.chu=k===2?'Mg · mặt cắt qua ba lớp':'Mặt cắt qua tâm ô';
     else if(i===1&&!s.kiem)soDong(c,['Đã chọn ',' vị trí'],[s.dem.length]);
     else if(i===1)c.chu=so(soHat)+' nguyên tử / ô';
-    else c.chu=i===3?'Cu · r = 128 pm':t<.5?'Ô mạng Cu · màu quy ước':'Cu · các hạt tiếp xúc theo đường chéo mặt';
+    else c.chu=t<.5?'Ô mạng Cu · màu quy ước':'Cu · các hạt tiếp xúc theo đường chéo mặt';
   }
   return c;
 }

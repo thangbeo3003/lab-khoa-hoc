@@ -28,6 +28,7 @@ export function noiDungBang(b,i,s,c,expl,tab){
  if(!expl&&s.dau==null)return khoi(b.ds[i].ten,'','Chọn dự đoán trong Hướng dẫn để bắt đầu quan sát.');
  if(!c)return khoi(b.ds[i].ten,'','Mở mô hình hạt để xem số liệu của mẫu.');
  const m=b.ds[i];
+ if(!expl&&m.thucHanh&&!s.xemHat)return soThucHanh(m.thucHanh,s,c,chart,khoi);
  if(!expl&&m.soi){
    const list=m.mau.map((ten,j)=>({ten,j,nhiet:m.soi[j]}))
      .filter(({j})=>s.thu.includes(j)&&((j<5)===(s.chon<5)));
@@ -51,6 +52,12 @@ export function noiDungBang(b,i,s,c,expl,tab){
  }
  if(c.dien)return khoi('Hướng dịch chuyển',dien(c,chart),'Vạch giữa là điểm xuất phát. Vị trí chỉ minh họa chiều dịch chuyển.');
  if(b.code==='CHEM10-01'){
+   if(i===3&&!expl){
+     const thu=s.thu.length>0;
+     const rows=[dong('Lô A',7.59,'7,59%'),...(thu?[dong('Mẫu thử B',s.v,so(s.v,1)+'%')]:[])];
+     return khoi('Tỉ lệ theo số nguyên tử ⁶Li',show(rows),'Phần còn lại là ⁷Li.')+
+       khoi('Khối lượng trung bình',bang([dong('Lô A',0,'6,940 u'),dong('Mục tiêu B',0,'6,990 u'),...(thu?[dong('Mẫu thử B',0,inKhoiLuong(s.v))]:[])]),'Tỉ lệ đồng vị trong bài không cho biết chất lượng pin.');
+   }
    if(c.orbital){
      const soVung=c.vung.filter(v=>v.r>1).length;
      return khoi('Orbital của H',show([dong('Vùng màu chính',soVung)]),'Mỗi màu biểu diễn một dấu của hàm sóng. Các chấm chỉ minh họa hình dạng orbital.');
@@ -74,4 +81,42 @@ export function noiDungBang(b,i,s,c,expl,tab){
    return khoi(d.ten,show(rows),d.donVi==='%'?(d.ten==='Độ lệch'?'100% là một bước dọc mạch. Độ lệch chỉ để so sánh trong mô hình.':d.ten==='Trượt'?'100% tương ứng một bước mạng trên hình.':d.ten==='Độ dài'?'100% là chiều dài ban đầu của mạch.':'100% là độ dày ban đầu trong mô hình minh họa.'):'Đọc hai giá trị theo cùng đơn vị trên mô hình.');
  }
  return khoi('Số hạt trong mô hình',show(thanhPhan(c)),'Chỉ đếm các hạt được biểu diễn. Mô hình có thể lược bớt nguyên tử hoặc chỉ lấy một phần của mẫu.');
+}
+
+import {inKhoiLuong} from './lithium.js';
+import {me,nhiet,luongMua,nen,pH} from './thuc_hanh.js';
+import {so} from './canh.js';
+
+// Chỉ so các đại lượng cùng đơn vị. Dữ kiện định tính dùng bảng quan sát.
+function soThucHanh(id,s,c,chart,khoi){
+ const a=s.so||{},t=s.t;
+ const ds=(ten,rows,note='')=>khoi(ten,(chart?cot:bang)(rows),note);
+ const ghi=(ten,rows,note='')=>khoi(ten,chart?
+   rows.map(([k,v])=>'<div class="h13-cot vd-trang-thai"><span>'+chu(k)+'</span><b>'+chu(v)+'</b></div>').join(''):
+   bang(rows.map(([k,v])=>dong(k,0,v))),note);
+ const da=b=>b?'Đã ghi':'Chưa ghi';
+ switch(id){
+  case '10-15':return ds('Que đã lắp',['H–C','C≡C','C–H'].map((v,i)=>dong(v,a[['trai','giua','phai'][i]]||0)));
+  case '10-16':if(chart)return ds('Mũi tên nhiệt',[dong('Nước hở',a.ho!=null?120:0,a.ho!=null?'Dài':'Chưa ghi'),dong('Có băng',a.bang!=null?36:0,a.bang!=null?'Ngắn':'Chưa ghi')],'Độ dài minh hoạ, không dùng để tính nhiệt lượng.');
+    return ghi('Ở vạch đo',[['Nước hở',a.ho!=null?'Mũi tên dài':'Chưa ghi'],['Có băng',a.bang!=null?'Mũi tên ngắn':'Chưa ghi']],'Chiều dài mũi tên chỉ dùng để so sánh tốc độ mất nhiệt.');
+  case '10-29':return ghi('Mẫu nước',[['Tinh thể',a.tha?'Đã thả':'Ngoài cốc'],['Khuấy',a.khuay?'Đã khuấy':'Chưa khuấy'],['Phiếu mẫu',a.doc?'Na⁺ và Cl⁻':'Chưa đọc']]);
+  case '11-13':return ghi('Thửa ruộng thử nghiệm',[['Nước mưa',a.hung?luongMua(t)+' L':'Chưa đặt ống'],['Cuối trận',a.doc?a.doc+' L':'Chưa ghi'],['Nitrate',a.phanTich?'1 mg/L':'Chưa phân tích']],'Giả sử thu hết lượng mưa trên 1 ha.');
+  case '11-26':if(chart){
+   const moc=[['Đang xem',nhiet(t)],['Butane',a.but],['Isobutane',a.iso]];
+   return khoi('Nhiệt độ · 1 atm',moc.map(([k,v])=>'<div class="h13-cot"><span>'+k+'</span><b>'+(v==null?'Chưa ghi':so(v,1)+' °C')+'</b><div class="h13-truc">'+(v==null?'':'<i style="left:'+(50+v*2.4)+'%"></i>')+'</div></div>').join(''),'Thang từ −20 đến 20 °C, giữa là 0 °C.');
+  }
+  return ghi('Hai mẫu tinh khiết',[['Nhiệt độ',so(nhiet(t),1)+' °C'],...['iso','but'].map((k,i)=>[i?'Butane':'Isobutane',a[k]==null?'Chưa ghi':so(a[k],1)+' °C'])],'Mốc sôi ở 1 atm. Bọt chỉ báo đã đạt mốc.');
+  case '12-14':{
+    const r=me(t);
+    const mau=(ten,m)=>dong(ten,m,so(m,1)+' g');
+    return ds('Trong mẻ hiện tại',[mau('Saccharose',r.con),mau('Glucose',r.glucose),mau('Fructose',r.glucose),mau('Nước đã dùng',r.nuoc)])+
+      (a.mau?ds('Glucose trong mẻ',[mau('Khi lấy mẫu',a.mau*180/342),...(a.dung?[mau('Khi dừng',a.dung*180/342)]:[])]):'');
+  }
+  case '12-22':return khoi('Bản điện di · pH '+pH(s),dien(c,chart),'Cực âm bên '+(a.dao?'phải':'trái')+'. Vị trí chỉ minh hoạ hướng.');
+  case '12-26':return ds('Khối lượng mol trung bình',['A','B'].map(k=>dong('Cuộn '+k,a[k]||0,a[k]?a[k]+' g/mol':'Chưa quét')),'Mỗi mắt xích có khối lượng mol 28 g/mol.');
+  case '12-27':return ds('Độ dày tại vạch trắng',[dong('Hiện tại',nen(t),nen(t)+'%'),...['cham','roi'].map((k,j)=>dong(j?'Rời đường':'Chạm đường',a[k]||0,a[k]?a[k]+'%':'Chưa ghim'))],'100% là độ dày ban đầu của mẫu minh hoạ.');
+  case '12-31':return ghi('Dây đồng và đèn sợi đốt',[['Mạch',a.dong?'Đóng':'Hở'],['Lượt thuận',a.thuan?'e → · đèn sáng':'Chưa ghi'],['Đảo nguồn',a.nguoc?'e ← · đèn sáng':'Chưa ghi']]);
+  case '12-39':return a.au?ds('Độ sâu tương đối',[dong('Au',a.au,'Vết sâu hơn'),dong('Au–Cu',a.hop,'Vết nông hơn')],'So hai mẫu dưới cùng lực ép. Không phải số đo độ cứng thực nghiệm.'):ghi('Đối chứng',[['Lực ép',a.manh?'Lớn':'Nhỏ'],['Đo vết lõm',da(a.au)]]);
+  case '12-50':return ds('Góc Cl–Pt–Cl',['cis','trans'].map((k,i)=>dong(i?'Thẻ phải':'Thẻ trái',a[k]||0,a[k]?a[k]+'°':'Chưa đo')));
+ }
 }

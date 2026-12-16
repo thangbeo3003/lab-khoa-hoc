@@ -138,6 +138,7 @@ export const READY = {
   'CHEM11-16': {href:'./index.html?bai=CHEM11-16',modes:['2d','3d'],title:'Mưa acid từ NOₓ và SO₂',label:'Thử nghiệm'},
   'CHEM10-04': { href: './index.html?bai=CHEM10-04&bo-thu=blender', modes: ['2d', '3d'], title: 'Tốc độ phản ứng: nhanh hay chậm do đâu?' },
   'CHEM10-08': { href: './index.html?bai=CHEM10-08', modes: ['2d', '3d'], title: 'Nguyên tố hoá học · Khối phổ kế', label: 'Thử nghiệm' },
+  'CHEM10-02': { href: './index.html?bai=CHEM10-02', modes: ['2d', '3d'], title: 'Liên kết ion · Tinh thể NaCl', label: 'Thử nghiệm' }, /* bài mốc dạng mô hình hạt, bản dựng thử 11/12 */
   'CHEM12-38': { href: './index.html?bai=CHEM12-38', modes: ['2d', '3d'], title: 'Nhiệt luyện: vì sao luyện được gang mà không luyện được nhôm bằng CO?', label: 'Thử nghiệm' },
   'CHEM11-04': { href: './index.html?bai=CHEM11-04', modes: ['2d', '3d', 'thuc-te'], title: 'Tổng hợp ammonia: vì sao nhà máy không chạy lạnh cho được nhiều?', label: 'Thử nghiệm' }, // bài thử đầu tiên của sân khấu SA BÀN (27/11); mới có 3D, chưa có giáo viên duyệt
   'CHEM10-05': { href: './index.html?bai=CHEM10-05&ban=b', modes: ['2d', '3d'], title: 'Nhóm halogen: điều chế Cl₂ và tính oxi hoá', label: 'Thử nghiệm' }, /* bản bàn chuẩn B (h10_halogen_ban, đợt 09), chủ bảo commit 12/12; bản cũ h10_nhom_halogen vẫn mở bằng ?bai=CHEM10-05 không tham số */

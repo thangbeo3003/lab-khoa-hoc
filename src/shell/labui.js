@@ -8,7 +8,7 @@ import { icon } from '../free/icons.js';
 export const verdictMark = { ok: '✓', miss: '✕', wait: '•' };
 export function choiceAttrs(s,o){
   const grade=o.on?s.verdict:null;
-  const name={ok:'Đúng',miss:'Sai',wait:'Chưa chấm'}[grade];
+  const name={ok:'Đúng',miss:'Sai',wait:'Chưa kiểm tra'}[grade];
   return {class:o.on?'is-on':'', 'data-verdict':grade, 'aria-label':name?o.label+' · '+name:null};
 }
 export function procList(lab, bid) {

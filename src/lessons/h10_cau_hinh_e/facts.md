@@ -42,3 +42,5 @@ khoa_hoc · Hình dạng orbital s và p lấy hydrogen làm ví dụ, không bi
 ## Quan sát và vận dụng · 0f
 
 Bộ lắp chỉ đối chiếu ba mẫu ⁶Li, ⁷Li và ⁷Li⁺ bằng Z = p, A = p + n, q/e = p − Nₑ. Số ngoài ba mẫu không khẳng định sự tồn tại hay độ bền hạt nhân. Phiếu A dùng 7,59% và 6,940 u. Phiếu B dùng công thức trên, không dùng để suy chất lượng pin.
+
+bai_tu_dat · Mẫu nguyên liệu làm pin bị mất nhãn. Dùng phiếu phân tích khối lượng nguyên tử trung bình để phục dựng tỉ lệ theo số nguyên tử. Kim so sánh giá trị tính của mẫu thử với 6,990 u. Mặt đồng hồ nén phần xa đích để dễ đọc, không phải cân khối lượng lọ.

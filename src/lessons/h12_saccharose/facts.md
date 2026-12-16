@@ -33,3 +33,5 @@ Cận cầu O và H₂O, sau đó thấy hai đường. Phân biệt mẫu trư�
 Theo khối lượng mol làm tròn, 342 g saccharose + 18 g nước tạo 180 g glucose và 180 g fructose. Mỗi 800 g saccharose phản ứng cần 800 × 18/342 g nước. Tiến độ trên hình biểu diễn phần đã chuyển hoá, không phải đường động học.
 
 khoa_hoc · Mẻ siro tạo 800 × 180 / 342 ≈ 421,05 g glucose. Làm tròn đến gam trên phiếu kết quả được 421 g glucose.
+
+bai_tu_dat · Đơn hàng cần ít nhất 400 g glucose trong siro. So với lượng tạo thành sau khi thuỷ phân 80% của 1 kg saccharose. Không giả định đã tách riêng được glucose.
