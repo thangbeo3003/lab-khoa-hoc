@@ -11,6 +11,7 @@ export function kichBan(code,i,s,c){
     return can('Chỗ nối hai mắt xích',cs.slice(j-2,j+2).map(h=>h.id),1.95,.38,.79);
   }
   if(code==='CHEM10-29'&&[1,2,3].includes(i)){
+    if(i===3)return {...can('Nước quanh các ion',['h0','h1'],1.36,.27,.73),leToan:.06};
     const e=c.e.filter(h=>h.chuyen).map(h=>h.id);
     if(i===1)return can('Electron từ Na sang Cl',['h0','h1',...e],1.24,.27,.73,.48);
     return {...can(i===2?'Vùng dùng chung':'Electron đang chuyển',i===2?c.e.filter(h=>Math.abs(h.p[1])<1.35).map(h=>h.id):e,1.64,.27,.73),

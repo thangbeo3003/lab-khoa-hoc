@@ -31,3 +31,6 @@ Hai đồng phân C₄H₁₀ có cùng khối lượng phân tử. Khi so ở c
 ## Quan sát và vận dụng · 0f
 
 So riêng hai chất tinh khiết ở cùng áp suất. Mốc xuất hiện bọt chỉ diễn tả thứ tự, không đo nhiệt độ hay tốc độ sôi. Không áp dụng trực tiếp cho bình chứa hỗn hợp LPG.
+
+### Vận dụng · Hai mẫu tinh khiết
+Ở 1 atm, mốc sôi làm tròn của n-butane là −0,5 °C, của isobutane là −11,7 °C. Đối chiếu NIST Chemistry WebBook [butane](https://webbook.nist.gov/cgi/cbook.cgi?ID=C106978&Mask=4) và [isobutane](https://webbook.nist.gov/cgi/cbook.cgi?ID=C75285&Mask=4). Khoảng quét từ −20 đến 4 °C do bài tự đặt. Bọt báo vượt mốc sôi ở áp suất chuẩn, không mô phỏng áp suất bên trong bình LPG.

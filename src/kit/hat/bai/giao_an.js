@@ -1,3 +1,4 @@
+import {duPhep,tiepTheo} from './thuc_hanh.js';
 import {coCanCu,daChon} from './van_dung.js';
 import {LESSONS} from '../../../catalog/hoa.js';
 export function giaoAn(b) {
@@ -7,7 +8,7 @@ export function giaoAn(b) {
     book:{...(book.modes?{modes:book.modes}:{}),code,series:'Kết nối tri thức',chapter,chapterTitle,lesson,lessonTitle,pages},
     chain:[[b.vat,'Quan sát'],[b.ten,'Thí nghiệm'],['Vận dụng','Giải thích']]};
   const steps=b.ds.map((m,i)=>({short:m.ten,q:m.q,goal:m.lam,link:i===0?0:i===b.ds.length-1?2:1}));
-  const scene=i=>({n:b.ds[i].ten,steps:[i],sub:b.ds[i].lam,kq:'đã kiểm',...(b.ds[i].sau?{can:'san_pham'}:{})});
+  const scene=i=>({n:b.ds[i].ten,steps:[i],sub:b.ds[i].lam,kq:'đã làm xong',...(b.ds[i].sau?{can:'san_pham'}:{})});
   const end=steps.length-1;
   const MIX={parts:[
     {name:'Đặt vấn đề',kind:'rieng',sub:b.tachLop?b.vat+' · Tách lớp':b.vat,scenes:[scene(0)]},
@@ -17,9 +18,13 @@ export function giaoAn(b) {
   ],tongKet:b.chot,tu:b.tu||[]};
   return {meta,steps,MIX};
 }
+// Cùng một hành động có một tên ở cả nút bấm và lời hướng dẫn.
+export function nhanKiem(b,m){
+  return m.nhanKiem??b.nhanKiem??(m.dauHieu?'Xác nhận lựa chọn':'Kiểm tra dự đoán');
+}
 export const moi=()=>({t:0,chon:0,v:0,dem:[],thu:[],yaw:0,pitch:0});
 export const phuongAn=(m,s)=>typeof m.dung==='function'?m.dung(s):m.dung;
-export const du=(m,s)=>s.thu.includes(s.chon)&&(!m.du||m.du(s));
+export const du=(m,s)=>s.thu.includes(s.chon)&&(!m.thucHanh||!!duPhep(m.thucHanh,s))&&(!m.du||m.du(s));
 export function traLoi(m,s,k) {
   if(s.xong)return;
   if(s.dau==null)s.dau=k;
@@ -47,11 +52,11 @@ export function danhGia(m,s){
     if(s[id]==null)continue;
     fields[id]=!s.kiem?'wait':s[id]===(id==='doan'?phuongAn(m,s):m[id].dung)?'ok':'miss';
   }
-  if(!s.kiem)return {kind:'wait',text:'Chưa chấm',fields};
+  if(!s.kiem)return {kind:'wait',text:'Chưa kiểm tra',fields};
   const sai=ids.filter(id=>fields[id]==='miss');
   const sua=s.dau!==s.doan||s.daSua;
-  const text=s.xong?(sua?'Đã sửa đúng':m.dauHieu?'Đúng cả ba':'Dự đoán đúng'):
-    sai.length?ten[sai[0]]+' sai':'Cần đủ bằng chứng';
+  const text=s.xong?(sua?'Đã sửa đúng':m.dauHieu?'Đúng cả 3 câu':'Dự đoán đúng'):
+    sai.length?ten[sai[0]]+' sai':'Em hãy quan sát thêm';
   return {kind:s.xong?'ok':'miss',text,fields};
 }
 export function phanHoi(m,s){
@@ -59,14 +64,24 @@ export function phanHoi(m,s){
   const kq=danhGia(m,s);
   if(!kq)return m.goi;
   const chon=m.chon[s.doan];
-  const lichSu=s.dau!==s.doan?'Ban đầu em chọn “'+m.chon[s.dau]+'”. ':'';
-  const duDoan='Dự đoán “'+chon+'” '+(kq.fields.doan==='ok'?'đúng':'sai')+'. ';
-  if(s.xong)return (s.daSua||s.dau!==s.doan?'Đã sửa đúng. ':'')+lichSu+duDoan+(m.ket?m.ket+' ':'')+m.chot;
-  const canSua=['dauHieu','lyDo'].filter(id=>kq.fields[id]==='miss').map(id=>id==='dauHieu'?'dấu hiệu':'lý do');
-  return lichSu+duDoan+(canSua.length?'Em chọn sai '+canSua.join(' và ')+'. ':'')+m.goi+' Chọn lại dựa trên bằng chứng.';
+  const lichSu=s.dau!==s.doan?'Lúc đầu em chọn “'+m.chon[s.dau]+'”. ':'';
+  const duDoan=kq.fields.doan==='ok'?'Em dự đoán đúng. ':'Em dự đoán sai khi chọn “'+chon+'”. ';
+  if(s.xong){
+    const khen=s.daSua||s.dau!==s.doan?lichSu+'Em đã sửa đúng. ':m.dauHieu?'Em trả lời đúng cả ba câu. ':duDoan;
+    return khen+(m.ket?m.ket+' ':'')+m.chot;
+  }
+  const canSua=['dauHieu','lyDo'].filter(id=>kq.fields[id]==='miss').map(id=>id==='dauHieu'?'kết quả quan sát':'lý do');
+  return duDoan+(canSua.length?'Em hãy xem lại '+canSua.join(' và ')+'. ':'')+m.goi;
 }
 export function viecTiep(m,s){
-  if(s.dau==null||s.xong||du(m,s)||s.t<1)return;
+  if(s.dau==null||s.xong||du(m,s))return;
+  if(m.trenSan)return {label:s.xemHat?'Về lô mẫu':m.nhac,dungCu:true};
+  if(m.thucHanh){
+    if(s.xemHat)return {label:'Về tình huống',dungCu:true};
+    const a=tiepTheo(m.thucHanh,s);
+    return {label:a.label||m.moc[a.moc],dungCu:true,...a};
+  }
+  if(s.t<1)return;
   if(m.dieuKien&&!m.dieuKien(s))return {label:m.veMoc,veMoc:true};
   if(!m.mau)return {label:m.nhac};
   const k=m.mau.findIndex((_,j)=>!s.thu.includes(j));

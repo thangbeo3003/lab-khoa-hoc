@@ -380,6 +380,7 @@ export function applyMix(root, shell, lesson, { meta, steps, MIX, thucTe = false
     if (M.luot && kb && !nx.hint && (M.bien || luotOf(M).some(isCur) || ranHere(M))) { const cl = luotOf(M).find(isCur), v = M.bien ? kb.get(M.bien) : null, own = !cl; const muc = M.muc ? new Set(kb.rows().filter((r) => M.steps.includes(r.step)).map((r) => r[M.bien])).size : 0;
       nx.hint = (ranHere(M) ? 'Đã chạy ' : 'Chưa chạy ') + (M.bien ? `ở ${v} ${M.unit}` : cl ? `lượt ${cl.label}` : 'ở cài đặt này') + (own ? ' · lượt tự chọn, không tính vào màn' : '') + (M.muc && muc < M.muc && !done0(M) ? ` · màn này cần ${M.muc} mức khác nhau, đã có ${muc}` : ''); }
     if (!nx.hint && !nx.next && !M.giai && !done) nx.hint = steps[shell.state.step].goal || ''; // màn chưa xong: nhắc mục tiêu của màn ngay cạnh nút chính
+    if (!M.giai && !done) nx.hint = hook.stageHint?.(shell.state.step) ?? nx.hint;
     const grade = !M.giai && hook.verdict?.();
     const oSig = nx.opts ? JSON.stringify([nx.opts.bid, nx.opts.s.id, nx.opts.s.can, nx.opts.s.verdict, nx.opts.s.options.map(o=>[o.k,o.label,o.on,o.off])]) : nx.rng ? 'r' + nx.rng.s.range.want : '';
     const sig = [nx.label, !!nx.disabled, !!nx.next, done, nx.hint, oSig, grade?.kind, grade?.text].join('|'); U.next = nx; if (sig === U.sig) return; U.sig = sig;

@@ -39,3 +39,6 @@ bai_tu_dat · Thanh thử 0 đến 3, mỗi lượt tăng 1 mắt xích từ m�
 ## Quan sát và vận dụng · 0f
 
 Hai nguyên tử C trong ngoặc tạo một mắt xích –CH₂–CH₂–. Đoạn hình có 5 đơn vị lặp khi nối xong, khác n trung bình của cả lô.
+
+### Vận dụng · Phiếu lô do bài đặt
+Hai lô PE có khối lượng mol trung bình số lần lượt là 140 000 g/mol và 280 000 g/mol. Dùng khối lượng mol mắt xích 28 g/mol, bỏ qua nhóm cuối. Cuộn màng trên hình không cho biết độ dài phân tử.

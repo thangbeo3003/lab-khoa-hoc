@@ -1,3 +1,4 @@
+import {lam} from './hat13_mau.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,readdirSync} from 'node:fs';
@@ -53,7 +54,7 @@ for(const slug of 'h10_cau_hinh_e h10_sigma_pi h10_lien_ket_h h10_octet h11_nitr
    const m=b.ds.at(-1),s={...moi(),v:2.7};
    traLoi(m,s,m.dung);chonCanCu(m,s,'lyDo',0);
    assert.equal(s.lyDo,undefined);
-   s.thu=[0];kiem(m,s);assert.ok(!s.kiem);
+   lam(m,s);s.thu=[0];kiem(m,s);assert.ok(!s.kiem);
    for(const [a,b] of [[1,1],[0,1],[1,0],[0,0]]){
      chonCanCu(m,s,'dauHieu',m.dauHieu.dung^a);chonCanCu(m,s,'lyDo',m.lyDo.dung^b);
      kiem(m,s);assert.equal(s.xong,!a&&!b);assert.equal(phanHoi(m,s).includes(m.chot),!a&&!b);
@@ -70,10 +71,13 @@ test('Bánh xe · thước và mạch cùng nhịp, phần S tự chọn',()=>{
  assert.deepEqual(pos[0].lien,pos[1].lien);
  assert.doesNotMatch(doThi(.5),/NaN|undefined/);
 });
-test('MgCl₂ · hai electron, hai nơi nhận. Đảo cực · Lys đi về bên phải',()=>{
+test('NaCl · tách ion trong nước. Đảo cực · Lys đi về bên phải',()=>{
  const b=ds['10-29'];
- assert.deepEqual([0,.5,1].map(t=>{const s={...moi(),t,dau:0};return quanSat(b.code,3,s,b.ve(3,s)).theoDoi.giaTri}),[0,1,2]);
- const d=ds['12-22'].ve(3,{...moi(),t:1}).dien;
+ const d0=b.ve(3,{...moi(),t:0}),d1=b.ve(3,{...moi(),t:1});
+ assert.ok(d1.hat[1].p[0]>d0.hat[1].p[0]);
+ assert.equal(d1.e.length,0);
+ assert.ok(ds['12-22'].ve(3,{...moi(),t:1}).dien.ds[1].x<0);
+ const d=ds['12-22'].ve(3,{...moi(),t:1,so:{dao:true}}).dien;
  assert.ok(d.doi&&d.ds[1].x>0&&d.ds[2].x<0&&d.ds[0].x===0);
 });
 test('10-01 · tự lắp chỉ nhận đúng ba mẫu, không đổi Z khi ion hoá',()=>{
@@ -147,20 +151,21 @@ test('Số liệu và đồ thị · kiểm sai chưa mở đáp án, mỗi phâ
  }
 });
 
-test('Xưởng hàn · giữ đủ C–H, đối chiếu bộ que đã chọn và chỉ chốt khi đủ bằng chứng',()=>{
+test('Bộ lắp · giữ đủ C–H, đối chiếu bộ que đã chọn và chỉ chốt khi đủ bằng chứng',()=>{
  const b=ds['10-15'],m=b.ds[3];
  const s={...moi(),dau:0,doan:0,thu:[0],dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung};
  const scene=()=>doiSong(b.code,{...s,daKiem:s.kiem,kiem:s.xong},b.ve(3,s),false);
  for(const t of [0,.5,1,.5]){
    s.t=t;
    assert.equal(b.ve(3,s).lien.length,3);
-   assert.match(scene(),/vat_den_xi.webp/);
+   assert.match(scene(),/data-vd="giua"/);
    assert.doesNotMatch(scene(),/Thiếu que|Đủ bộ/);
  }
- s.t=1;kiem(m,s);assert.match(scene(),/Thiếu que tím/);
- traLoi(m,s,m.dung);assert.match(scene(),/Đủ bộ/);
+ s.t=1;kiem(m,s);assert.ok(!s.kiem);lam(m,s);
+ Object.assign(s,{dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung});kiem(m,s);assert.ok(!s.xong);
+ traLoi(m,s,m.dung);assert.match(scene(),/hoàn chỉnh/);
  assert.ok(phanHoi(m,s).includes(m.ket));
- s.t=.5;assert.match(scene(),/Kiểm liên kết ba/);
+ s.t=.5;assert.match(scene(),/3σ và 2π/);
 });
 
 import {cheDo,bieuDien} from '../src/kit/hat/bai/bieu_dien.js';

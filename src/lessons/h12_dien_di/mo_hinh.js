@@ -1,8 +1,9 @@
 import {soDong,canh,hat,lien,cong,e,em,noi,so,tron} from '../../kit/hat/bai/canh.js';
+import {pH} from '../../kit/hat/bai/thuc_hanh.js';
 export const PI=[5.97,9.74,3.22];
 export const chieu=(i,pH)=>Math.abs(pH-PI[i])<.05?0:Math.sign(pH-PI[i]);
 export function ve(i,s){
-  const t=em(s.t),k=i===1?s.chon:i>=2?1:0,ph=i===1?s.v||6:6,doi=i===3||i===2&&s.chon===1;
+  const t=em(s.t),k=i===1?s.chon:i>=2?1:0,ph=i===3?pH(s):i===1?s.v||6:6,doi=i===3?!!s.so?.dao:i===2&&s.chon===1;
   const c=canh(-16+22*t,10),names=['Gly','Lys','Glu'];
   // Khung nặng, lược H. Theo dấu điện tích trung bình, không gán một dạng proton hoá duy nhất.
   const add=(el,p,j,l='don')=>{const id=hat(c,el,p);if(j!=null)lien(c,'h'+j,id,l)};

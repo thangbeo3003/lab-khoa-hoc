@@ -1,6 +1,7 @@
 import {capMau,soDong,canh,hat,lien,cong,e,em,noi,so,tron} from '../../kit/hat/bai/canh.js';
 import {lop,damMay} from '../../kit/hat/bai/nguyen_tu.js';
-export const khoiLuong=p=>6.0151*p/100+7.016*(1-p/100);
+import {khoiLuong} from '../../kit/hat/bai/lithium.js';
+export {khoiLuong};
 export function ve(i,s){
   const c=canh(),t=em(s.t),k=s.chon;
   if(i===2){

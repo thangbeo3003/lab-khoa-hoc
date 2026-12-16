@@ -1,3 +1,4 @@
+import {lam} from './hat13_mau.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
@@ -35,7 +36,7 @@ test('S3 • từng mẫu của 52 màn, đoán đúng và đoán sai rồi sử
       assert.ok(!goiHopLe({...m,goi:m.chon[k]},s));
       traLoi(m,s,sai?(k+1)%m.chon.length:k);
       assert.equal(phanHoi(m,s),'');
-      if(m.dauHieu)Object.assign(s,{dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung});
+      lam(m,s);if(m.dauHieu)Object.assign(s,{dauHieu:m.dauHieu.dung,lyDo:m.lyDo.dung});
    s.thu=(m.mau||['']).map((_,j)=>j);kiem(m,s);
       if(sai){
         assert.ok(!s.xong&&phanHoi(m,s).includes(m.goi)&&!phanHoi(m,s).includes(m.chot));

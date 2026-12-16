@@ -75,7 +75,8 @@ async function caseHat(browser,[id,slug],w,mode){
   },j);
   if(id==='10-01'&&j===3){
     const input=p.getByRole('slider',{name:'Tỉ lệ ⁶Li',exact:true});
-    await p.getByRole('button',{name:'Đến thanh tỉ lệ ⁶Li',exact:true}).first().click();
+    await p.getByRole('button',{name:'Tự chỉnh %',exact:true}).first().click();
+    if(await p.locator('.hat13 .tua:visible').count())throw Error('Còn thanh thời gian không có tác dụng');
     const box=await input.boundingBox(),y=box.y+box.height/2;
     await p.mouse.move(box.x+8,y);await p.mouse.down();
     await p.mouse.move(box.x+8+(box.width-16)*.26,y,{steps:17});await p.mouse.up();
@@ -88,6 +89,12 @@ async function caseHat(browser,[id,slug],w,mode){
       if([24,26,27,28].includes(n))await qa('phim-'+n);
     }
     await p.keyboard.press('ArrowLeft');
+  }
+  if(j===3&&id!=='10-01'){
+    for(const k of (await import('./hat13_thao_tac.cjs')).default[id]){
+      if(typeof k==='number')await p.locator('.h13-moc:visible button').nth(1+2*k).click();
+      else await p.locator('.vd-tools button[data-vd="'+k+'"]').click();
+    }
   }
   await p.evaluate(async j=>{
    const m=b.ds[j],s=__lab.shell.state.data.hat13[j];
