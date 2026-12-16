@@ -30,6 +30,7 @@ export function dockView(stage,act,shell){
     return {u_tau:issues};
   };
   function labels(s){
+    if(!flat&&s.step===3&&s.running)return {};
     if(s.seaRack){
       if(!s.ready)return {back:'Về giá thử'};
       if(s.sea.atHull===false&&s.sea.order.length===4)return {toHull:'Tới mạn tàu'};
@@ -92,7 +93,7 @@ export function dockView(stage,act,shell){
       patchLine.style.width=Math.hypot(lx-x,ly-y)+'px';
       patchLine.style.transform=`rotate(${Math.atan2(ly-y,lx-x)}rad)`;
     }
-    scale.hidden=s.step!==3||s.fit.metal!=='Zn'||!!s.held;
+    scale.hidden=s.step!==3||s.fit.metal!=='Zn'||!!s.held||(!flat&&s.running);
     if(!scale.hidden){
       if(document.activeElement!==weight)weight.value=s.fit.kg;
       weight.disabled=s.running;

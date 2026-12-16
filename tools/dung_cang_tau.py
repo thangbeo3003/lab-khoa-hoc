@@ -10,7 +10,6 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Vector
-from bpy_extras.object_utils import world_to_camera_view
 
 blend, glb, source = map(Path, sys.argv[sys.argv.index('--')+1:])
 for dest in (blend, glb):
@@ -28,7 +27,7 @@ def material(name, color, rough=.72, metal=0):
     m=bpy.data.materials.new(name)
     m.use_nodes=True
     shader=m.node_tree.nodes.get('Principled BSDF')
-    values=linear(np.array(list(bytes.fromhex(color)))) 
+    values=linear(np.array(list(bytes.fromhex(color))))
     rgba=(*values,1)
     m.diffuse_color=rgba
     shader.inputs['Base Color'].default_value=rgba
@@ -37,24 +36,24 @@ def material(name, color, rough=.72, metal=0):
     return m
 
 hull=material('Sơn tàu bạc màu','425861',.64,.24)
-steel=material('Thép trần','768382',.55,.42)
-navy=material('Viền sơn lam lục','204f54',.53,.18)
-ivory=material('Buồng lái sơn ngà','d2c5a5',.66,.1)
+steel=material('Thép trần','94a2a4',.4,.63)
+navy=material('Viền sơn lam lục','1e4357',.43,.19)
+ivory=material('Buồng lái sơn ngà','ebebdc',.62,.035)
 wood=material('Gỗ tếch bạc màu','91765b')
-rubber=material('Cao su đệm va','272e2e',.90)
+rubber=material('Cao su đệm va','232829',.90)
 rope=material('Dây neo gai','918365',.9)
-glass=material('Kính buồng lái','233e43',.17,.22)
+glass=material('Kính buồng lái','ffffff',.125,.27)
 brass=material('Đồng xỉn','aa8759',.5,.54)
-red=material('Phao cứu sinh','bb5036')
-net=material('Lưới đánh cá','426f68',.97)
+red=material('Phao cứu sinh','c54824')
+net=material('Lưới đánh cá','375756',.97)
 rust=material('Thép nâu ôxy hoá','834b39')
-ochre=material('Thép tời sơn cũ','9d815b',.66,.23)
+ochre=material('Thép tời sơn cũ','bc893f',.58,.21)
 concrete=material('Bê tông gờ kè','86857a',.89)
 quayTop=material('Bê tông mặt bến','a39f90',.89)
-wetWall=material('Bê tông vùng triều','394940',.91)
+wetWall=material('Bê tông vùng triều','414439',.91)
 roof=material('Tôn mái cũ','65716b',.68,.39)
-pale=material('Vôi và vải bạt','e2d9bf')
-scratch=material('Mép sơn vỡ','af7951')
+pale=material('Vôi và vải bạt','d9d7c9')
+scratch=material('Mép sơn vỡ','966849')
 water=material('Nước cảng','315966',.24)
 water_tree=water.node_tree
 water_bsdf=water_tree.nodes.get('Principled BSDF')
@@ -237,7 +236,7 @@ for x in (8.54,12.28):
             box(steel,x+dx,1.46,z,.05,.86,.05)
 
 # Hai dây neo vào đúng bích trên boong và cọc bờ. Đệm va treo sát mặt kè.
-for x in (-6.98,-2.30,1.45,4.35):
+for x in (-2.30,1.45,4.35):
     ring(rubber,(x,.52,2.48),(1,0,0),(0,1,0),.25,.081,n=16)
     for dx in (-.12,.12):tube(rope,(x+dx,1.038,2.64),(x+dx,.70,2.46),.015,n=6)
 for x,shore in [(-6.2,-9.1),(6.55,9.0)]:
@@ -252,24 +251,113 @@ for x in (-9.1,9.0):
     tube(rubber,(x,1.01,2.96),(x,1.33,2.96),.13,.10,n=12)
     tube(rubber,(x,1.26,2.96),(x,1.33,2.96),.16,n=12)
 
+# Y đứng, Z hướng ra máy. Cầu dịch vụ hở đầu, neo đuôi độc lập.
 group='Quay'
-# Mép kè mở dọc thuyền, nền công tác liền đất về phía trong.
-for a,b in [(-48,-6.65),(-3.65,49)]:
-    box(concrete,(a+b)/2,-.34,5.33,b-a,2.65,5.80)
-    box(quayTop,(a+b)/2,1.003,5.35,b-a,.024,5.76)
-    box(wetWall,(a+b)/2,.06,2.423,b-a,.51,.022)
-box(concrete,-5.15,-.34,7.45,3,2.65,1.56)
-box(quayTop,-5.15,1.003,7.45,3,.024,1.56)
-box(quayTop,0,.75,21.86,98,.53,27.24)
-for x in (-13.5,-10.5,-8.45,-2.7,.45,3.7,7.1,10.45,13.65,16.85):
-    box(steel,x,1.019,5.88,.017,.006,6.80)
-workMark=material('Vạch sơn bạc trên bến','b4ae91',.88)
-for x in (-12.3,-9.1,-3.9,-.7,2.5,5.7,8.9,12.1):
-    box(workMark,x,1.019,7.76,1.16,.005,.064)
-for x in (1.27,1.73):
-    cable(steel,[(x,1.02,2.89),(x,1.19,2.74),(x,1.18,2.37),(x,-.54,2.35)],.027)
-for y in np.arange(-.45,1.10,.29):tube(steel,(1.27,y,2.35),(1.73,y,2.35),.023,n=8)
+a,b=-3.62,49
+box(concrete,25,0,16,40,2,27)
+box(quayTop,25,1.003,16,40,.024,27)
+box(wetWall,25,.042,2.48,40,.65,.04)
+box(concrete,25,.8,4.7,40,.42,4.4)
+for x in [-3.37,.1,3.45]:
+ for z in (2.83,6.87):
+  tube(wetWall,(x,-2,z),(x,.51,z),.215,n=12)
+  tube(concrete,(x,.31,z),(x,.89,z),.212,n=12)
+  tube(rubber,(x,.52,z),(x,.64,z),.233,n=12)
+ box(steel,x,.802,4.82,.21,.272,4.83)
+for z in [2.45,3.94,5.29,7.15]:
+ box(navy,.74,.85,z,8.75,.242,.19)
+ box(steel,.74,.737,z,8.76,.035,.23)
+for j in range(27):
+ z=2.46+j*.18
+ box(wood,.69,.978,z,8.62,.074,.172)
+ for x in [-3.42,.1,3.48]:tube(steel,(x,1.012,z),(x,1.018,z),.014,n=6)
+box(navy,-3.617,.914,4.816,.095,.207,4.9)
+box(ochre,-3.56,1.019,4.82,.065,.014,4.83)
+for z in (3.07,5.02,6.74):
+ ring(rubber,(-3.75,.63,z),(0,0,1),(0,1,0),.274,.085,n=18)
+ for a in [-.1,.1]:tube(rope,(-3.48,1.02,z+a),(-3.74,.88,z+a),.016,n=6)
+for x in [-3.52,-1.5,.5,2.5,4.65]:
+ tube(navy,(x,1,7.2),(x,2,7.2),.033)
+ box(steel,x,1.025,7.2,.127,.05,.136)
+for y in (1.5,2):tube(steel,(-3.52,y,7.2),(4.65,y,7.2),.031)
+for x in [-9.1,9.0]:
+ tube(wetWall,(x,-2,2.96),(x,.5,2.96),.26)
+ tube(wood,(x,.35,2.96),(x,1.04,2.96),.26)
+ for y in [.52,.77,1.03]:tube(rubber,(x,y-.04,2.96),(x,y+.04,2.96),.27)
+for x in [-3.12,-2.76]:
+ cable(steel,[(x,1.03,2.88),(x,1.26,2.75),(x,1.26,2.39),(x,-.5,2.39)],.024)
+for y in np.arange(-.42,1.1,.27):tube(steel,(-3.12,y,2.39),(-2.76,y,2.39),.022)
+# Cần nâng cụm máy, bệ quay và pa lăng trên kè
+group='Port'
+for y,r,h,m in [(1,.42,.12,steel),(1.12,.32,.32,navy),(1.44,.24,.14,ochre),(1.58,.172,3.81,navy),(5.39,.218,.27,ochre)]:
+ tube(m,(5.97,y,3.62),(5.97,y+h,3.62),r,n=16)
+for j in range(8):
+ a=j*math.pi/4
+ tube(steel,(5.97,1.38,3.62),(5.97+.37*math.cos(a),1.08,3.62+.37*math.sin(a)),.031)
+for y in [4.72,4.99]:box(ochre,4.55,y,3.62,3.58,.055,.26)
+box(ochre,4.55,4.85,3.62,3.58,.22,.065)
+for x in [3.02,4.74]:tube(steel,(x,5,3.62),(5.97,5.61,3.62),.036)
+box(navy,3.18,4.66,3.62,.38,.22,.34)
+for x in [3.11,3.25]:tube(rubber,(x,4.6,3.62),(x,3.16,3.62),.012)
+box(ochre,3.18,3.16,3.62,.21,.26,.12)
+cable(steel,[(3.18,3.06,3.62),(3.18,2.86,3.62),(3.07,2.79,3.62),(2.99,2.83,3.62),(2.99,2.89,3.62)],.025)
+for x in [-2.6,1.2,3.4]:
+ ring(rubber,(x,.82,2.32),(1,0,0),(0,1,0),.238,.074,n=16)
+# Cảng đối diện
+group='Harbour'
+tile=material('Ngói cũ','995c47')
+mist=material('Vôi bạc','afbabb')
+box(concrete,33,.05,-78,151,1.34,13)
+for i in range(26):
+ if i in (2,6,7,9,10,13,14,17,20,22):continue
+ x=-35+i*5.63
+ z=-79-rng.random()*2
+ h=1.5+rng.random()*1.87
+ wall=[mist,ivory,steel,pale][i%4]
+ box(wall,x,.73+h*.5,z,4.91,h,4.1)
+ for j in range(4):box(glass,x-1.89+1.22*j,h+.048,z+2.06,.76,.69,.035)
+ for sign in (-1,1):
+  geom(wall,[(x+sign*2.45,h+.73,z+q) for q in [-2.08,2.08]]+[(x+sign*2.45,h+1.6,z)],[(0,1,2) if sign<0 else (2,1,0)])
+ for side in (-1,1):
+  geom([tile,roof,navy,roof][i%4],[(x+a, .73+h+b,z+c*side) for a,b,c in [(-2.57,0,2.32),(2.57,0,2.32),(2.57,.87,0),(-2.57,.87,0)]],[(0,1,2,3) if side>0 else (3,2,1,0)])
+for i in range(26):
+ x=-20+4.62*i
+ tube(wood,(x,-.5,-71.7),(x,1.1,-71.7),.13,n=6)
+ if i%5==0:
+  tube(steel,(x,.3,-71.7),(x,5.1,-71.7),.082,n=6)
+  box(ivory,x,5.1,-71.7,1.27,.23,.44)
+for j,(x,z) in enumerate([(-22,-16),(-10,-42),(0,-57),(28,-49),(39,-38),(46,-43)]):
+ m=[navy,red,steel][j%3]
+ path=[(-3.7,.62),(-2.8,1.06),(1.6,1.07),(3.45,.59),(4.25,0),(3.45,-.59),(1.6,-1.07),(-2.8,-1.06),(-3.7,-.62)]
+ for y,h,k,l,c in [(-.27,1,.72,1,m),(.73,.13,1,1.02,pale),(.86,.14,1.02,1.03,m)]:
+  geom(c,[(x+a*t,y+b+max(0,a-1.4)*.105,z+d*t) for b,t in [(0,k),(h,l)] for a,d in path],[(i,(i+1)%9,(i+1)%9+9,i+9) for i in range(9)]+[tuple(range(9,18))])
+ box(ivory,x-1.59,1.5,z,2.05,1.26,1.76)
+ box(glass,x-1.59,1.85,z,1.87,.38,1.78)
+ box(m,x-1.59,2.16,z,2.4,.121,2.09)
+ tube(ochre,(x,.93,z),(x,4.47,z),.063,.029,n=6)
+ cable(rope,[(x-3,1,z),(x,4.38,z),(x+3.69,1.34,z)],.014)
+ tube(wood,(x,2.86,z),(x+2,2.86,z),.037,n=6)
+for x,z in [(-11,-18),(-7,-19),(8,-25),(12,-31)]:
+ tube(red,(x,-.1,z),(x,.26,z),.23,.12,n=10)
+ tube(ivory,(x,.24,z),(x,.37,z),.12,.07,n=10)
 
+for i in range(7):
+ x=2.57
+ ring(rope,(x,1.035+i*.034,5.46),(1,0,0),(0,0,1),.315,.025,16)
+for x in [-3.36,1.9]:
+ tube(navy,(x,1.01,6.38),(x,1.28,6.38),.094,.087)
+ tube(navy,(x-.18,1.28,6.38),(x+.18,1.28,6.38),.059)
+for i in range(4):
+ y=1.18+i*.17
+ box(wood,1.96,y,3.92,1.33,.053,.81)
+ for u in [-.58,.58,0]:box(wood,1.96+u,y-.091,3.92,.119,.127,.81)
+for x in [.91,1.5]:
+ tube(navy,(x,1.015,4.28),(x,1.79,4.28),.258,n=20)
+ for y in [1.037,1.31,1.55,1.79]:tube(steel,(x,y,4.28),(x,y+.031,4.28),.266,n=20)
+ tube(ochre,(x,1.639,4.28),(x,1.692,4.28),.26,n=20)
+for x in [-6.6,-1.25,.05]:
+ ring(rubber,(x,1.22,2.095 if x>-6 else 1.96),(1,0,0),(0,1,0),.246,.08,n=20)
+ for a in [-.126,.126]:tube(rope,(x+a,1.477,2.095 if x>-6 else 1.96),(x+a,2.05,1.91 if x>-6 else 1.75),.011,n=7)
 group='Coast'
 # Mô phỏng đường bờ vùng Quy Nhơn ở xa. Cao độ và bề rộng được nén cho góc học.
 with gzip.open(source/'N13E109.hgt.gz','rb') as tile:
@@ -290,7 +378,7 @@ rows,columns=relief.shape
 for _ in range(3):
     edge=np.pad(relief.astype(float),1,mode='edge')
     relief=(edge[1:-1,1:-1]*4+edge[:-2,1:-1]+edge[2:,1:-1]+edge[1:-1,:-2]+edge[1:-1,2:])/8
-elevations=relief*.027-.62
+elevations=relief*.044-.62
 points=[(-75+295*i/(columns-1),elevations[j,i],-96-108*j/(rows-1)) for j in range(rows) for i in range(columns)]
 faces=[]
 for j in range(rows-1):
@@ -301,7 +389,7 @@ for j in range(rows-1):
         faces.append((a,a+1,a+columns+1,a+columns))
 geom(coast,points,faces)
 # Tô vân vỏ tàu theo UV: đường ghép tấm, sơn phai và vệt gỉ cũ phía trên đường nước.
-w,h=1024,512
+w,h=2048,1024
 u,v=np.meshgrid(np.linspace(0,1,w),np.linspace(0,1,h))
 def noise(nx,ny):
     samples=rng.random((ny,nx))
@@ -311,17 +399,26 @@ def noise(nx,ny):
 broad=noise(31,13);grain=rng.random((h,w));fine=noise(197,89)
 height=v*4.25-1.75
 rgb=np.empty((h,w,3))
-for i,(top,under) in enumerate(zip((46,87,100),(122,59,44))):
+for i,(top,under) in enumerate(zip((28,67,96),(118,45,32))):
     rgb[:,:,i]=np.where(height>.20,top,under)
 stripe=(height>1.12)&(height<1.23)
-rgb[stripe]=[176,168,134]
-rgb+=(broad[:,:,None]-.5)*28+(grain[:,:,None]-.5)*10
+rgb[stripe]=[219,206,163]
+rgb+=(broad[:,:,None]-.5)*29+(grain[:,:,None]-.5)*17+(fine[:,:,None]-.5)*13
 seam=(np.minimum((u*10+np.floor(v*5)*.42)%1,1-(u*10+np.floor(v*5)*.42)%1)<.007)|(np.minimum((v*5)%1,1-(v*5)%1)<.014)
-rgb[seam]*=.80
-streak=np.clip((noise(230,8)*.69+fine*.18+broad*.13-.68)*7,0,.85)*(height>.3)
-rgb=rgb*(1-streak[:,:,None])+np.array([143,87,53])*streak[:,:,None]
-mottle=np.clip((fine*.42+broad*.40+grain*.18-.70)*5,0,.60)
+rgb[seam]*=.76
+streak=np.clip((noise(369,6)*.68+fine*.18+broad*.14-.684)*7,0,.79)*(height>.23)*np.clip(1.25-height*.11,0,1)
+rgb=rgb*(1-streak[:,:,None])+np.array([126,62,32])*streak[:,:,None]
+mottle=np.clip((fine*.42+broad*.40+grain*.18-.73)*4,0,.46)
 rgb=rgb*(1-mottle[:,:,None])+np.array([162,143,116])*mottle[:,:,None]
+# Vệt bám, bạc sơn và đường hàn trên vỏ tàu.
+salt=np.exp(-((height-.11+.035*(fine-.5))/.105)**2)
+rgb*=1-.46*salt[:,:,None]
+rgb+=((noise(1200,5)-.5)*13)[:,:,None]
+stain=np.clip((.65*noise(893,7)+.35*fine-.685)*5,0,.76)*(height>.26)*(height<1.51)
+rgb=rgb*(1-stain[:,:,None])+np.array([104,55,33])*stain[:,:,None]
+rgb*=1-.39*np.exp(-((height-1.405)/.061)**2)[:,:,None]
+rgb *= (1-.16*np.clip((broad*.43+grain*.37+fine*.2-.6)*5,0,1))[:,:,None]
+rgb*=1-.19*np.clip(1-height/.6,0,1)[:,:,None]
 rgba=np.ones((h,w,4),np.float32);rgba[:,:,:3]=np.clip(rgb/255,0,1)
 img=bpy.data.images.new('Sơn thép và vệt nước cũ',width=w,height=h,alpha=False)
 img.pixels.foreach_set(rgba.ravel());img.pack()
@@ -338,8 +435,8 @@ def surface_image(mat,name,colors):
     tree.links.new(node.outputs['Color'],tree.nodes.get('Principled BSDF').inputs['Base Color'])
 gr=grain[:256,:512]
 wave=np.sin(np.arange(256)[:,None]*.71+np.sin(np.arange(512)[None,:]*.016)*1.9)
-board=np.array([136,112,87])+(wave*4+(gr-.5)*18+(broad[:256,:512]-.5)*25)[:,:,None]
-board[::32]*=.63
+board=np.array([114,94,75])+(wave*7+(gr-.5)*32+(broad[:256,:512]-.5)*24+(noise(11,438)[:256,:512]-.5)*36+np.repeat(rng.uniform(-20,18,8),32)[:,None])[:,:,None]
+board[::32]*=.39
 surface_image(wood,'Thớ ván',board)
 def source_image(group,suffix,non_color=False):
     path=source/group/(group+'_'+suffix)
@@ -376,11 +473,35 @@ pbr_maps(roof,'corrugated_iron',.75)
 for surface in (concrete,quayTop,wetWall):
     pbr_maps(surface,'concrete_floor',.65,base_color=surface is not wetWall)
 exposed=material('Thép ở vết tróc','919c98',.51,.46)
-brushed=np.array([142,150,145])+((gr-.5)*28+wave*6+(broad[:256,:512]-.5)*48)[:,:,None]
+brushed=np.array([156,161,161])+((gr-.5)*28+wave*6+(broad[:256,:512]-.5)*48)[:,:,None]
 surface_image(exposed,'Thép xước',brushed)
 pitted=material('Gỉ mới trong vết tróc','975136',.94)
-ox=np.array([146,72,39])+((fine[:256,:512]-.5)*65+(gr-.5)*34)[:,:,None]
-surface_image(pitted,'Gỉ trên thép lộ',ox)
+ox=np.array([136,61,31])+((fine[:256,:512]-.5)*65+(gr-.5)*34)[:,:,None]
+# Vân bề mặt CC0 từ kho của dự án
+def surface_file(m,path,channel='Base Color'):
+    tree=m.node_tree
+    im=bpy.data.images.load(str(path),check_existing=True)
+    if channel!='Base Color':im.colorspace_settings.name='Non-Color'
+    im.pack()
+    tex=tree.nodes.new('ShaderNodeTexImage');tex.image=im
+    dest=tree.nodes.get('Principled BSDF').inputs[channel]
+    if channel=='Normal':
+        node=tree.nodes.new('ShaderNodeNormalMap');node.inputs['Strength'].default_value=.78
+        tree.links.new(tex.outputs[0],node.inputs['Color']);tree.links.new(node.outputs[0],dest)
+    else:tree.links.new(tex.outputs[0],dest)
+root=source.parents[1]
+rust_dir=root/'kho_sa_ban_20261213/goc/rust_coarse_01'
+surface_file(pitted,rust_dir/'Diffuse.jpg')
+surface_file(pitted,rust_dir/'nor_gl.jpg','Normal')
+surface_file(coast,root/'blender_boi_canh_lo_cao/nguon_poly_haven/grass_ground_diffuse.jpg')
+# Lớp phản quang kính buồng lái, đậm hơn ở chân cửa kính.
+vglass=np.linspace(0,1,128)[:,None,None]
+glaze=np.array([17,34,39])+(np.array([50,79,94])-np.array([17,34,39]))*vglass**1.4
+glaze=np.repeat(glaze,128,axis=1)
+glaze[45:48]*=1.11
+surface_image(glass,'Kính phản chiếu bầu trời',glaze)
+
+for mat in (navy,steel,ochre,ivory):pbr_maps(mat,'rusty_painted_metal',.27,False)
 assets=[]
 for (name,mat),(pts,faces) in batches.items():
     objname=name if name in ('Hull','SteelWitness','RustWitness','ChippedPrimer') else name+'_'+mat.name
@@ -408,20 +529,32 @@ for (name,mat),(pts,faces) in batches.items():
                 v=z if bottom and not end else y
                 uv.data[index].uv=((x+8.1+(z if end else 0))/16.7,(v+1.75)/4.25)
                 detail.data[index].uv=(u/2.2,v/2.2)
+    elif mat==glass:
+        uv=mesh.uv_layers.new()
+        for face in mesh.polygons:
+            low=min(pts[k][1] for k in face.vertices)
+            high=max(pts[k][1] for k in face.vertices)
+            for i in face.loop_indices:
+                x,y,z=pts[mesh.loops[i].vertex_index]
+                uv.data[i].uv=(x,.02+.96*(y-low)/max(high-low,.01))
     elif mat==coast:
+        uv=mesh.uv_layers.new()
+        for li in mesh.loops:
+            x,y,z=pts[li.vertex_index]
+            uv.data[li.index].uv=(x/59+z/87,(z+y*.64)/48)
         tones=mesh.color_attributes.new(name='DiaMao',type='FLOAT_COLOR',domain='POINT')
         mesh.color_attributes.active_color=tones
-        sand=linear(np.array([147,145,123]))
-        scrub=linear(np.array([91,114,92]))
-        ridge=linear(np.array([112,135,112]))
+        sand=linear(np.array([100,116,93]))
+        scrub=linear(np.array([52,86,66]))
+        ridge=linear(np.array([71,93,81]))
         for i,(_,y,_) in enumerate(pts):
             low=np.clip(y/2,0,1)
             high=np.clip(y/19,0,1)
-            rgb=(sand*(1-low)+scrub*low)*(1-high)+ridge*high
+            rgb=np.array([.62,.86,.68])*(1-.37*high)
             tones.data[i].color=(*rgb,1)
         for poly in mesh.polygons:
             poly.use_smooth=True
-    elif mat in (wood,concrete,quayTop,wetWall,roof) or name in ('SteelWitness','RustWitness'):
+    elif mat in (wood,concrete,quayTop,wetWall,roof,navy,steel,ochre,ivory) or name in ('SteelWitness','RustWitness'):
         uv=mesh.uv_layers.new()
         for poly in mesh.polygons:
             for li in poly.loop_indices:
@@ -429,13 +562,17 @@ for (name,mat),(pts,faces) in batches.items():
                 if name in ('SteelWitness','RustWitness'):
                     uv.data[li].uv=((x-patch[0])/.98+.5,(y-patch[1])/.39+.5)
                 elif mat==wood:
-                    uv.data[li].uv=(x/2.5,(z if abs(poly.normal.z)>.65 else y)/1.5)
+                    uv.data[li].uv=(x/2.9,((z-2.37) if abs(poly.normal.z)>.65 else y)/1.44)
                 elif abs(poly.normal.z)>.62 or mat==roof:
                     uv.data[li].uv=(x/2.25,z/2.25)
                 else:
                     along=x if abs(poly.normal.y)>abs(poly.normal.x) else z
                     uv.data[li].uv=(along/2.25,y/2.25)
     mesh.update()
+    if name not in ('Hull','Coast'):
+        bm=bmesh.new();bm.from_mesh(mesh)
+        bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
+        bm.to_mesh(mesh);bm.free();mesh.update()
     obj=bpy.data.objects.new(objname,mesh);scene.collection.objects.link(obj);assets.append(obj)
     if name in ('SteelWitness','RustWitness','ChippedPrimer'):
         lift=patch_layers[name]
@@ -507,6 +644,41 @@ for mat in bpy.data.materials:
         bsdf=mat.node_tree.nodes.get('Principled BSDF')
         bsdf.inputs['Base Color'].default_value=(.47,.31,.055,1)
 
+from mathutils import Matrix
+old=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=str(source.parents[1]/'kho_sa_ban_20261213/goc/sf1.glb'))
+bpy.context.view_layer.update()
+parts=[o for o in bpy.data.objects if o not in old and o.type=='MESH']
+pts=[o.matrix_world@v.co for o in parts for v in o.data.vertices]
+lo,hi=[Vector(tuple(f(p[i] for p in pts) for i in range(3))) for f in (min,max)]
+center=(lo+hi)*.5;center.z=lo.z
+for t in parts:
+ matrix=t.matrix_world.copy()
+ t.parent=None
+ for i,(x,y,h) in enumerate([(-16,74,7),(4,76,7),(6.5,77,9),(10,73,6),(23,77,9),(27,73,7),(33,74,9),(46,74,8),(48,75,5),(55,74,9),(62,73,7),(69,77,8),(72,74,6),(80,76,9),(10,-3.3,6.6),(11.6,-4,5.5)]):
+  if i==0:o=t
+  else:o=t.copy();scene.collection.objects.link(o)
+  o.name='Dua_'+str(i)+'_'+str(parts.index(t))
+  o.matrix_world=Matrix.Translation((x,y,.69 if y>0 else 1))@Matrix.Rotation(i*1.7,4,'Z')@Matrix.Scale(h/(hi.z-lo.z),4)@Matrix.Translation(-center)@matrix
+  assets.append(o)
+
+old=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=str(source.parents[1]/'kho_sa_ban_20261213/goc/sf24.glb'))
+bpy.context.view_layer.update()
+parts=[o for o in bpy.data.objects if o not in old and o.type=='MESH']
+pts=[o.matrix_world@v.co for o in parts for v in o.data.vertices]
+lo,hi=[Vector(tuple(f(p[i] for p in pts) for i in range(3))) for f in (min,max)]
+center=(lo+hi)*.5;center.z=lo.z
+for t in parts:
+ matrix=t.matrix_world.copy()
+ t.parent=None
+ for i,x in enumerate([-2,2,4,6,11,18,22,25,28,31,34,36,43,46,51,52,54,60,65,70,73,82]):
+  if i==0:o=t
+  else:o=t.copy();scene.collection.objects.link(o)
+  o.name='Tre_'+str(i)+'_'+str(parts.index(t))
+  o.matrix_world=Matrix.Translation((x,74+i%3,.69))@Matrix.Rotation(i*1.7,4,'Z')@Matrix.Scale((1.45+.34*(i%5))/(hi.z-lo.z),4)@Matrix.Translation(-center)@matrix
+  assets.append(o)
+
 # Giảm texel cho web, các bản nguồn 1K giữ riêng trên SSD.
 compact=blend.parent/'maps'
 compact.mkdir(exist_ok=True)
@@ -516,9 +688,9 @@ for obj in assets:
         if slot.material and slot.material.use_nodes:
             used.update(node.image for node in slot.material.node_tree.nodes if node.type=='TEX_IMAGE' and node.image)
 for i,img in enumerate(sorted(used,key=lambda im:im.name)):
-    if max(img.size)<=512:
+    if max(img.size)<=(1024 if img.name.startswith('Sơn thép') else 512):
         continue
-    ratio=512/max(img.size)
+    ratio=(1024 if img.name.startswith('Sơn thép') else 512)/max(img.size)
     img.scale(*(max(1,round(k*ratio)) for k in img.size))
     if img.packed_file:
         img.unpack(method='REMOVE')
@@ -548,7 +720,7 @@ def strip_unused_tangents(path):
                                  len(body),0x4e4f534a)+body+binary)
 
 bpy.ops.export_scene.gltf(filepath=str(glb),export_format='GLB',use_selection=True,export_yup=True,
-                          export_vertex_color='ACTIVE',export_tangents=True,export_image_format='JPEG',export_image_quality=86)
+                          export_vertex_color='ACTIVE',export_tangents=False,export_image_format='JPEG',export_image_quality=86)
 strip_unused_tangents(glb)
 bpy.data.objects['RustWitness'].hide_render=True
 bpy.data.objects['RustWitness'].hide_set(True)
@@ -626,44 +798,5 @@ for img,name,w,h in [(sky.image,'troi_bien',1024,512),(environment.image,'anh_sa
     img.scale(*original)
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(blend.with_suffix('.png'))
 bpy.context.preferences.filepaths.save_version=0
-markers={'site':(patch[0],patch[1],patch[2]+patch_layers['SteelWitness']),'rack':(0,1.80,4.10),
-         'bond':(-5.15,-.36,1.93),'Zn':(-7.25,1.16,3.79),'Cu':(-7.25,1.16,4.28),
-         'mass':(-7.26,1.26,4.80),'run':(-3.87,1.48,4.26)}
-views={}
-def render_view(name):
-    bpy.context.view_layer.update()
-    coords={}
-    for key,(x,y,z) in markers.items():
-        uv=world_to_camera_view(scene,camera,Vector((x,-z,y)))
-        coords[key]=[round(uv.x,5),round(1-uv.y,5)]
-    views[name]=coords
-    scene.render.filepath=str(blend.parent/(name+'.png'))
-    bpy.ops.render.render(write_still=True)
-camera.name='Toàn cảnh cảng';overview=camera
-def extra_camera(name):
-    ob=overview.copy();ob.data=overview.data.copy();ob.name=name;scene.collection.objects.link(ob);scene.camera=ob
-    return ob
-render_view('toan_cang')
-for ob in preview_tools:ob.hide_render=True
-camera=extra_camera('Vết tróc trên mạn')
-water_shader.inputs['Alpha'].default_value=.18
-camera.location=(-6.07,-7.20,3.08)
-look=Vector((-5.55,-2.75,.22))-camera.location
-camera.rotation_euler=look.to_track_quat('-Z','Y').to_euler();camera.data.type='ORTHO';camera.data.ortho_scale=6.35
-render_view('can_man')
-water_shader.inputs['Alpha'].default_value=1
-camera=extra_camera('Giá thử trên cầu')
-camera.location=(.08,-6.7,3.06)
-camera.rotation_euler=(Vector((0,-4.1,1.91))-camera.location).to_track_quat('-Z','Y').to_euler()
-camera.data.type='ORTHO';camera.data.ortho_scale=1.90
-render_view('gia_thu')
-(blend.parent/'moc_anh.json').write_text(json.dumps(views,indent=2))
 
-
-for ob in preview_tools:ob.hide_render=False
-scene.camera=overview
-scene.render.filepath='//toan_cang.png'
-for area in bpy.context.screen.areas:
-    if area.type=='VIEW_3D':area.spaces.active.region_3d.view_perspective='CAMERA'
-bpy.ops.object.select_all(action='DESELECT')
-bpy.ops.wm.save_as_mainfile(filepath=str(blend))
+bpy.ops.wm.save_as_mainfile(filepath=str(blend),compress=True)

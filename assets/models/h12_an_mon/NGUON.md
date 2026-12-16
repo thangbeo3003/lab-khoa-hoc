@@ -12,10 +12,29 @@
 
 Tài sản Poly Haven dùng [CC0](https://polyhaven.com/license). Bến và tàu chính là mô hình minh hoạ. Vỏ, gá và vị trí vết tróc được dựng riêng để biểu diễn ba lượt trên cùng mảng thép.
 
-## Xuất lại
+## Bến bảo trì 3D
 
-`app/tools/dung_cang_tau.py` nhận ba đường dẫn sau dấu `--`, lần lượt là tệp .blend, tệp .glb và thư mục nguồn.
+Cảnh minh hoạ ở Bình Định. Đã dựng lại cầu công tác, hệ cọc, đệm va, cần nâng, bờ cảng xa, tàu phụ và giá thử. Giữ thân tàu, điểm SteelWitness và RustWitness của bài 12-03. Tỉ lệ 1 m trong Blender bằng 1/8 đơn vị trên sân khấu chung. Hình ảnh, bố trí và ánh sáng có tính minh hoạ. Độ trong của nước thay đổi khi soi mạn. Kết quả và mức hao khối bảo vệ lấy từ mo_hinh.js của bài.
 
-Thư mục nguồn trên SSD là `blender_cang_tau/nguon_cang/`. Hai GLTF Poly Haven giữ đúng thư mục texture đi kèm. Tệp từ Innerscene lưu là `taylor.glb`. Các map và EXR được lưu trong thư mục theo tên asset. Cao độ lưu dưới tên `N13E109.hgt.gz`.
+* [Coconut Tree Low poly](https://sketchfab.com/3d-models/8c5d6b661b2f4c37834d87cd187eb907) của Nodeaxis Interactive, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+* [Bamboo Bush](https://sketchfab.com/3d-models/bamboo-bush-d0d5eb345ff7420bb7f5c5239fcec637) của sujirour, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Script xuất ba khung `toan_cang.png`, `can_man.png`, `gia_thu.png` cùng `moc_anh.json`. Nén ảnh 2D sang WebP và đưa cùng tệp mốc vào `assets/flat/h12_an_mon/`. Hai ảnh `troi_bien.jpg` và `anh_sang_cang.jpg` được nén sang WebP trong thư mục này, cạnh GLB.
+Hai cây lấy từ kho 13/12 qua [Objaverse](https://huggingface.co/datasets/allenai/objaverse) của Allen Institute for AI, [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Đổi tỉ lệ, hướng, điểm đặt, tạo bản sao dùng chung lưới và giảm độ phân giải vật liệu.
+
+### Màu và ánh sáng
+
+Bản cập nhật dùng cùng góc máy và mốc thép lộ. Lớp gỉ lấy màu và pháp tuyến từ [Rust Coarse 01](https://polyhaven.com/a/rust_coarse_01) của Dimitrios Savva và Rico Cilliers. Bờ đồi dùng [Grass Ground](https://polyhaven.com/a/grass_ground) của Charlotte Baglioni. Hai bộ đều thuộc Poly Haven, CC0, có sẵn trong kho của dự án. Nước trong ảnh dùng vật liệu Cycles. Bản 3D dùng gợn sóng động và phản chiếu từ máy quay đối xứng trên mặt nước trong các khung rộng. Khi soi mạn, giảm độ đục để đọc mức gỉ. Màu là lựa chọn minh hoạ của bài.
+
+## Dựng lại cảnh 3D
+
+Từ thư mục `app`, đặt biến `S` trỏ đến thư mục gốc kho nguồn trên SSD. Thư mục `blender_cang_tau/nguon_cang` chứa hai glTF của Poly Haven cùng texture, `taylor.glb`, các map và EXR theo thư mục tài sản và `N13E109.hgt.gz`. Hai cây và bộ vân gỉ nằm trong `kho_sa_ban_20261213/goc/` với tên `sf1.glb`, `sf24.glb` và `rust_coarse_01/`. Ảnh cỏ nằm trong `blender_boi_canh_lo_cao/nguon_poly_haven/`.
+
+```bash
+out="$S/xuat_ben_12_03"
+bash tools/chay_blender.sh tools/dung_cang_tau.py "$out/cang.blend" "$out/cang_tau.glb" "$S/blender_cang_tau/nguon_cang"
+bash tools/chay_blender.sh tools/dung_gia_cang_tau.py "$out/cang.blend" "$out"
+```
+
+Chép `cang_tau.glb` và `gia.glb` vào `assets/models/h12_an_mon/`. Hai ảnh môi trường `troi_bien.webp` và `anh_sang_cang.webp` giữ nguyên từ bản trước. Tệp `Ben_bao_tri.blend` chứa cả cảnh và giá thử để xem trong Blender.
+
+Bản 2D giữ bộ ảnh và mốc riêng trong `assets/flat/h12_an_mon/`. Có thể lấy lại công cụ dựng ảnh tương ứng bằng `git show 5a0ecfc:tools/dung_cang_tau.py`.
