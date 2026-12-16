@@ -80,9 +80,14 @@ async function run(browser,id,mode){
      await input.press('End');await page.waitForFunction(()=>document.querySelector('.mx-run-opts').hidden);
      await input.press('Home');for(let n=0;n<27;n++)await input.press('ArrowRight');
    }else{
-     await step(1);
-     assert.equal(await opts.count(),0,'Tua mở dấu hiệu sớm');
-     await step(0);
+     if(id==='10-15'){
+       assert.equal(await page.locator('.hat13 .tua:visible').count(),0);
+       assert.equal(await moc.filter({visible:true}).count(),1);
+     }else{
+       await step(1);
+       assert.equal(await opts.count(),0,'Tua mở dấu hiệu sớm');
+       await step(0);
+     }
      for(const [i,k] of acts[id].entries()){
        if(id==='10-15'&&mode==='3d'&&typeof k==='string'){
          await page.locator('.h13-thuc g[data-vd="'+k+'"]').first().click();

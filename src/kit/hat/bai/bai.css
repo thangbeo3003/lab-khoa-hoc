@@ -287,6 +287,10 @@
  .hat13.vd-task .thuoc{font-size:9px;line-height:1.1}
 }
 
+.hat13 .h13-so-que{flex:1;text-align:center;color:#29265b;font-size:13px;font-weight:600}
+.hat13.vd-task[data-bai="CHEM10-15"] footer .row:first-child{flex:2}
+.hat13.vd-task[data-bai="CHEM10-15"] footer .doc{max-width:none}
+
 .h13-cot.vd-trang-thai{border-left:3px solid #5746dd;padding:8px 10px;border-radius:4px;background:#f4f6fd}
 .h13-cot.vd-trang-thai b{color:#166b62;text-align:right}
 

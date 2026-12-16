@@ -24,7 +24,7 @@ const tao={
    const x=[112,327,573,788],rods=[];
    x.forEach((p,i)=>cau(p,233,0,!i||i===3?39:57,!i||i===3?0x899ab3:0x343d54));
    for(let i=0;i<3;i++)for(let j=0;j<(i===1?3:1);j++){
-     const r=tru((x[i]+x[i+1])/2,233+[0,-26,26][j],0,8,x[i+1]-x[i],j?0xe57129:0x5846f3);
+     const r=tru((x[i]+x[i+1])/2,233+[0,-26,26][j],0,8,x[i+1]-x[i],j?0xe57129:0x2563c5);
      r.rotation.z=Math.PI/2;rods.push([r,['trai','giua','phai'][i],j]);
    }
    return ({so:a={}})=>{for(const [r,key,j] of rods)r.visible=a[key]>j};

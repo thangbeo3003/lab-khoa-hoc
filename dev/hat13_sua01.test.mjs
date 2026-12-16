@@ -1,3 +1,4 @@
+/* global window */
 import {lam} from './hat13_mau.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,7 +79,7 @@ test('S2–3 • H4/H5 lúc mở, giữa và cuối cảnh',async t=>{
       const mo=quanSat(b.code,i,doan,b.ve(i,doan));
       const views=i===0&&t===0&&chon===0?[0,1,2].map(gocDoc=>giaiThich(b,{...s,gocDoc})):[];
       if(m.soi&&t===1){
-        const texte=m.mau[chon]+' · Sôi ở khoảng '+String(m.soi[chon]).replace('.',',')+' °C (1 atm)';
+        const texte=m.mau[chon]+' · Sôi ở khoảng '+String(m.soi[chon]).replace('-','−').replace('.',',')+' °C (1 atm)';
         const r=await mesure(b,m,{...mo,soDong:null},{texte});
         if(!r.H5?.dat)erreurs.push([b.code,texte,r.H5?.chiTiet]);
       }
@@ -133,7 +134,7 @@ test('S4–6 • hạt, lớp, ảnh và dấu điện tích',()=>{
     assert.equal(ions.filter(x=>x==='NH₃⁺').length,k===1?2:1);
     assert.equal(ions.filter(x=>x==='COO⁻').length,k===2?2:1);
   }
-  assert.equal(viecTiep(ds['12-22'].ds[1],{t:1,dau:1,chon:1,thu:[0,1]}).label,'Thử Glu');
+  assert.equal(viecTiep(ds['12-22'].ds[1],{t:1,dau:1,chon:1,thu:[0,1]}).label,'Glu');
 });
 
 /* CIE76, sRGB D65. 20 là ngưỡng QA nội bộ cho các cặp dễ lẫn trong phiếu. */

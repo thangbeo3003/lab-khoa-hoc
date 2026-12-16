@@ -13,7 +13,7 @@ export function giaoAn(b) {
   const MIX={parts:[
     {name:'Đặt vấn đề',kind:'rieng',sub:b.tachLop?b.vat+' · Tách lớp':b.vat,scenes:[scene(0)]},
     {name:'Tiến hành thí nghiệm',kind:b.ds.some(m=>m.sau)?'quytrinh':'rieng',sub:b.ten,scenes:b.ds.slice(1,end).map((_,i)=>scene(i+1)),sum:b.chot},
-    {name:'Giải thích',kind:'rieng',sub:b.vat,scenes:[{n:b.ten,id:b.id+'-giai',giai:{hinh:'mo_hinh',buoc:b.giai??1,q:b.q,doc:[b.chot,...b.ds.slice(1,end).map(x=>x.chot)],luu:'Độ lớn và thời gian trong mô hình chỉ dùng để minh hoạ.'}}]},
+    {name:'Giải thích',kind:'rieng',sub:b.vat,scenes:[{n:b.ten,id:b.id+'-giai',giai:{hinh:'mo_hinh',buoc:b.giai??1,q:b.q,doc:[...new Set([b.traLoiChinh,b.chot,...b.ds.slice(1,end).map(x=>x.chot)].filter(Boolean))],luu:'Độ lớn và thời gian trong mô hình chỉ dùng để minh hoạ.'}}]},
     {name:'Vận dụng',kind:'rieng',sub:b.ds[end].ten,scenes:[scene(end)]}
   ],tongKet:b.chot,tu:b.tu||[]};
   return {meta,steps,MIX};
@@ -46,7 +46,7 @@ export function kiem(m,s) {
 export function danhGia(m,s){
   if(s.dau==null)return null;
   const fields={};
-  const ten={doan:'Dự đoán',dauHieu:'Dấu hiệu',lyDo:'Lý do'};
+  const ten={doan:m.nhanKiem==='Kiểm tra đáp án'?'Đáp án':'Dự đoán',dauHieu:'Kết quả quan sát',lyDo:'Lý do'};
   const ids=m.dauHieu?Object.keys(ten):['doan'];
   for(const id of ids){
     if(s[id]==null)continue;
@@ -77,7 +77,7 @@ export function viecTiep(m,s){
   if(s.dau==null||s.xong||du(m,s))return;
   if(m.trenSan)return {label:s.xemHat?'Về lô mẫu':m.nhac,dungCu:true};
   if(m.thucHanh){
-    if(s.xemHat)return {label:'Về tình huống',dungCu:true};
+    if(s.xemHat)return {label:m.them?'Về bánh xe':'Về tình huống',dungCu:true};
     const a=tiepTheo(m.thucHanh,s);
     return {label:a.label||m.moc[a.moc],dungCu:true,...a};
   }
@@ -85,5 +85,5 @@ export function viecTiep(m,s){
   if(m.dieuKien&&!m.dieuKien(s))return {label:m.veMoc,veMoc:true};
   if(!m.mau)return {label:m.nhac};
   const k=m.mau.findIndex((_,j)=>!s.thu.includes(j));
-  if(k>=0)return {label:'Thử '+m.mau[k],k};
+  if(k>=0)return {label:m.mau[k],k};
 }

@@ -1,5 +1,5 @@
-import {soDong,canh,hat,lien,cong,e,em,noi,so,tron} from '../../kit/hat/bai/canh.js';
-import {pH} from '../../kit/hat/bai/thuc_hanh.js';
+import {soDong,canh,hat,lien,cong,em,so} from '../../kit/hat/bai/canh.js';
+import {pH,dienCuc} from '../../kit/hat/bai/thuc_hanh.js';
 export const PI=[5.97,9.74,3.22];
 export const chieu=(i,pH)=>Math.abs(pH-PI[i])<.05?0:Math.sign(pH-PI[i]);
 export function ve(i,s){
@@ -26,6 +26,7 @@ export function ve(i,s){
   const ten=names[k]+' · pH ',cuoi=' · pI ≈ '+so(PI[k])+' · q̄ '+dau;
   if(i===1)soDong(c,[ten,cuoi],[so(ph)],[1,12]);
   else c.chu=ten+ph+cuoi;
-  c.dien={doi,t,ds:names.map((name,j)=>({name,x:chieu(j,ph)*(doi?-1:1)*t}))};
+  const cuc=dienCuc(doi);
+  c.dien={doi,cuc,t,ds:names.map((name,j)=>({name,x:-chieu(j,ph)*cuc.am*t}))};
   return c;
 }
