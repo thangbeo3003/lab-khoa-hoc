@@ -21,6 +21,7 @@ import {kiemBang} from '../du_lieu.js';
 import {mauHat} from '../mau_hat.js';
 import {chieuCanh} from './canh.js';
 import {nhanKiem,moi,traLoi,kiem,du,doiMau,phanHoi,viecTiep,danhGia} from './giao_an.js';
+import {machMan,emThay,thuocDo} from './mach_bai.js';
 const flat=new URLSearchParams(location.search).get('mode')==='2d';
 const render=flat?(await import('../../../flat/hat_2d.js')).createHat2D:(await import('../mo_hinh_3d.js')).createHat3D;
 const soHatNhan='So hạt nhân ⁶Li và ⁷Li';
@@ -210,6 +211,92 @@ export function dung(shell,b,steps,facts) {
   san.append(piTrai);
   const phu=h('canvas',{class:'phu'});ve.append(phu);san.append(mau);
   const ctx=phu.getContext('2d');
+  /* Kết quả trên hình (mach_bai.js). Màn nhiều mẫu: khung cuối của từng mẫu đã thử đứng cạnh nhau, kèm thước số đo.
+     Màn một mẫu: khung lúc đầu cạnh khung lúc cuối, chỉ khi hai khung khác nhau. Ảnh chụp từ chính bộ vẽ đang chạy;
+     khung không ở trên màn (mẫu khác, lúc đầu, sau khi tải lại trang) thì vẽ thay một khung hình rồi trả lại. */
+  const anhMau=new Map(),bangSS=h('div',{class:'h13-ss',hidden:true,onpointerdown:ev=>ev.stopPropagation()});ve.append(bangSS);
+  let demChup=0,anSS=false,dauSS='',choChup='',veThay=null;
+  const khoaAnh=(k,t)=>i+':'+k+':'+t;
+  function chupMau(khoa,coPhu){
+    const cv=ve.querySelector('canvas'),W=ve.clientWidth,H=ve.clientHeight;
+    if(!cv||W<40||H<40)return;
+    const nho=document.createElement('canvas');nho.width=W;nho.height=H;
+    const g=nho.getContext('2d',{willReadFrequently:true});g.drawImage(cv,0,0,W,H);if(coPhu)g.drawImage(phu,0,0,W,H);
+    const px=g.getImageData(0,0,W,H).data;let l=W,t=H,r=0,d=0;
+    /* Nền của bộ vẽ là một màu phẳng: lấy màu ở góc làm mốc, cắt sát phần có hình. */
+    const nen=[px[0],px[1],px[2],px[3]],khac=o=>Math.abs(px[o]-nen[0])+Math.abs(px[o+1]-nen[1])+Math.abs(px[o+2]-nen[2])+Math.abs(px[o+3]-nen[3])>36;
+    for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(khac((y*W+x)*4)){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>d)d=y}
+    if(r<=l||d<=t){l=0;t=0;r=W;d=H}
+    /* Dấu vân 24 × 12 điểm để biết hai khung có khác nhau không. */
+    const dau=[];
+    for(let y=0;y<12;y++)for(let x=0;x<24;x++){const o=(Math.floor((y+.5)*H/12)*W+Math.floor((x+.5)*W/24))*4;dau.push((px[o]+px[o+1]+px[o+2])/3)}
+    l=Math.max(0,l-10);t=Math.max(0,t-10);r=Math.min(W,r+10);d=Math.min(H,d+10);
+    /* Giữ nguyên khung, chỉ ghi hộp có hình: lúc xếp bảng mọi ô cắt theo cùng một hộp để giữ đúng tỉ lệ giữa các mẫu. */
+    const k=Math.min(2,cv.width/W),goc=document.createElement('canvas');goc.width=Math.round(W*k);goc.height=Math.round(H*k);
+    const gg=goc.getContext('2d');gg.drawImage(cv,0,0,goc.width,goc.height);
+    if(coPhu)gg.drawImage(phu,0,0,goc.width,goc.height);
+    anhMau.set(khoa,{goc,W,H,hop:[l,t,r,d],dau});
+  }
+  const thuChup=(khoa,coPhu)=>{try{chupMau(khoa,coPhu)}catch{/* không chụp được thì ô đó không có ảnh */}if(!anhMau.has(khoa))anhMau.set(khoa,{goc:null,dau:[]})};
+  const khungKhac=(x,y)=>x.dau.length&&x.dau.length===y.dau.length&&x.dau.reduce((n,v,k)=>n+(Math.abs(v-y.dau[k])>18?1:0),0)>=3;
+  function canhMau(k,t){
+    const stt={...s,chon:k,t,daKiem:!!s.kiem,kiem:!!s.xong},r=quanSat(b.code,i,stt,b.ve(i,stt,ds));
+    r.kichBan=zoom.zoomPct()>100?null:kichBan(b.code,i,stt,r);
+    const vue=bieuDien(r,tenKieu,b.code,stt);
+    return chieuCanh(vue,ve.clientWidth,ve.clientHeight,vue.phang?{...stt,yaw:0,pitch:0}:stt);
+  }
+  function anBang(){if(dauSS){dauSS='';bangSS.hidden=true;bangSS.replaceChildren()}}
+  /* Gọi ở đầu mỗi khung hình. Cần ảnh của khung không ở trên màn thì đặt veThay: cuối khung hình này bộ vẽ vẽ nó một lần, đầu khung sau chụp rồi vẽ lại hình đang xem. */
+  function soSanh(){
+    const mb=m&&s?machMan(b,i):null;
+    if(choChup){thuChup(choChup,false);choChup='';dirty=true}
+    /* Hình đang có lớp vẽ ngoài canvas (thuỳ π của 10-15): ảnh chụp sẽ thiếu lớp đó, nên không xếp bảng, để nguyên hình. */
+    if(!mb?.thay||!veChuan||giai()||m.thucHanh||m.trenSan||lop?.active||!lon.hidden||!piVe.hidden){anBang();demChup=0;return}
+    if(play)anSS=false;
+    const thay=!play&&s.t===1&&!chuyen?emThay(b,i,s):[];
+    let o=[],sanSang=false;
+    if(thay.length>1&&thay[0].k!=null){
+      o=thay.map(x=>({...x,khoa:khoaAnh(x.k,1),tren:x.k===s.chon}));sanSang=true;
+    }else if(thay.length===1&&mb.truocSau!==false){
+      /* Mới có một mẫu (màn một mẫu, hoặc màn nhiều mẫu mới thử một): xếp khung lúc đầu cạnh khung lúc cuối của chính mẫu đó, điều thấy ghi dưới ô lúc cuối. */
+      const n=mb.truocSau||['Lúc đầu','Lúc cuối'],x=anhMau.get(khoaAnh(s.chon,0)),y=anhMau.get(khoaAnh(s.chon,1)),ten=t=>mb.truocSau||!thay[0].ten?n[t]:thay[0].ten+' · '+n[t].toLowerCase();
+      if(!x||!y||mb.truocSau||khungKhac(x,y))o=[0,1].map(t=>({mot:true,ten:ten(t),chu:t?thay[0].chu:'',khoa:khoaAnh(s.chon,t),tren:t===1}));
+      sanSang=!!x&&!!y;
+    }
+    const thieu=o.find(x=>!anhMau.has(x.khoa));
+    if(!thieu)demChup=0;
+    else if(thieu.tren){if(++demChup>=2){demChup=0;thuChup(thieu.khoa,true)}}
+    else{
+      demChup=0;
+      const [,k,t]=thieu.khoa.split(':');
+      try{veThay=canhMau(+k,+t);choChup=thieu.khoa}catch{anhMau.set(thieu.khoa,{goc:null,dau:[]})}
+    }
+    if(sanSang&&o.length)veBang(o,mb);else anBang();
+  }
+  function veBang(o,mb){
+    const dau=[i,o.map(x=>x.khoa+(anhMau.get(x.khoa)?.goc?1:0)).join(),!!s.xong,anSS].join('|');
+    if(dau===dauSS)return;
+    dauSS=dau;bangSS.hidden=false;bangSS.replaceChildren();bangSS.classList.toggle('thu',anSS);
+    if(anSS){bangSS.append(h('button',{type:'button',onclick:()=>{anSS=false}},o[0].mot?'So lúc đầu và lúc cuối':'So sánh các mẫu'));return}
+    const mot=!!o[0].mot,vay=s.xong&&mb.vay,dauBang=h('div',{class:'h13-ss-dau'+(vay?' vay':'')},h('b',{},vay?'Vậy':mot?'Lúc đầu và lúc cuối':'Các mẫu em đã thử'));
+    if(vay)dauBang.append(h('span',{},vay));
+    dauBang.append(h('button',{type:'button',onclick:()=>{anSS=true}},'Xem mô hình'));
+    const thuoc=!mot&&mb.do?thuocDo(mb.do):null;
+    const co=o.map(x=>anhMau.get(x.khoa)).filter(a=>a?.goc),cung=co.length>0&&co.every(a=>a.W===co[0].W&&a.H===co[0].H);
+    const chung=cung?[0,1,2,3].map(n=>Math[n<2?'min':'max'](...co.map(a=>a.hop[n]))):null;
+    const cat=a=>{
+      const [l,t,r,d]=chung||a.hop,k=a.goc.width/a.W,out=document.createElement('canvas');out.width=Math.round((r-l)*k);out.height=Math.round((d-t)*k);
+      out.getContext('2d').drawImage(a.goc,l*k,t*k,(r-l)*k,(d-t)*k,0,0,out.width,out.height);return out.toDataURL('image/png');
+    };
+    bangSS.append(dauBang,h('div',{class:'h13-ss-o'+(o.length>5?' nhieu':'')},...o.map(x=>{
+      const a=anhMau.get(x.khoa),anh=a?.goc?cat(a):'',chu=h('figcaption',{},h('b',{},x.ten)),hinh=h('figure',{});
+      if(thuoc)chu.append(h('strong',{},thuoc.chu(x.k)),h('i',{class:'h13-ss-cot'},h('u',{style:'width:'+thuoc.phan(x.k)+'%'})));
+      else if(x.chu)chu.append(h('span',{},x.chu));
+      if(anh)hinh.append(h('img',{src:anh,alt:'Mô hình '+x.ten}));else hinh.append(h('div',{class:'h13-ss-cho'}));
+      hinh.append(chu);return hinh;
+    })));
+  }
+  let veChuan=false;
   let i=0,s,m,c,raw,play=false,giai=()=>false,drag,notice='',label='',key='',dirty=true;
   let tabSo,paneSo,htmlSo;
   const phong=b.sinhCanh?.({san,ve,flat,btn,zoom,save:()=>shell.save()});
@@ -293,7 +380,7 @@ export function dung(shell,b,steps,facts) {
     lop?.exit();chuyen=null;doGoc=[];doiLop=false;loiNhac='';raw=null;tenKieu='';kieuXem.hidden=true;
     piTrai.hidden=piVe.hidden=thuc.hidden=doThiLop.hidden=docMoc.hidden=gocDoc.hidden=true;
     san.classList.remove('h13-ung','h13-doi-song','vd-task');
-    play=false;notice='';i=j;m=b.ds[i];s=state(j);
+    play=false;notice='';i=j;m=b.ds[i];s=state(j);veChuan=false;anSS=false;choChup='';veThay=null;
     dock.hidden=solid.hidden=duDoanLi.hidden=loA.hidden=loB.hidden=true;
     tuChinh=false;buocCu='';
     xemA=!!m.trenSan&&s.dau!=null&&!s.thu.length;startDrag=null;
@@ -569,6 +656,7 @@ export function dung(shell,b,steps,facts) {
   }
   function frame(dt){
     if(!s)return;
+    soSanh();
     if(giai())play=false;
     if(play&&lon.hidden){
       const old=s.t;
@@ -586,15 +674,14 @@ export function dung(shell,b,steps,facts) {
     const W=ve.clientWidth,H=ve.clientHeight, expl=giai();
     if(!W||!H)return;
     if(phong){
-      phong.hien(!expl);
-      if(!expl){
+      if(phong.hien(i,expl)){
         raw=null;gocDoc.hidden=can.hidden=true;vat.hidden=ban.hidden=legend.hidden=true;
-        cham.hidden=tua.hidden=phat.hidden=false;quay.hidden=true;
+        cham.hidden=tua.hidden=phat.hidden=expl;quay.hidden=true;
         phat.disabled=tua.disabled=s.dau==null;
         tua.value=s.t*1000;tua.setAttribute('aria-label',m.truc);
         cham.setAttribute('aria-pressed',String(!!s.cham));
         set(phat,play?'Dừng':s.t>=1?'Xem lại':s.t?'Tiếp tục':'Phát');
-        const caption=phong.frame(i,s,dt,play);
+        const caption=phong.frame(i,s,dt,play,expl);
         set(doc,caption);tua.setAttribute('aria-valuetext',caption);
         capSo();key='';return;
       }
@@ -610,7 +697,7 @@ export function dung(shell,b,steps,facts) {
     ve.setAttribute('aria-label',oLo?'Đối chiếu nhãn với phiếu kiểm nghiệm lô B':'Mô hình. Kéo để xoay, chạm để chọn hạt.');
     if(thamSo.hidden!==anThanh)thamSo.hidden=anThanh;
     san.classList.toggle('li-manual',!anThanh);
-    if(lop?.frame(i,s,expl,dt)){raw=null;capSo();gocDoc.hidden=true;dirty=true;return}
+    if(lop?.frame(i,s,expl,dt)){veChuan=false;raw=null;capSo();gocDoc.hidden=true;dirty=true;return}
     const sig=[W,H,s.t,zoom.zoomPct(),expl].join('/');
     if(!dirty&&!chuyen&&key===sig)return;
     key=sig;dirty=false;
@@ -674,7 +761,7 @@ export function dung(shell,b,steps,facts) {
       else c=noiCanh(chuyen.cu,c,chuyen.dt/.46);
     }
     ve.dataset.chuyen=chuyen?'dang-chuyen':'dung';
-    view.ve(c);oBan(c);
+    view.ve(c);oBan(c);veChuan=true;
     if(doiLop){vaoCanh(ve,tam,!life);doiLop=false}
     thuc.hidden=!life;doThiLop.hidden=!life||!m.them;
     dock.hidden=!life||!m.thucHanh;
@@ -759,6 +846,7 @@ export function dung(shell,b,steps,facts) {
     lab[name]=(...args)=>lop.active?lop[name](...args):zoom[name](...args);
   }
   zoomBox(lab,st);view.onFrame(frame);
+  view.onFrame(()=>{if(veThay){const x=veThay;veThay=null;try{view.ve(x)}catch{choChup=''}}});
   const bonVung={get dai(){return thuc.hidden?legend:doc},hop:()=>({W:san.clientWidth,H:san.clientHeight,cot:hop(!piTrai.hidden?piTrai:vat.hidden?ban:vat,san),dai:hop(thuc.hidden?legend:doc,san),vong:hop(ve,san),ket:hop(foot.lastChild,san),trucTiep:true})};
   // Một lần xoay dùng đúng phép đổi khung của bài, kể cả khi đổi tỉ lệ ngang/dọc.
   const doKhung=view.khungQuay;
@@ -797,7 +885,7 @@ export function dung(shell,b,steps,facts) {
   ganKiemHat(()=>({kiemVat:lop?.active?lop.kiem:null,view,canh:c,san,bonVung,cotCan:thuc.hidden||!!(m.anh&&san.clientWidth>560),tinhHuong:thuc.hidden?null:thuc,thuoc:{el:thuoc},facts,
     chu:nhanHien(),nhanDong:doc,vanBanKiem:[...document.querySelectorAll('.h13-note')].map(n=>n.textContent).join(' '),
     traLoiChinh:giai()&&b.code.startsWith('CHEM')?b.traLoiChinh||'':null,
-    goc:c?.goc||[],an:m?[{s:m.chot,hien:s.xong||giai()}]:[],
+    goc:c?.goc||[],an:m?[m.chot,machMan(b,i)?.vay].filter(Boolean).map(v=>({s:v,hien:s.xong||giai()})):[],
     bang:c?kiemBang(c):[],tamNoi:()=>[],trucTiep:true}));
   function thanh(j){
     const a=b.ds[j],t=state(j),[ten,min,max,step,fmt]=a.range;
@@ -823,18 +911,22 @@ export function dung(shell,b,steps,facts) {
     input.onchange=()=>{if(!t.xong)xoaSau(j);shell.save();if(a.dieuKien)shell.refresh()};
     return h('label',{class:'h13-range'},text,input);
   }
+  const daThay=new Map();
   return {lab,isDone:done,enter:vao,
     renderCard(j,host){
       const t=state(j),a=b.ds[j],nd=b.hocThuat ?? hocThuat[b.code];
       if(j!==b.ds.length-1&&nd.man.includes(j)&&!a.moRong)host.append(h('span',{class:'h13-nang'},'Mở rộng'));
-      if(a.dich)host.append(h('div',{class:'h13-dich'},h('b',{},a.dauHieu?'Tình huống':'Mục tiêu'),h('span',{},a.dich)));
+      if(a.dich)host.append(h('div',{class:'h13-dich','data-gon':!!machMan(b,j)&&!a.dauHieu},h('b',{},a.dauHieu?'Tình huống':'Mục tiêu'),h('span',{},a.dich)));
       if(!a.trenSan)host.append(h('h2',{class:'lk-q'},a.q));
       else if(!t.xong){
         const buoc=t.dau==null?0:!du(a,t)||t.dauHieu==null?1:2;
         host.append(h('ol',{class:'li-guide'},...['So sánh hai số trên phiếu','Thử nhãn cho lô B','Giải thích và kiểm tra'].map((txt,k)=>h('li',{class:k===buoc?'active':k<buoc?'done':''},txt))));
       }
-      if(phong)host.append(phong.nguon());
-      if(!t.xong)host.append(h('p',{class:'lk-ctx'},a.quanSat||a.hd||'Kéo để xoay mô hình. Chạm vào hạt để đánh dấu, chạm lại để bỏ.'));
+      /* Mạch bài: vì sao làm, cách làm, em thấy, vậy. Lời ở mach_bai.js. */
+      const mb=machMan(b,j);
+      if(mb?.vi)host.append(h('p',{class:'h13-vi'},mb.vi));
+      if(phong)host.append(phong.nguon(j));
+      if(!t.xong)host.append(h('p',{class:'lk-ctx'+(mb?' h13-cach':'')},mb?.nhin||a.quanSat||a.hd||'Kéo để xoay mô hình. Chạm vào hạt để đánh dấu, chạm lại để bỏ.'));
       if(a.lap&&t.dau!=null){
         const count=t.lap??=[0,0,0];
         const hop=h('details',{class:'h13-them'},h('summary',{},'Tự lắp p, n, e'));
@@ -864,7 +956,17 @@ export function dung(shell,b,steps,facts) {
         }
         host.append(bang);
       }
-      if(t.kiem)host.append(h('div',{class:'h13-note'+(t.xong?' ok':' sai'),role:'status'},
+      const thay=emThay(b,j,t);
+      if(thay.length)host.append(h('div',{class:'h13-thay'},h('b',{},'Em thấy'),
+        h('ul',{},...thay.map(x=>x.ten?h('li',{},h('span',{},x.ten),h('em',{},x.chu)):h('li',{},x.chu)))));
+      /* Dòng mới hiện thì cuộn thẻ tới đó, để điều vừa thấy không nằm khuất dưới mép thẻ. */
+      const muc=thay.length+(t.xong?100:0);
+      if(mb&&daThay.has(j)&&daThay.get(j)<muc)requestAnimationFrame(()=>
+        (host.querySelector('.h13-note.ok')||host.querySelector('.h13-thay'))?.scrollIntoView?.({block:'nearest'}));
+      if(mb)daThay.set(j,muc);
+      if(t.kiem&&t.xong&&mb?.vay)host.append(h('div',{class:'h13-note ok',role:'status'},
+        h('b',{},'Vậy'),h('p',{class:'h13-vay'},mb.vay),h('div',{},phanHoi(a,t))));
+      else if(t.kiem)host.append(h('div',{class:'h13-note'+(t.xong?' ok':' sai'),role:'status'},
         h('b',{},t.xong?'Kết quả':'Cần sửa'),h('div',{},phanHoi(a,t))));
       else if(notice&&notice!==a.lam)host.append(h('p',{class:'h13-note',role:'status'},notice));
       if(t.xong&&j===b.ds.length-1){

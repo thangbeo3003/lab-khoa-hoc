@@ -42,7 +42,8 @@ const DUNG_YEN_MS = 500, MAU_TOI_DA = 1024;
 export function createHat3D(host, { kinh = null, vung = null, chat = 'thuy_tinh', doTia = true } = {}) {
   const P = NEN;
   chat = chonChat(chat); const CH = CHAT[chat], cao = chat !== 'nhua';
-  const renderer = new T.WebGLRenderer({ antialias: true });
+  /* preserveDrawingBuffer: bài hạt chụp khung cuối của từng mẫu để xếp cạnh nhau (bai/san.js soSanh) */
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'; host.append(cv);
