@@ -1,4 +1,4 @@
-import {capMau,soDong,canh,hat,lien,cong,e,em,noi,so,tron} from '../../kit/hat/bai/canh.js';
+import {capMau,soDong,canh,hat,em,so} from '../../kit/hat/bai/canh.js';
 import {lop,damMay} from '../../kit/hat/bai/nguyen_tu.js';
 import {khoiLuong} from '../../kit/hat/bai/lithium.js';
 export {khoiLuong};
@@ -19,7 +19,7 @@ export function ve(i,s){
       c.ghi.push({p:c.hat.at(-1).p,s:j<2?'+':'n'});
     }
     c.ghi.push({p:[0,0,0],s:'+'});
-    c.chu=z+' p · '+n+' n · '+ne+' e'+(s.kiem?'   '+(ne===2?'1s²':'1s² 2s¹'):'');
+    c.chu=z+' p · '+n+' n · '+ne+' e'+(s.kiem?' · '+(ne===2?'1s²':'1s² 2s¹'):'');
   }else{
     const x=i===3?s.v:7.59*(1-t)+2.6*t;
     const mau=n=>{

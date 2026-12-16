@@ -1,3 +1,4 @@
+import {dienCuc} from './thuc_hanh.js';
 // Mỗi thí nghiệm chỉ dẫn một quan sát. Mỗi tình huống cần một quyết định
 // cụ thể, các mốc có nghĩa trong cảnh, và một kết luận chỉ mở sau khi kiểm.
 const thiNghiem={
@@ -6,7 +7,7 @@ const thiNghiem={
   ['Nhận ra orbital p của hydrogen','Xem hai mẫu H. So hình dạng và vùng trống đi qua tâm.']],
  '10-15':[
   ['Đếm liên kết trên cả phân tử','Chọn một phân tử rồi dự đoán số liên kết. Bấm “Phát”, sau đó bật “Xen phủ”. Chạm vào hai nguyên tử cạnh nhau để xem liên kết giữa chúng.'],
-  ['Tìm hướng của hai hệ π trong N₂','Bấm Phát rồi nhìn dọc trục N–N. Bật riêng từng màu và so hai hướng. Ở góc này hai nguyên tử N che nhau.']],
+  ['Tìm hướng của hai hệ π trong N₂','Bấm “Phát” rồi nhìn dọc trục N–N. Bật riêng từng màu và so hai hướng. Ở góc này hai nguyên tử N che nhau.']],
  '10-16':[
   ['So nhiệt độ sôi của hai mẫu','Đun lần lượt H₂O và H₂S trong mô hình. Quan sát lúc các phân tử tách xa nhau rồi so nhiệt độ sôi ở 1 atm.'],
   ['Tìm quy luật trong dãy alkane','Chọn ít nhất hai alkane, chẳng hạn CH₄ và C₅H₁₂. Bấm “Phát” cho từng chất rồi mở “Đồ thị” để so nhiệt độ sôi ở 1 atm.']],
@@ -20,8 +21,8 @@ const thiNghiem={
   ['Tìm các cách nối bốn nguyên tử carbon','Thử gắn nguyên tử C thứ tư vào đầu mạch rồi vào giữa mạch. Mỗi lần, đếm xem có bao nhiêu nguyên tử C nối với nguyên tử được đánh dấu.'],
   ['Phân biệt xoay với đổi cách nối','Xoay mô hình. Kiểm tra các nguyên tử C kề nhau trước và sau khi xoay.']],
  '12-14':[
-  ['Tìm chất tham gia thủy phân đường','Khi hai vòng tách ra, hãy theo dõi nguyên tử O ở giữa và phân tử nước. Chọn “Vị trí tách” để xem hai nhóm –OH.'],
-  ['Nhận biết thay đổi sau thủy phân','So sánh lớp bạc trên thành ống nghiệm của hai mẫu trước và sau khi thủy phân.']],
+  ['Tìm chất tham gia thuỷ phân đường','Khi hai vòng tách ra, hãy theo dõi nguyên tử O ở giữa và phân tử nước. Chọn “Vị trí tách” để xem hai nhóm –OH.'],
+  ['Nhận biết thay đổi sau thuỷ phân','So sánh lớp bạc trên thành ống nghiệm của hai mẫu trước và sau khi thuỷ phân.']],
  '12-22':[
   ['Xác định dấu điện tích ở pH 6','Giữ pH ở 6. Xem lần lượt Gly, Lys và Glu. Bật “Nhóm ion hoá” rồi so pH với điểm đẳng điện (pI) của từng chất.'],
   ['Tìm cực mà Lys di chuyển tới','Chạy hai lần ở pH 6. Đảo cực rồi theo vạch Lys và dấu của cực gần nó.']],
@@ -39,7 +40,7 @@ const thiNghiem={
   ['So độ trượt khi chịu cùng tác động','Thử lần lượt vàng nguyên chất và hợp kim. Cuối mỗi lượt, xem đoạn màu tím dài bao nhiêu tính từ vạch ban đầu.']],
  '12-50':[
   ['Đếm số phối trí','Xem từng mô hình và đếm các nguyên tử liên kết trực tiếp với ion kim loại ở tâm.'],
-  ['Phân biệt cis và trans','Với mỗi mẫu, chọn “Đo góc” ở cuối lượt rồi chạm vào hai nguyên tử Cl màu xanh. So sánh hai góc vừa đo.']]
+  ['Phân biệt cis và trans','Với mỗi mẫu, chọn “Đo góc” ở cuối lượt rồi chạm vào hai nguyên tử Cl màu xanh lục. So sánh hai góc vừa đo.']]
 };
 const viec=(dich,lam,moc,ket,anh=true)=>({dich,lam,moc,ket,anh});
 const cuocSong={
@@ -49,13 +50,13 @@ const cuocSong={
  '10-29':viec('Khi nước trong trở lại, muối đã đi đâu?','Hoà tan và đọc mẫu',['Tinh thể','Đang tan','Dung dịch'],'Muối còn trong cốc dưới dạng các ion được nước bao quanh.',false),
  '11-13':viec('Điền cột N trong sổ ruộng sau trận mưa','Hứng nước mưa',['Trước mưa','Đang mưa','Tổng lượng'],'Ghi vào sổ ruộng khoảng 2,26 g N.',false),
  '11-26':viec('So nhiệt độ sôi của hai chất có trong gas đun bếp (LPG) ở cùng áp suất','Ghi hai mốc sôi',['Lạnh','Tăng nhiệt','Hai mẫu sôi'],'Isobutane sôi ở nhiệt độ thấp hơn.',false),
- '12-14':viec('Xưởng bánh cần 400 g glucose từ mẻ siro','Theo dõi mẻ siro',['Đầu mẻ','Thủy phân','Cuối mẻ'],'Mẻ này tạo khoảng 421 g glucose.'),
- '12-22':viec('Tìm vạch Lys trên bản điện di sau khi đảo cực','Chạy điện di',['Vạch gốc','Di chuyển','Đọc bản'],'Trên bản đã đảo cực, Lys đi sang phải về cực âm.'),
+ '12-14':viec('Xưởng bánh cần 400 g glucose từ mẻ siro','Theo dõi mẻ siro',['Đầu mẻ','Thuỷ phân','Cuối mẻ'],'Mẻ này tạo khoảng 421 g glucose.'),
+ '12-22':viec('Tìm vạch Lys trên bản điện di sau khi đảo cực','Chạy điện di',['Vạch gốc','Di chuyển','Đọc bản'],'Trên bản đã đảo cực, Lys đi sang '+dienCuc(true).benAm+' về cực âm.'),
  '12-26':viec('Chọn cuộn màng PE đúng đơn hàng rồi ước tính số mắt xích','Quét hai cuộn',['Hạt nhựa','Cán màng','Cuộn màng'],'Mỗi mạch có trung bình khoảng 10 000 mắt xích.'),
  '12-27':viec('Giải thích vì sao gai lốp lấy lại hình dạng sau khi lăn qua đường','Cho bánh lăn',['Trước','Chạm','Rời'],'Mảng cao su gần trở lại hình dạng ban đầu sau khi rời đường.',false),
  '12-31':viec('Đảo hai cực của nguồn điện rồi xem độ sáng của đèn thay đổi thế nào','Ghi cả hai chiều',['Ban đầu','Theo dấu e','Cuối lượt'],'Đèn vẫn sáng khi đảo nguồn.',false),
  '12-39':viec('Chọn vật liệu làm nhẫn ít bị móp hơn','Ép và đo hai mẫu',['Trước ép','Chịu lực','Nhấc lên'],'Mẫu Au–Cu có vết lõm nông hơn.',false),
- '12-50':viec('Hai thẻ mẫu đều dán nhãn cis. Em hãy tìm thẻ dán nhầm.','Xoay mẫu phải',['Hai mẫu','Xoay thẻ phải','So vị trí'],'Giữ nhãn cis bên trái, sửa nhãn bên phải thành trans.')
+ '12-50':viec('Hai thẻ mẫu đều dán nhãn cis. Em hãy tìm thẻ dán nhầm.','Xoay thẻ bên phải',['Hai mẫu','Góc nhìn sau khi xoay','So vị trí'],'Giữ nhãn cis bên trái, sửa nhãn bên phải thành trans.')
 };
 // Chỉ gọi tên đại lượng mà học sinh vừa tính hoặc đếm.
 const nutKiem={

@@ -38,7 +38,7 @@ export const hocThuat = {
     "trang": 13,
     "mucTieu": "Phân biệt xen phủ trục σ với xen phủ bên π.",
     "ten": "Đọc hai hệ π trong liên kết ba",
-    "noiDung": "Nhìn dọc trục N–N. Mỗi cặp thùy cùng màu mô tả một hệ π. Hai mặt phẳng chứa hai hệ π vuông góc với nhau.",
+    "noiDung": "Nhìn dọc trục N–N. Mỗi cặp thuỳ cùng màu mô tả một hệ π. Hai mặt phẳng chứa hai hệ π vuông góc với nhau.",
     "man": [
       2
     ]
@@ -96,7 +96,7 @@ export const hocThuat = {
     "trang": 34,
     "mucTieu": "Theo dấu nước khi thuỷ phân saccharose thành glucose và fructose.",
     "ten": "Đọc phép thử Tollens",
-    "noiDung": "Đối chứng glucose giúp kiểm tra thuốc thử. Trong môi trường kiềm fructose có thể chuyển hóa thành aldose, nên lớp bạc không cho biết riêng lượng glucose trong hỗn hợp.",
+    "noiDung": "Đối chứng glucose giúp kiểm tra thuốc thử. Trong môi trường kiềm fructose có thể chuyển hoá thành aldose, nên lớp bạc không cho biết riêng lượng glucose trong hỗn hợp.",
     "man": []
   },
   "CHEM12-22": {

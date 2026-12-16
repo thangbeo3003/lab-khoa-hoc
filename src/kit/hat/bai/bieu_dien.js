@@ -104,7 +104,7 @@ export function bieuDien(model,ten,code,s){
    c.kieu='cau_dac';c.lien=[];c.ghim=[];
    for(const h of c.hat)h.r=code==='CHEM12-31'?[1.8*Math.sqrt(3)/2,1.8/Math.SQRT2,1.225][s.chon]:
      ({C:code==='CHEM12-39'?.27:.78,H:.48,F:.78,Cl:.88,Br:.95,I:1.02,Au:.66,Cu:.59,Fe:.66})[h.el];
-   c.chu='Đặc khít · bán kính minh họa';break;
+   c.chu='Đặc khít · bán kính minh hoạ';break;
  case 'Khung C':loc(h=>h.el==='C');c.chu='Khung carbon · ẩn H';break;
  case 'Mắt xích':{
    const ds=c.hat.filter(h=>h.el==='C'),j=2*Math.floor(ds.length/4);

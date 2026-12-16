@@ -1,7 +1,7 @@
 // Vị trí cần nhìn trên SVG và câu hỏi nối quan sát với mô hình ở cùng mốc.
 export const doiChieu={
  '10-01':['40% 52%','Đếm neutron ở hai hạt nhân. Đồng vị nào nhẹ hơn?','Thử nhãn của lô B bằng thanh tỉ lệ.'],
- '10-15':['50% 50%','Lần theo cả hai đầu H và đoạn giữa hai C.','So các trục nối với số que tím trong đơn hàng.'],
+ '10-15':['50% 50%','Lần theo cả hai đầu H và đoạn giữa hai C.','Đếm các que σ màu lam ở cả ba đoạn.'],
  '10-16':['50% 43%','Cùng số phân tử, cụm nào chiếm nhiều chỗ hơn?','Tìm lớp ngăn nước tiếp xúc trực tiếp với không khí lạnh.'],
  '10-29':['50% 50%', 'Quan sát đầu O hướng về Na⁺ và các H hướng về Cl⁻.', 'Sau khi tan, muối còn ở đâu?'],
  '11-13':['29% 62%','Tìm N trong ion nitrate ở mẫu nước mưa.','Tách phần N khỏi tổng lượng nitrate trên ruộng.'],

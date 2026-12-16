@@ -12,6 +12,7 @@ export function thuTiLe(s,x){
  }
 }
 // Thử các nhãn trên phiếu, không làm biến đổi nguyên tử trong lọ.
+export const soLi=x=>x.toFixed(1).replace('.',',');
 export const nhanThu=[1,2.6,5];
 export function buocLi(s){
  if(s.dau==null)return '1/3 · Có thể dùng nhãn của lô A cho lô B không?';

@@ -1,3 +1,4 @@
+/* global window, document, getComputedStyle, innerWidth, innerHeight, requestAnimationFrame, cancelAnimationFrame */
 // MÁY KIỂM DẠNG MÔ HÌNH HẠT: window.__kiemHat() (LOGIC_FINAL_MO_HINH_HAT mục 6). Chạy ở cả 2D và 3D, ở khung đang mở (Lead đổi cỡ 640, 850, 1024, 1440 rồi gọi lại).
 // Bài gắn bằng ganKiemHat(() => ({ view, canh, goc, phoiTri, an, facts, bang })):
 //   view: bộ vẽ đang chạy (kit/hat/mo_hinh_3d.js hoặc flat/hat_2d.js) · canh: cảnh đang vẽ (dựng từ du_lieu_hat.js)
@@ -339,6 +340,11 @@ export function ganKiemHat(lay) {
       },
       /* H9 kiểu màn */
       H9: () => {
+        if (N.traLoiChinh != null) {
+          const ok = !!N.traLoiChinh && [...document.querySelectorAll('.mx-gp')].some(el =>
+            el.getClientRects().length && el.textContent.trim() === N.traLoiChinh);
+          dong('H9a', 'Hiện câu trả lời cho câu hỏi chính', ok, ok ? 'đạt' : 'thiếu câu trả lời trong phần Giải thích');
+        }
         dong('H9', 'Khung tự kiểm mix.js không báo đỏ (L4)', !document.querySelector('.mx-loi'), document.querySelector('.mx-loi') ? document.querySelector('.mx-loi').textContent : 'đạt');
       },
       /* bảng dữ liệu (L1, L7) */

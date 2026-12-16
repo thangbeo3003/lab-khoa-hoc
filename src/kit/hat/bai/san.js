@@ -1,6 +1,6 @@
-/* global document, requestAnimationFrame */
-import {thuTiLe,buocLi,nhanThu,inKhoiLuong} from './lithium.js';
-import {thaoTac,phim,nhac,nhiet} from './thuc_hanh.js';
+/* global document, requestAnimationFrame, location, matchMedia, devicePixelRatio */
+import {soLi,thuTiLe,buocLi,nhanThu,inKhoiLuong} from './lithium.js';
+import {thaoTac,phim,nhac,nhiet,nhietDo} from './thuc_hanh.js';
 import {noiCanh,chonGoc,thuocGoc,vaoCanh} from './chuyen_canh.js';
 import {doiChieu} from './doi_chieu.js';
 import {cheDo,bieuDien} from './bieu_dien.js';
@@ -23,7 +23,7 @@ import {chieuCanh} from './canh.js';
 import {nhanKiem,moi,traLoi,kiem,du,doiMau,phanHoi,viecTiep,danhGia} from './giao_an.js';
 const flat=new URLSearchParams(location.search).get('mode')==='2d';
 const render=flat?(await import('../../../flat/hat_2d.js')).createHat2D:(await import('../mo_hinh_3d.js')).createHat3D;
-const soLi=x=>x.toFixed(1).replace('.',',');
+const soHatNhan='So hạt nhân ⁶Li và ⁷Li';
 const btn=(text,onclick,cls='')=>h('button',{type:'button',class:cls,text,onclick});
 const set=(el,str)=>{if(el.textContent!==str)el.textContent=str};
 const hop=(el,cha)=>{
@@ -74,7 +74,7 @@ export function dung(shell,b,steps,facts) {
       ban.querySelector('i').style.opacity=o.bac;
       set(ban.lastChild,o.ten);
     }else{
-      ban.innerHTML='<b>Điện di</b><div class="h13-cuc">'+(d.doi?'+　　 −':'−　　 +')+'</div>';
+      ban.innerHTML='<b>Điện di</b><div class="h13-cuc">'+d.cuc.dau.join('　　 ')+'</div>';
       for(const h of d.ds){
         const mark=h13mark(h.x);
         ban.append(document.createTextNode(h.name),hrow(mark));
@@ -88,7 +88,7 @@ export function dung(shell,b,steps,facts) {
   const tua=h('input',{type:'range',class:'tua',min:0,max:1000,'aria-label':'Tua mô hình'});
   const chon=btn('Thao tác',()=>act('tac')),quay=btn('Góc đầu',()=>{s.yaw=s.pitch=0;view.zoomReset();s.dem=[];doGoc=[];notice='';capNhat()});
   const can=btn('Cận tự động',()=>{s.tatCan=!s.tatCan;capNhat()},'h13-can');
-  can.title='Tự đưa máy lại gần vùng biến đổi rồi trở về toàn cảnh';
+  can.title='Tự phóng to vùng biến đổi rồi trở về toàn cảnh';
   const thamSo=h('div',{class:'h13-tren-san',hidden:true});
   // Chỉ đổi mẫu trên đồng hồ. Không ghi số liệu từ mẫu đối chứng vào lượt thử B.
   let xemA=false,tuChinh=false,buocCu='';
@@ -118,7 +118,7 @@ export function dung(shell,b,steps,facts) {
       const nut=buoc==='thu'?nhanThu.map(x=>btn(soLi(x)+'% ⁶Li',()=>thuNhan(x))):
         buoc==='doan'||buoc==='sua'?chonLien(buoc,['Không, cần nhãn khác','Có, dùng nhãn A']):
         buoc==='kiem'?[btn(nhanKiem(b,m),()=>act('kiem'),'phat')]:
-        buoc==='xong'?[btn('So hai hạt nhân',()=>doi.onclick()),btn('Làm lại từ đầu',()=>datLai(i))]:
+        buoc==='xong'?[btn(soHatNhan,doiCanh),btn('Làm lại từ đầu',()=>datLai(i))]:
         chonLien(buoc,m[buoc].chon);
       duDoanLi.replaceChildren(...nut);buocCu=buoc;
       if(focus)nut[0]?.focus?.();
@@ -130,7 +130,7 @@ export function dung(shell,b,steps,facts) {
     if(!m.trenSan||s.xemHat||s.xong||s.kiem||s.dauHieu!=null)return;
     if(s.dau==null){
       duDoanLi.querySelector('button')?.focus?.();
-      notice='Chọn dự đoán ngay dưới hai lọ để bật máy.';capNhat();return;
+      notice='Chọn dự đoán ngay dưới hai lọ để bắt đầu.';capNhat();return;
     }
     if(!a&&!s.thu.length){tuChinh=true;thuNhan(0);return}
     xemA=a;notice='';dirty=true;
@@ -149,7 +149,8 @@ export function dung(shell,b,steps,facts) {
   const tang=btn('+',()=>dichTiLe(1)),giamLi=btn('−',()=>dichTiLe(-1));
   tang.setAttribute('aria-label','Tăng tỉ lệ ⁶Li');giamLi.setAttribute('aria-label','Giảm tỉ lệ ⁶Li');
   const ket=h('div',{class:'row'},legend,doc,thuoc);
-  const foot=h('footer',{},ket,h('div',{class:'row'},phat,tua,cham,can,chon,quay,thamSo,duDoanLi));
+  const soQue=h('output',{class:'h13-so-que',hidden:true});
+  const foot=h('footer',{},ket,h('div',{class:'row'},phat,tua,cham,can,chon,quay,thamSo,duDoanLi,soQue));
   san.dataset.bai=b.code;st.prepend(san);san.append(vat,ve,foot,lon,ban);
   const view=render(ve,{chat:b.chat||'thuy_tinh',doTia:false,ten:b.id}),zoom=ganPhongHat(ve,view,{});
   const thuc=h('div',{class:'h13-thuc',hidden:true,role:'img'});
@@ -158,15 +159,18 @@ export function dung(shell,b,steps,facts) {
   const [tam,soi,veLai]=b.doiChieu??(b.code.startsWith('CHEM')&&doiChieu[b.code.slice(4)]||null)??['50% 50%','',''];
   let chuyen,doiLop=false,doGoc=[],loiNhac='';
   const giam=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const doi=btn('Xem mô hình',()=>{
+  function doiCanh(){
     play=false;s.xemHat=!s.xemHat;lon.hidden=true;doiLop=true;
     loiNhac=s.xemHat?soi:veLai;notice=m.them||m.trenSan?loiNhac:'';capNhat();
-  });
-  const moc=[0,.5,1].map((t,k)=>btn(['Đầu','Giữa','Cuối'][k],()=>{
+  }
+  const doi=btn('Xem mô hình',doiCanh);
+  function chonMoc(k){
+    const t=k/2;
     if(s.dau==null||khoa(i))return;
     loiNhac='';notice='';play=false;s.t=t;vaoCanh(ve,tam,true);
     if(t===1)ketThuc();else capNhat();
-  }));
+  }
+  const moc=['Đầu','Giữa','Cuối'].map((ten,k)=>btn(ten,()=>chonMoc(k)));
   const docMoc=h('div',{class:'h13-moc',hidden:true},doi,...moc,loA,loB);
   const gocDoc=h('div',{class:'h13-moc',hidden:true},(b.cachXem ?? cachXem[b.code.slice(4)]).map(({ten},k)=>btn(ten,()=>{
     s.gocDoc=k;lon.hidden=true;vaoCanh(ve,'50% 50%',true);capNhat();
@@ -315,7 +319,7 @@ export function dung(shell,b,steps,facts) {
     const yes=s.dau!=null,kq=danhGia(m,s),choSua=s.kiem&&!s.xong&&du(m,s);
     const sua=choSua&&kq?.fields.doan==='miss';
     const L=[{...it(sua?'sua':'doan',sua?'Chọn lại dự đoán':'Dự đoán của em',!yes||sua,yes&&!sua,opts),verdict:kq?.fields.doan},
-      it(m.thucHanh||m.trenSan?'outil':'play',m.mau?'Chạy '+m.mau[s.chon]:m.lam,yes&&!du(m,s)&&!play,du(m,s))];
+      it(m.thucHanh||m.trenSan?'outil':'play',viecTiep(m,s)?.label||m.lam+(m.mau?' · '+m.mau[s.chon]:''),yes&&!du(m,s)&&!play,du(m,s))];
     if(m.dauHieu&&du(m,s)){
       for(const id of ['dauHieu','lyDo']){
         if(id==='lyDo'&&s.dauHieu==null)continue;
@@ -349,7 +353,7 @@ export function dung(shell,b,steps,facts) {
     if(khoa(i))return;
     if(lop?.active&&s.dau!=null&&['play','kiem','sua'].includes(id))lop.exit();
     if(id==='outil'){
-      if(s.xemHat){doi.onclick();return}
+      if(s.xemHat){doiCanh();return}
       if(s.dau==null)return;
       if(m.trenSan){
         const input=thamSo.querySelector('input');
@@ -361,7 +365,7 @@ export function dung(shell,b,steps,facts) {
       }
       const tiep=viecTiep(m,s);
       if(tiep?.key)bam(tiep.key);
-      else if(tiep?.moc!=null)moc[tiep.moc].onclick();
+      else if(tiep?.moc!=null)chonMoc(tiep.moc);
       return;
     }
     if(id==='preuve'){bam(v);return}
@@ -572,7 +576,7 @@ export function dung(shell,b,steps,facts) {
       if(m.thucHanh==='11-26'&&s.so?.iso==null&&old<.5&&s.t>=.5&&!s.xemHat){
         s.t=.5;play=false;notice='Chạm vào bình đang có bọt để ghi mốc sôi.';capNhat();
       }else if(m.thucHanh==='12-14'&&!s.so?.mau&&old<.5&&s.t>=.5&&!s.xemHat){
-        s.t=.5;play=false;notice='Bấm Lấy mẫu để lưu số liệu giữa mẻ.';capNhat();
+        s.t=.5;play=false;notice='Bấm “Lấy mẫu” để lưu số liệu giữa mẻ.';capNhat();
       }else if(m.thucHanh==='10-29'&&s.so?.tha&&!s.so.khuay&&old<.5&&s.t>=.5){
         s.t=.5;play=false;notice='Muối đã lắng xuống. Khuấy để quan sát tiếp.';capNhat();
       }else if(m.them&&old<.5&&s.t>=.5&&!s.xong){
@@ -632,10 +636,10 @@ export function dung(shell,b,steps,facts) {
       set(loB,tuChinh?'Ẩn thanh kéo':'Tự chỉnh %');
     }
     if(ung){
-      set(doi,m.trenSan?(life?'So hạt nhân ⁶Li và ⁷Li':'Về lô mẫu'):life?(m.them?'Xem mạch':'Xem mô hình hạt'):(m.them?'Về bánh xe':'Về tình huống'));
+      set(doi,m.trenSan?(life?soHatNhan:'Về lô mẫu'):life?(m.them?'Xem mạch':'Xem mô hình hạt'):(m.them?'Về bánh xe':'Về tình huống'));
       doi.disabled=s.dau==null;
       moc.forEach((el,k)=>{
-        el.hidden=!!m.trenSan;
+        el.hidden=!!m.trenSan||m.thucHanh==='10-15';
         el.disabled=s.dau==null||!!m.trenSan;
         set(el,m.moc[k]);
         el.setAttribute('aria-pressed',String(s.t===k/2));
@@ -643,7 +647,7 @@ export function dung(shell,b,steps,facts) {
     }
     raw=expl?giaiThich(b,s):quanSat(b.code,i,stt,b.ve(i,stt,ds));san.classList.toggle('co-gian',!!raw.doCaoChuan);
     if(!expl&&m.soi&&s.thu.includes(s.chon)&&s.dau!=null){
-      raw.chu=m.mau[s.chon]+' · Sôi ở khoảng '+String(m.soi[s.chon]).replace('.',',')+' °C (1 atm)';
+      raw.chu=m.mau[s.chon]+' · Sôi ở khoảng '+nhietDo(m.soi[s.chon])+' (1 atm)';
       delete raw.soDong;
     }
     capSo();
@@ -721,7 +725,14 @@ export function dung(shell,b,steps,facts) {
         set(vat.lastChild,b.vat);
       }
     }
-    cham.hidden=tua.hidden=phat.hidden=expl||!!m.trenSan;
+    const lapQue=life&&m.thucHanh==='10-15';
+    cham.hidden=tua.hidden=phat.hidden=expl||!!m.trenSan||lapQue;
+    soQue.hidden=!lapQue;
+    if(lapQue){
+      const {trai=0,giua=0,phai=0}=s.so||{};
+      const sigma=trai+phai+Math.min(giua,1),pi=Math.max(giua-1,0);
+      set(soQue,'Đã lắp '+sigma+' que σ và '+pi+' que π');
+    }
     ve.dataset.tyLe=String(c.can?.he??1);
     ve.dataset.dich=c.can?.ten||'';
     const el=[...new Set(vue.hat.map(x=>x.el))].join(',');
@@ -738,7 +749,7 @@ export function dung(shell,b,steps,facts) {
     if(life&&m.thucHanh==='12-31'&&!s.so?.dong)phat.disabled=true;
     set(phat,play?'Dừng':s.t>=1?'Xem lại':s.t?'Tiếp tục':'Phát');
     tua.setAttribute('aria-label',life&&m.thucHanh==='11-26'?'Nhiệt độ':m.truc||'Tua mô hình');
-    if(life&&m.thucHanh==='11-26')tua.setAttribute('aria-valuetext',nhiet(s.t)+' °C');
+    if(life&&m.thucHanh==='11-26')tua.setAttribute('aria-valuetext',nhietDo(nhiet(s.t)));
     else if(m.truc)tua.setAttribute('aria-valuetext',raw.chu);
     else tua.removeAttribute('aria-valuetext');
     tua.value=s.t*1000;if(!life){const drawn=c;requestAnimationFrame(()=>{if(c===drawn)lopPhu(ve.clientWidth,ve.clientHeight)});}
@@ -785,6 +796,7 @@ export function dung(shell,b,steps,facts) {
   }
   ganKiemHat(()=>({kiemVat:lop?.active?lop.kiem:null,view,canh:c,san,bonVung,cotCan:thuc.hidden||!!(m.anh&&san.clientWidth>560),tinhHuong:thuc.hidden?null:thuc,thuoc:{el:thuoc},facts,
     chu:nhanHien(),nhanDong:doc,vanBanKiem:[...document.querySelectorAll('.h13-note')].map(n=>n.textContent).join(' '),
+    traLoiChinh:giai()&&b.code.startsWith('CHEM')?b.traLoiChinh||'':null,
     goc:c?.goc||[],an:m?[{s:m.chot,hien:s.xong||giai()}]:[],
     bang:c?kiemBang(c):[],tamNoi:()=>[],trucTiep:true}));
   function thanh(j){
@@ -814,7 +826,7 @@ export function dung(shell,b,steps,facts) {
   return {lab,isDone:done,enter:vao,
     renderCard(j,host){
       const t=state(j),a=b.ds[j],nd=b.hocThuat ?? hocThuat[b.code];
-      if(nd.man.includes(j)&&!a.moRong)host.append(h('span',{class:'h13-nang'},'Mở rộng'));
+      if(j!==b.ds.length-1&&nd.man.includes(j)&&!a.moRong)host.append(h('span',{class:'h13-nang'},'Mở rộng'));
       if(a.dich)host.append(h('div',{class:'h13-dich'},h('b',{},a.dauHieu?'Tình huống':'Mục tiêu'),h('span',{},a.dich)));
       if(!a.trenSan)host.append(h('h2',{class:'lk-q'},a.q));
       else if(!t.xong){
@@ -886,10 +898,10 @@ export function dung(shell,b,steps,facts) {
       taskGoal(j){return b.ds[j]?.dich},
       stageHint(j){
         if(!b.ds[j]?.trenSan||!s||s.xemHat)return;
-        if(s.dau==null)return 'Nếu tỉ lệ hai đồng vị giống nhau, khối lượng trung bình cũng giống nhau.';
+        if(s.dau==null)return 'So hai số trên phiếu rồi chọn dự đoán dưới hai lọ.';
         if(s.kiem)return 'Em chỉ cần sửa câu sai. Kết quả sẽ cập nhật ngay.';
-        if(s.dauHieu==null)return '⁶Li nhẹ hơn ⁷Li. Càng nhiều ⁶Li, khối lượng trung bình càng giảm.';
-        if(s.lyDo==null)return 'Bấm “So hạt nhân” để đếm proton và neutron của mỗi loại.';
+        if(s.dauHieu==null)return 'Thử từng nhãn và so số đo với mục tiêu của lô B.';
+        if(s.lyDo==null)return 'Bấm “'+soHatNhan+'” để đếm proton và neutron của mỗi loại.';
         return 'Bấm “'+nhanKiem(b,m)+'” để xem em đã chọn đúng nhãn và giải thích đúng chưa.';
       },
       verdict(){
@@ -906,7 +918,7 @@ export function dung(shell,b,steps,facts) {
         return {label:viec.label,act:()=>{
           if(viec.dungCu)return act('outil');
           if(viec.veMoc){
-            s.v=m.v0;s.t=0;notice='Đã về pH 6. Bấm Phát để chạy mẫu.';capNhat();return;
+            s.v=m.v0;s.t=0;notice='Đã về pH 6. Bấm “Phát” để chạy mẫu.';capNhat();return;
           }
           if(viec.k!=null)return act('mau',viec.k);
           const input=thamSo.querySelector('input');

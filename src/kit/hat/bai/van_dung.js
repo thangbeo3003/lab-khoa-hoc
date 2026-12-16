@@ -6,7 +6,7 @@ export const tinhHuong={
  '10-01':['Tìm nhãn cho lô B','Mỗi lọ chứa hai loại nguyên tử lithium. Nhãn ghi phần trăm số nguyên tử ⁶Li. Phần còn lại là ⁷Li.',
    {q:'Nhãn nào gần nhất với tỉ lệ ⁶Li của B?',chon:['2,6%','7,59%','97,4%'],dung:0},
    cau('Vì sao nguyên tử ⁶Li nhẹ hơn ⁷Li?','⁶Li có ít proton hơn','⁶Li có ít neutron hơn',1)],
- '10-15':['Lắp acetylene','Chạm vào hình để lắp que. Mỗi khe đứt nét nhận một que. Đếm các que tím (σ) ở cả ba đoạn, kể cả hai đầu C–H.',
+ '10-15':['Lắp acetylene','Chạm vào hình để lắp que. Mỗi khe đứt nét nhận một que. Đếm các que σ màu lam ở cả ba đoạn, kể cả hai đầu C–H.',
    cau('Có mấy đoạn C–H ở hai đầu mô hình?','Một','Hai',1),
    cau('Mỗi cặp nguyên tử có liên kết góp mấy σ?','Một','Tuỳ số nét',0)],
  '10-16':['Hồ vào mùa lạnh','Chọn vùng nước hở tại vạch đo. Cho băng phủ qua vạch, ghi lại mũi tên nhiệt rồi so sánh.',
@@ -30,7 +30,7 @@ export const tinhHuong={
  '12-26':['Dây chuyền màng PE','Quét A và B, chọn cuộn khớp đơn 280 000 g/mol rồi gắn phiếu. Mỗi mắt xích có khối lượng mol 28 g/mol. Bỏ qua nhóm cuối.',
    {q:'Một mạch của lô đã chọn có trung bình bao nhiêu mắt xích?',chon:['1 000','10 000','100 000'],dung:1},
    cau('Muốn tìm n trung bình, em dùng…','Số đoạn vẽ','Tỉ số khối lượng mol',1)],
- '12-27':['Khi bánh xe lăn','Bấm Ghim số đo lúc bánh dừng ở điểm tiếp xúc. Cho bánh lăn tiếp và ghim lần nữa khi rời đường. So với mạch cao su ở cùng mốc. Độ nén được phóng đại.',
+ '12-27':['Khi bánh xe lăn','Bấm “Ghim số đo” lúc bánh dừng ở điểm tiếp xúc. Cho bánh lăn tiếp và ghim lần nữa khi rời đường. So với mạch cao su ở cùng mốc. Độ nén được phóng đại.',
    cau('Vạch ngắn nhất khi nào?','Khi tiếp xúc','Khi rời đường',0),
    cau('Cầu lưu huỳnh có vai trò gì?','Giúp trượt tự do','Hạn chế trượt',1)],
  '12-31':['Mạch đèn','Đóng mạch. Ghi chiều trôi của electron, đảo nguồn rồi ghi lần nữa. So độ sáng của bóng đèn sợi đốt.',
@@ -39,8 +39,8 @@ export const tinhHuong={
  '12-39':['Thử độ cứng','Chọn lực ép. Ép hai mẫu cùng lúc, đợi đầu ép nhấc lên rồi đo hai vết lõm. Chỉ so trong mô hình này.',
    cau('Vết lõm nhỏ hơn nằm trên mẫu nào?','Hợp kim Au–Cu','Vàng nguyên chất',0),
    cau('Nguyên tử khác cỡ có thể làm gì?','Tăng trượt tự do','Cản trượt lớp',1)],
- '12-50':['Kho học cụ','Xoay thẻ phải rồi đo góc Cl–Pt–Cl trên hai thẻ. So với thẻ chuẩn và sửa nhãn bị nhầm.',
-   cau('Hai Cl trên mẫu phải ở vị trí nào?','Kề nhau','Đối nhau',1),
+ '12-50':['Kho học cụ','Xoay thẻ bên phải rồi đo góc Cl–Pt–Cl trên hai thẻ. So với thẻ chuẩn và sửa nhãn bị nhầm.',
+   cau('Hai Cl trên mẫu bên phải ở vị trí nào?','Kề nhau','Đối nhau',1),
    cau('Khi xoay cả phức, góc Cl–Pt–Cl sẽ…','Giữ nguyên','Thay đổi',0)]
 };
 export function ganVanDung(b){
@@ -55,7 +55,7 @@ export function ganVanDung(b){
  if(phim[id])m.thucHanh=id;
  if(['10-29','12-31','12-39'].includes(id))m.moRong={...m};
  const baiMoi={
-  '10-01':['Có thể dùng nhãn của lô A cho lô B không?',['Không','Có'],0,'So hai số đo. Nếu hai lô có cùng tỉ lệ đồng vị, khối lượng trung bình sẽ thế nào?','Hai đồng vị cùng có 3 proton. ⁶Li ít hơn ⁷Li một neutron và nhẹ hơn. B có khối lượng trung bình lớn hơn A nên chứa ít ⁶Li hơn.'],
+  '10-01':['Có thể dùng nhãn của lô A cho lô B không?',['Không','Có'],0,'So hai số đo. Nếu hai lô có cùng tỉ lệ đồng vị, nguyên tử khối trung bình sẽ thế nào?','Hai đồng vị cùng có 3 proton. ⁶Li ít hơn ⁷Li một neutron và nhẹ hơn. Lô B có nguyên tử khối trung bình lớn hơn lô A nên chứa ít ⁶Li hơn.'],
   '11-13':['Có nên ghi toàn bộ khối lượng nitrate vào cột N trong sổ ruộng không?',['Có','Không'],1,'Trong NO₃⁻, ngoài nitrogen còn nguyên tố nào? Dùng phần khối lượng N để kiểm lại.',m.chot],
   '12-14':['Khi thuỷ phân 80% lượng saccharose, mẻ siro có đủ glucose cho đơn hàng không?',['Chưa đủ','Đủ'],1,'Đọc riêng dòng glucose, rồi so với lượng xưởng cần.',m.chot],
   '12-26':['Với cùng loại PE, khi khối lượng mol trung bình gấp đôi, số mắt xích trung bình thay đổi thế nào?',['Giảm một nửa','Tăng gấp đôi'],1,'So khối lượng mol của hai cuộn với khối lượng mol một mắt xích.',m.chot],
@@ -65,7 +65,7 @@ export function ganVanDung(b){
  };
  if(['10-01','11-13','12-14','12-26'].includes(id))m.phienBan=4;
  if(baiMoi[id])[m.q,m.chon,m.dung,m.goi,m.chot]=baiMoi[id];
- if(id==='10-15')m.q='Cần chuẩn bị bao nhiêu que tím (σ) để lắp đủ H–C≡C–H?';
+ if(id==='10-15')m.q='Cần chuẩn bị bao nhiêu que σ màu lam để lắp đủ H–C≡C–H?';
  if(id==='12-22'){m.q='Ở pH 6, sau khi đảo cực, vạch Lys sẽ đi về đâu?';m.chon=['Về cực dương','Về cực âm'];m.dung=1;m.goi='Đối chiếu dấu của Lys với dấu hai cực.';m.chot='Ở pH 6, Lys mang điện tích trung bình dương. Khi đổi cực, hướng chuyển động đổi theo.'}
  if(id==='10-16')m.chot='Lớp băng hạn chế nước tiếp xúc với không khí lạnh, làm chậm mất nhiệt. Cấu trúc thưa hơn của băng giải thích vì sao nó nổi.';
  Object.assign(m,{ten,hd,dauHieu,lyDo});

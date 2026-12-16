@@ -1,15 +1,15 @@
 import {em,so} from './canh.js';
 import {wheel,doThi} from './banh_xe.js';
 
-import {cl,nhiet,diemSoi,me,pH,vet,luongMua} from './thuc_hanh.js';
-import {khoiLuong as mass,inKhoiLuong,khop,mucTieu} from './lithium.js';
+import {cl,nhiet,nhietDo,diemSoi,me,pH,vet,luongMua} from './thuc_hanh.js';
+import {soLi,khoiLuong as mass,inKhoiLuong,khop,mucTieu} from './lithium.js';
 const duong=t=>[me(t).con,me(t).glucose,me(t).glucose].map(x=>so(x,1)+' g');
-const nhietKe=t=>so(nhiet(t),1)+' °C';
+const nhietKe=t=>nhietDo(nhiet(t));
 const mua=t=>[so(em(t),2)+' mm',luongMua(t).toLocaleString('fr-FR')+' L'];
 export function nhanNguon(id,s){
  const {t,v,so:a={}}=s;
  switch(id){
-  case '10-01':return {moc:'6,0151 7,0160 6,990 0 10',dong:[inKhoiLuong(v),'Mẫu thử · '+so(v,1)+'% ⁶Li',so(v,1)+'% ⁶Li']};
+  case '10-01':return {moc:'6,0151 7,0160 6,990 0 10',dong:[inKhoiLuong(v),'Mẫu thử · '+soLi(v)+'% ⁶Li',soLi(v)+'% ⁶Li']};
   case '10-15':return {moc:'',dong:['Đã lắp '+((a.trai||0)+(a.giua||0)+(a.phai||0))+' que']};
   case '11-13':return {moc:'1 10 000',dong:[...mua(t),...mua(0)]};
   case '11-26':return {moc:'1 −0,5 −11,7',dong:[nhietKe(t)]};
@@ -27,7 +27,7 @@ const lap=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 function cau(x,y,el,s=el,r=34){
  return tron(x,y,r,mau[el])+tron(x,y,r,'url(#h13-bong)')+chu(x,y+8,s,23,'white');
 }
-const tim='#5345d9',cam='#c35c1d',xanh='#127869';
+const lam='#2563c5',tim='#5345d9',cam='#c35c1d',xanh='#127869';
 const nen=(x,y,w)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="13" fill="#33436b13"/>';
 const bam=(k,html)=>'<g data-vd="'+k+'">'+html+'</g>';
 const dich=(x,y,w,h)=>vien(x,y,w,h,'transparent');
@@ -36,7 +36,7 @@ const ve={
  '10-01':({v,s,khoi})=>{
    const bat=s.dau!=null,A=bat&&!s.xong&&(s.xemA||!s.thu?.length),trial=A?7.59:v,dat=bat&&!A&&khop(v);
    const khaNang=mass(trial)>mucTieu?'Cao hơn mục tiêu':'Thấp hơn mục tiêu';
-   const nhanB=s.xong?'≈ 2,6% ⁶Li':!bat?'Mất nhãn':A?'7,59% ⁶Li':so(v,1)+'% ⁶Li';
+   const nhanB=s.xong?'≈ 2,6% ⁶Li':!bat?'Mất nhãn':A?'7,59% ⁶Li':soLi(v)+'% ⁶Li';
    // So độ lệch với mục tiêu. Nén vùng xa để nhìn được vùng đạt trên màn hẹp.
    const phi=x=>Math.atan((mass(x)-mucTieu)*100);
    const goc=phi(trial)*180/Math.PI;
@@ -57,7 +57,7 @@ const ve={
      chu(235,50,!bat?'Hai lô lithium':s.xong?'Đã tìm được nhãn':A?'Thử dùng lại nhãn A':dat?'Đã tìm thấy tỉ lệ phù hợp':'Thử nhãn mới',27)+lo+
      (!bat?
        vien(478,42,407,382,'#e8eef8',24)+vien(490,54,383,358,'white',18)+
-       chu(681,115,'Phiếu kiểm nghiệm',31)+chu(681,166,'Khối lượng trung bình',24)+chu(681,197,'của một nguyên tử',24)+
+       chu(681,115,'Phiếu kiểm nghiệm',31)+chu(681,166,'Nguyên tử khối',24)+chu(681,197,'trung bình',24)+
        vien(520,231,322,65,'#e9f7f7',12)+chu(577,273,'Lô A',25,'#207e86')+chu(742,274,'6,940 u',31,'#207e86')+
        vien(520,311,322,65,'#efedff',12)+chu(577,353,'Lô B',25,tim)+chu(742,354,'6,990 u',31,tim):
      vien(478,42,407,382,'#1a2a47',30)+chu(681,94,'Phiếu B  ·  6,990 u',30,'white')+
@@ -67,17 +67,17 @@ const ve={
        net(684,258,684,144,dat?'#69ffd8':'#fff',6)+'</g>'+tron(684,258,12,'white'):'')+
      chu(562,291,'Nhẹ hơn',21,'#bfdbff')+chu(803,291,'Nặng hơn',21,'#ffd09c')+
      chu(682,352,bat?inKhoiLuong(trial):'—',43,dat?'#6afcd2':'white')+
-     chu(682,395,s.xong&&v!==2.6?'Mẫu thử · '+so(v,1)+'% ⁶Li':dat?(v===2.6?'✓ Khớp với phiếu B':'✓ Gần đúng với phiếu B'):khaNang,24,dat?'#6afcd2':'#ffd09c'));
+     chu(682,395,s.xong&&v!==2.6?'Mẫu thử · '+soLi(v)+'% ⁶Li':dat?(v===2.6?'✓ Khớp với phiếu B':'✓ Gần đúng với phiếu B'):khaNang,24,dat?'#6afcd2':'#ffd09c'));
  },
  '10-15':({a,khoi,s,t})=>{
    const xs=[112,327,573,788];
-   return chu(450,60,'Bộ lắp phân tử  ·  C₂H₂',30)+net(271,107,324,107,tim,12)+chu(375,114,'Que σ',21,tim)+
+   return chu(450,60,'Bộ lắp phân tử  ·  C₂H₂',30)+net(271,107,324,107,lam,12)+chu(375,114,'Que σ',21,lam)+
     net(496,107,549,107,cam,12)+chu(600,114,'Que π',21,cam)+
     lap(3,j=>{
      const k=['trai','giua','phai'][j],x=xs[j],b=xs[j+1],p=(x+b)/2;
      return bam(k,dich(x+48,162,b-x-96,190)+lap(j===1?3:1,i=>{
        const y=233+[0,-26,26][i];
-       return a[k]>i?khoi?'':net(x,y,b,y,i?cam:tim,14)+net(x,y-3,b,y-3,'#ffffff66',3):net(x+58,y,b-58,y,'#abb9cb',6,'6 10');
+       return a[k]>i?khoi?'':net(x,y,b,y,i?cam:lam,14)+net(x,y-3,b,y-3,'#ffffff66',3):net(x+58,y,b-58,y,'#abb9cb',6,'6 10');
      })+nhan(p,346,['H–C','C≡C','C–H'][j],a[k]?xanh:tim,118)+(Math.round(t*2)===j?net(p-30,371,p+30,371,tim,5):''));
     })+lap(4,j=>{
       const e=j===1||j===2?'C':'H';
@@ -129,7 +129,7 @@ const ve={
      chu(x,156,bat?'Có bọt':'Chưa sôi',25,bat?cam:'#405575')+chu(x,383,j?'Isobutane':'Butane')+
      lap(4,i=>{const b=x-54+36*(j&&i===3?1:i),y=j&&i===3?32:65;
        return (i?net(j&&i===3?b:b-36,65,b,y,'#566477',4):'')+tron(b,y,11,'#46566a')})+
-     (a[k]!=null?chu(x,427,so(a[k],1)+' °C',25,xanh):''));
+     (a[k]!=null?chu(x,427,nhietDo(a[k]),25,xanh):''));
  })+chu(450,424,'1 atm',23),
  '12-14':({t,a,khoi})=>{
    const {da,con,nuoc,glucose}=me(t),x=248+85*Math.sin(25*t),gam=duong(t);
@@ -143,7 +143,7 @@ const ve={
     chu(665,424,'Nước tham gia · '+so(nuoc,1)+' g',22);
  },
  '12-22':({c,a,s})=>bam('ph',nhan(450,54,'Điện di  ·  pH '+pH(s)))+
-   bam('doi',chu(209,121,a.dao?'−':'+',44,cam)+chu(790,121,a.dao?'+':'−',44,tim))+
+   bam('doi',chu(209,121,c.dien.cuc.dau[0],44,cam)+chu(790,121,c.dien.cuc.dau[1],44,tim))+
    c.dien.ds.map(({name,x},j)=>bam(j===1?'lys':'',chu(93,185+j*89,name)+vien(167,145+j*89,662,58,'#dce5f1')+
     vien(487+x*266,149+j*89,22,50,[xanh,tim,cam][j])+(j===1&&a.lys?chu(538+x*266,185+j*89,'✓',24,xanh):''))).join('')+
    net(498,108,498,393,'#596078',2,'6 8')+chu(498,427,'Vạch đầu',23),

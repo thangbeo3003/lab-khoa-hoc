@@ -1,7 +1,7 @@
 import {lam} from './hat13_mau.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync,readdirSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {moi,traLoi,kiem,phanHoi,du} from '../src/kit/hat/bai/giao_an.js';
 import {giaiThich,cachXem} from '../src/kit/hat/bai/giai_thich.js';
 import {quanSat} from '../src/kit/hat/bai/quan_sat.js';
@@ -219,7 +219,7 @@ test('10-16 · không tính halogen thay alkane, so đúng nhiệt độ âm the
  assert.ok(!du(m,s));
  s.thu.push(4);assert.ok(du(m,s));
  const html=noiDungBang(b,2,s,b.ve(2,s),false,'chart');
- assert.match(html,/-161,5 °C/);assert.match(html,/36,1 °C/);
+ assert.match(html,/−161,5 °C/);assert.match(html,/36,1 °C/);
  assert.doesNotMatch(html,/F₂|width:-/);
  assert.ok(b.ds[1].soi[0]>b.ds[1].soi[1]);
 });
