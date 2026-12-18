@@ -6,6 +6,7 @@
 // Tường và gạch tô đúng màu 2D (không bắt sáng, như nền vẽ của 2D). Mặt bàn, cạnh, thân tủ là khối thật bắt sáng, có vân (chuẩn chất liệu: bề mặt không phẳng lì).
 import * as T from 'three';
 import { canvasTexture } from './materials.js';
+import { NEN_B2, MAU_B2 } from '../flat/nen_b2.js'; /* HT20c (18/12): nền bản 2, cùng bảng màu với 2D; &nenb=0 xem nền cũ */
 
 const DV = 10; /* 1 đơn vị bàn = 10 cm (cốc 250 mL cao 1,0) */
 
@@ -14,6 +15,19 @@ export function makeNenB({ w = 80, y0 = -9.5, h = 42 } = {}) {
   const g = new T.Group(), gach = 30 / DV, PX = 24; /* 24 điểm ảnh mỗi đơn vị */
   const tex = canvasTexture(Math.round(w * PX / 4), Math.round(h * PX), (c, cw, ch) => {
     const yBan = ch * (1 - (0 - y0) / h), yG = yBan - gach * PX, o = PX; /* yBan: mặt bàn (y = 0) trên ảnh; ô gạch 10 cm */
+    if (NEN_B2) { /* HT20c: như flat/nen_b2.js veNenB2: tường đậm hơn một nấc, gạch hạ sáng dưới tối hơn trên, ron rõ + mép gạch bắt sáng, bóng chỗ tường giáp bàn */
+      const M = MAU_B2, dai = (ya, yb, c0, c1) => { const g = c.createLinearGradient(0, ya, 0, yb); g.addColorStop(0, c0); g.addColorStop(1, c1); c.fillStyle = g; c.fillRect(0, ya, cw, yb - ya); };
+      c.fillStyle = M.tuong0; c.fillRect(0, 0, cw, yG); dai(yG - 8 * PX, yG, M.tuong0, M.tuong1); /* tường tối dần trong 80 cm sát dải gạch (khoảng tường thấy trong khung) */
+      dai(yG, yBan, M.gach0, M.gach1);
+      const ke = (d, mau) => { c.strokeStyle = mau; c.lineWidth = 1.2; c.beginPath();
+        for (let y = yBan - o; y > yG + 1; y -= o) { c.moveTo(0, Math.round(y) + 0.5 + d); c.lineTo(cw, Math.round(y) + 0.5 + d); }
+        for (let x = 0; x < cw; x += o) { c.moveTo(Math.round(x) + 0.5 + d, yG); c.lineTo(Math.round(x) + 0.5 + d, yBan); }
+        c.stroke(); };
+      ke(1, M.ronSang); ke(0, M.ron);
+      c.fillStyle = M.nep; c.fillRect(0, Math.round(yG), cw, 2); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(0, Math.round(yG) + 2, cw, 1);
+      dai(yBan - 0.9 * PX, yBan, `rgba(${M.bongChan},0)`, `rgba(${M.bongChan},0.18)`);
+      c.fillStyle = '#56636b'; c.fillRect(0, yBan, cw, ch - yBan); return;
+    }
     let gr = c.createLinearGradient(0, 0, 0, yG); gr.addColorStop(0, '#d7e6e3'); gr.addColorStop(1, '#bfd5d1'); c.fillStyle = gr; c.fillRect(0, 0, cw, yG);
     c.fillStyle = '#eef3f2'; c.fillRect(0, yG, cw, yBan - yG);
     c.strokeStyle = 'rgba(120,150,148,0.32)'; c.lineWidth = 1.2; c.beginPath();
@@ -25,6 +39,12 @@ export function makeNenB({ w = 80, y0 = -9.5, h = 42 } = {}) {
   tex.wrapS = T.RepeatWrapping; tex.repeat.set(4, 1);
   const tuong = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
   tuong.position.set(0, y0 + h / 2, 0); tuong.raycast = () => {}; g.add(tuong);
+  if (NEN_B2) { /* HT20c: quầng đèn trần trên tường (tấm sáng mờ) và bóng tường đổ xuống mép sau mặt bàn (tấm tối mờ nằm trên mặt đá); không bắt chọn, không ghi độ sâu */
+    const quang = canvasTexture(256, 128, (c) => { c.clearRect(0, 0, 256, 128); c.save(); c.translate(128, 36); c.scale(1, 0.6); const gr = c.createRadialGradient(0, 0, 0, 0, 0, 126); gr.addColorStop(0, 'rgba(255,255,255,0.34)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(-128, -200, 256, 400); c.restore(); });
+    const tq = new T.Mesh(new T.PlaneGeometry(44, 18), new T.MeshBasicMaterial({ map: quang, transparent: true, depthWrite: false, toneMapped: false })); tq.position.set(0, 5, 0.012); /* tâm quầng cao ~90 cm trên mặt bàn: mép trên khung cận cảnh, nhạt dần xuống dải gạch như 2D */ tq.renderOrder = -2; tq.raycast = () => {}; g.add(tq);
+    const bong = canvasTexture(8, 64, (c) => { c.clearRect(0, 0, 8, 64); const gr = c.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(18,24,30,0.26)'); gr.addColorStop(1, 'rgba(18,24,30,0)'); c.fillStyle = gr; c.fillRect(0, 0, 8, 64); });
+    const tb = new T.Mesh(new T.PlaneGeometry(w, 1.9), new T.MeshBasicMaterial({ map: bong, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); tb.rotation.x = -Math.PI / 2; tb.position.set(0, 0.004, 0.02 + 0.95); tb.renderOrder = -1; tb.raycast = () => {}; g.add(tb);
+  }
   g.userData.nenB = true;
   return g;
 }

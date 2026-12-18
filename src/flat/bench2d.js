@@ -2,6 +2,7 @@
 // Nền là ảnh phòng lab; dụng cụ thuỷ tinh là ảnh chụp trên nền xám 50% vẽ lên bằng phép trộn hard-light (xám = trong suốt);
 // chất lỏng, kết tủa, bọt khí, mẩu chất rắn, dòng chảy, ngọn lửa, giấy quỳ, que đóm, nhãn vẽ bằng mã. Mọi chuyển động chạy theo advance(dt).
 import { BY_ID } from '../chem/data.js';
+import { VIEN_KINH } from './nen_b2.js';
 import { pretty } from '../chem/formula.js';
 
 export const PPT_HEX = { 'đen': 0x1c1c1e, 'trắng': 0xf4f6f8, 'trắng xanh': 0xcfe3d6, 'trắng ngả vàng': 0xf1ecd0, 'vàng': 0xf0cf3a, 'xanh lam': 0x2b86e0, 'nâu đỏ': 0x9a4a2a, 'nâu đen': 0x3a2a22, 'xám': 0x8c9199 };
@@ -62,7 +63,7 @@ function vanhOf(k, r) { /* vành = hình bóng nở r điểm ảnh, khoét ph�
   x.globalCompositeOperation = 'destination-out'; x.drawImage(sil, r, r); VANH.set(key, v); return v;
 }
 export function veVien(c, k, s, rPx = 1.8) { /* vẽ vành tối sau ảnh k ở tỉ lệ s; rPx = độ dày theo điểm ảnh CSS */
-  if (!PHONG_MOI_2D || !IM[k] || !META[k] || /^LAB-02\d/.test(META[k].src || '')) return; /* ảnh minh hoạ LAB-021, LAB-022 đã có viền vẽ sẵn */
+  if ((!PHONG_MOI_2D && !VIEN_KINH.on) || !IM[k] || !META[k] || /^LAB-02\d/.test(META[k].src || '')) return; /* ảnh minh hoạ LAB-021, LAB-022 đã có viền vẽ sẵn */
   const T = c.getTransform(), dp = c.canvas.width / (c.canvas.clientWidth || c.canvas.width), sc = Math.hypot(T.a, T.b) * s; if (!(sc > 0)) return;
   const m = META[k], q = IM[k].naturalWidth / m.w, r = Math.max(1, Math.round((rPx * dp * q) / sc)), v = vanhOf(k, r);
   c.save(); c.globalCompositeOperation = 'source-over'; c.drawImage(v, (-m.cx - r / q) * s, (-m.bottom - r / q) * s, (m.w + 2 * r / q) * s, (m.h + 2 * r / q) * s); c.restore();
@@ -600,6 +601,7 @@ export const isGlassImg = (k) => !!IM[k] && !!META[k] && META[k].file.endsWith('
 export function drawFlatImg(c, k, s, { alpha = 1, sx = 0, sw = null, flip = false } = {}) {
   const m = META[k], im = IM[k]; if (!m || !im) return false; const w = sw ?? m.w - sx;
   if (PHONG_MOI_2D && sx === 0 && sw == null && alpha > 0.5) { c.save(); if (flip) c.scale(-1, 1); veVien(c, k, s); c.restore(); }
+  if (VIEN_KINH.on && !PHONG_MOI_2D && isGlassImg(k) && sx === 0 && sw == null && alpha > 0.5) { c.save(); c.globalAlpha *= 0.3; if (flip) c.scale(-1, 1); veVien(c, k, s, 1.1); c.restore(); } /* HT20c (18/12): kính trên bàn hình B có nét bao mảnh mờ để không lẫn vào gạch trắng; &nenb=0 tắt */
   c.save(); c.globalAlpha *= alpha; if (isGlassImg(k)) c.globalCompositeOperation = 'hard-light'; if (flip) c.scale(-1, 1);
   c.drawImage(im, sx, 0, w, m.h, (sx - m.cx) * s, -m.bottom * s, w * s, m.h * s); c.restore(); return true;
 }

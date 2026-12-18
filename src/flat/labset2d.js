@@ -32,6 +32,7 @@ import { chuanHoaViec, chanMachHo } from '../kit/ho_06_chung.js';
 import { KIND2D_07, kOf07, taoHo07 as taoHo07_2d } from './ho_07_2d.js'; /* 06/12 đợt 07 (FINAL 7b G3, G4, G5): đèn khí, dây đốt, kính quang phổ, kính cobalt, muôi đốt, bình thu khí, sinh hàn, phễu chiết, chậu, bình cất có mực */
 import { KIND2D_NT, taoHoNguyenTu2d } from './ho_nguyen_tu_2d.js'; /* BM_05 (CHEM10-07): họ nguyên tử (Thomson + Rutherford) */
 const KE_SVG = PHONG_MOI_2D && new URLSearchParams(location.search).get('ke') === 'svg'; /* &ke=svg: kệ vẽ SVG theo đúng cỡ (ke_go_svg.js); mặc định dùng ảnh kệ gỗ (chủ 04/12 "để đúng kiểu này xem") */
+import { NEN_B2, VIEN_KINH, veNenB2 } from './nen_b2.js';
 import { FLAT_META as META, FLAT_IMG as IM, drawFlatImg, flatInner, drawFlatLiquid, drawFlatPiece, flatRgba as rgba, FLAT_FONT as FONT, FLAT_SOLID, PPT_HEX, isGlassImg, PHONG_MOI_2D, NEN_THAM_2D, NEN_GIAY_2D, PHONG_THUC_2D, veVien } from './bench2d.js';
 
 // ---------- BẢNG ÁNH XẠ kind của giáo án → ảnh trong assets/flat ----------
@@ -1626,7 +1627,7 @@ export function createLab2d(host, decl, opts = {}) {
       info.vis = khung thật đang thấy, để cảnh đặt chip và đo tấm nổi trong phần nhìn thấy */
       UZ.R = R; const k = UZ.k, px = R.x + R.w / 2, py = R.y + R.h / 2, Rz = k > 1.001 ? (uzKep(), { x: px + (R.x - px) * k + UZ.x, y: py + (R.y - py) * k + UZ.y, w: R.w * k, h: R.h * k }) : R;
       c.save(); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip(); B.d.scene2d.draw(c, B, Rz, { dpr, t: T0, names, tags, vis: R, zoom: k }); c.restore(); B.view = { SC: 1, OX: 0, OY: 0, rx: R.x, ry: R.y, rw: R.w, rh: R.h }; return []; }
-    if (B.lop) return drawBenchLop(B, R, { tags, dpr });
+    VIEN_KINH.on = false; if (B.lop) return drawBenchLop(B, R, { tags, dpr });
     const rows = B.tagRows || { low: 1, high: 0 }, rowH = R.w < 620 * dpr ? 24 : 26, FRONT = tags ? (14 + Math.max(1, rows.low) * rowH) * dpr : 6 * dpr, TOP = tags ? (rows.high ? rows.high * rowH + 10 : 6) * dpr : 4 * dpr;
     const bd = B.bounds, sw = bd.x1 - bd.x0, SC0 = Math.min(R.w / sw, Math.max(10, R.h - FRONT - TOP) / bd.top), OX0 = R.x + (R.w - sw * SC0) / 2 - bd.x0 * SC0;
     const island = B.d.island !== false, extraHeight = Math.max(0, R.h - bd.top * SC0 - FRONT - TOP);
@@ -1765,6 +1766,7 @@ export function createLab2d(host, decl, opts = {}) {
       c.fillStyle = '#3e6f57'; c.fillRect(R.x, yEdge, R.w, yDay - yEdge);
       c.fillStyle = '#2a2e35'; [yBack, yEdge, yDay].forEach((y) => c.fillRect(R.x, Math.round(y - net / 2), R.w, net));
       }
+    } else if (PHONG_THUC_2D && NEN_B2) { veNenB2(c, { R, yBack, yEdge, SC, OX, dpr }); VIEN_KINH.on = true; /* HT20c (18/12): nền bản 2 có ánh sáng và độ sâu (flat/nen_b2.js); &nenb=0 xem nền cũ */
     } else if (PHONG_THUC_2D) { /* phương án đồ vật thật (làm thử 04/12): tường xanh xám dịu (như phòng lab OLabs, Lab-SML sáng), dải gạch men trắng sau bàn cao 30 cm,
          mặt bàn đá xám xanh có bề sâu, cạnh trước đậm, thân tủ dưới; ảnh kính khử nền xám 128 nên nền tông vừa cho kính đọc rõ */
       let g = c.createLinearGradient(0, R.y, 0, yBack); g.addColorStop(0, '#d7e6e3'); g.addColorStop(1, '#bfd5d1'); c.fillStyle = g; c.fillRect(R.x, R.y, R.w, Math.max(0, yBack - R.y));
@@ -1807,7 +1809,7 @@ export function createLab2d(host, decl, opts = {}) {
     B.fly.forEach((p) => p.ps.forEach((q) => { c.save(); c.translate(p.f.x + q.dx * 0.6, p.f.y); drawSample(B, q, q.r); c.restore(); }));
     vis.forEach((it) => { if (moving(it) && !(it.trong && it.trong.visible)) { if (!it.trong) vis.forEach((q) => { if (q.trong === it) drawItem(q); }); drawItem(it); } }); // món đang cầm (chai đi từ kệ xuống, bình đi rửa) vẽ trên cùng; đũa trong bình vẽ ngay trước bình
     vis.forEach((it) => { if (it.pip && it.pip.out) drawPipette(it); });
-    drawStream(B); drawStreams(B); drawDrops(B);
+    drawStream(B); drawStreams(B); drawDrops(B); VIEN_KINH.on = false;
     c.setTransform(1, 0, 0, 1, 0, 0);
     const cnt = tags ? counterBox(B, V, dpr) : null, boxes = tags ? drawChipsLop(B, V, dpr, cnt) : [];
     if (cnt) drawCounter(B, cnt, dpr);
