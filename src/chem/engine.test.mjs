@@ -86,7 +86,7 @@ T('MnO2', 'HCl', 'none'); T('Zn', 'Fe', 'na'); T('KMnO4', 'HCl', 'na'); T('Mg', 
 // 4) Chất phát sinh trong ống (S3, 21/11): sản phẩm tan và kết tủa không có trong tủ.
 { const dIds = DERIVED.map((d) => d.id), salts = DERIVED.filter((d) => d.group === 'salt');
   if (new Set(dIds).size !== dIds.length || dIds.some((id) => ids.includes(id))) bad('mã chất phát sinh bị trùng');
-  if (CHEMS.some((c) => c.derived) || CHEMS.length !== 78) bad('chất phát sinh không được lẫn vào tủ (CHEMS)');
+  if (CHEMS.some((c) => c.derived) || CHEMS.length !== 82) bad('chất phát sinh không được lẫn vào tủ (CHEMS)');
   for (const d of DERIVED) { try { parse(d.f); } catch (e) { bad(`chất phát sinh ${d.f}: ${e.message}`); } if (BY_ID[d.id] !== d || !d.name || !d.color) bad(`chất phát sinh ${d.f}: thiếu trường`);
     if (d.group === 'salt' ? soluteId(d.f) !== d.id || !d.ions : pptId(d.f) !== d.id) bad(`chất phát sinh ${d.f}: tra mã sai`); }
   for (const f of ['ZnCl2', 'FeCl2', 'CuCl2', 'Cu(NO3)2', 'Fe(NO3)3', 'Al2(SO4)3', 'CH3COONa', 'CaSO4', 'KNO3']) if (!soluteId(f)) bad(`${f} phải là chất tan được sổ theo dõi`);

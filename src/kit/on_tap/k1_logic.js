@@ -1,7 +1,8 @@
 // LOGIC KHUÔN K1 · bài ôn tập "lọ không nhãn" (19/12, DEFINE_ON_TAP.md mục 2c; FINAL_DANG_BAN G6).
 // Không có DOM: chạy được bằng node để kiểm (k1_logic.test.mjs).
 // Mọi hiện tượng lấy từ sổ ống nghiệm và máy phản ứng của Lab 2 (free/tubechem.js, chem/engine.js): bài không tự gõ lại số hay màu.
-import { newTube, add, beginPour, endPour, litmus, heat, DROP_ML } from '../../free/tubechem.js';
+import { newTube, add, beginPour, endPour, litmus, heat, DROP_ML, isSolid } from '../../free/tubechem.js';
+import { buildModel, entering } from '../../free/ionmodel.js';
 import { BY_ID } from '../../chem/data.js';
 import { MAU_ION } from '../../lessons/h12_mau_ngon_lua/model.js'; // màu lửa lấy từ bài gốc 12-04 (sach Hoá 12 KNTT bài 24; khoa_hoc D2, D6), không gõ lại
 
@@ -32,6 +33,10 @@ export function dauHieu(events) {
       if (f.type === 'ppt') out.push(`kết tủa ${f.color}`);
       else if (f.type === 'color') out.push(f.from === 'tím' || (f.from === 'cam' && /không màu/.test(f.to)) ? `mất màu ${f.from}` : `dung dịch ${f.to}`); // thuốc thử có màu bị mất màu (KMnO₄ tím, nước Br₂ cam): dấu hiệu đọc là mất màu
       else if (f.type === 'gas') out.push(f.smell ? `khí mùi ${f.smell}` : 'sủi bọt khí');
+      else if (f.type === 'layer') out.push('tách hai lớp'); /* 19/12 (12-52): chất lỏng không tan nổi thành lớp trên */
+      else if (f.type === 'mix') out.push('hai lớp tan vào nhau');
+      else if (f.type === 'foam') out.push(f.muc === 'ít' ? 'ít bọt' : 'nhiều bọt');
+      else if (f.type === 'coat') out.push(`kim loại ${f.color} bám ngoài mẩu kim loại`); /* 19/12 (10-31, 12-57): kim loại mạnh đẩy kim loại yếu khỏi muối */
     }
   }
   if (!out.length && (events || []).some((e) => e.kind === 'na')) return THIEU; // máy Lab 2 chưa có dữ liệu cặp này: bài không được dùng cặp đó (T13)
@@ -58,18 +63,17 @@ export function thu(mau, thuoc, luong, x = {}) {
     if (BY_ID[mau].khi) ev.push(...add(t, mau, { khiMl: luong.khiMl }).events);
     else { beginPour(t, mau); for (let k = 0; k < luong.giotMau; k++) ev.push(...add(t, mau, { mL: DROP_ML, drop: true }).events); ev.push(...endPour(t).events); }
     if (x.dun?.[thuoc]) ev.push(...heat(t));
-    return { t, dau: dauHieu(ev) }; }
+    return { t, ev, dau: dauHieu(ev) }; }
   const t = newTube();
   add(t, mau, { mL: luong.mL });
   if (thuoc === QUY) return { t, dau: dauHieuQuy(litmus(t)) };
   if (thuoc === LUA) return { t, dau: dauHieuLua(lua(mau)) };
   const ev = [];
   nhoKem(t, x.kem?.[thuoc], ev);
-  beginPour(t, thuoc);
-  for (let k = 0; k < giotOf(luong, thuoc); k++) ev.push(...add(t, thuoc, { mL: DROP_ML, drop: true }).events);
-  ev.push(...endPour(t).events);
+  if (isSolid(thuoc)) ev.push(...add(t, thuoc, { piece: true }).events); /* 19/12 (10-31, 12-57): thuốc thử là kim loại: thả một mẩu, như Lab 2 */
+  else { beginPour(t, thuoc); for (let k = 0; k < giotOf(luong, thuoc); k++) ev.push(...add(t, thuoc, { mL: DROP_ML, drop: true }).events); ev.push(...endPour(t).events); }
   if (x.dun?.[thuoc]) ev.push(...heat(t));
-  return { t, dau: dauHieu(ev) };
+  return { t, ev, dau: dauHieu(ev) };
 }
 export function bangDau(dsMau, dsThuoc, luong, x) {
   return Object.fromEntries(dsMau.map((m) => [m, Object.fromEntries(dsThuoc.map((r) => [r, thu(m, r, luong, x).dau]))]));
@@ -127,3 +131,49 @@ export function nhanXet(so, min) {
   if (so === min) return `Em dùng ${so} phép thử, đúng bằng số ít nhất bảo đảm (${min}).`;
   return `Em dùng ${so} phép thử; cách ngắn nhất bảo đảm chỉ cần ${min}.`;
 }
+
+// ---------- 19/12 · electron chuyển (dời từ kinh_hat.js để chấm bằng node) ----------
+/* Chỉ xét chất một nguyên tố (ion đơn, X₂, kim loại). Điện tích mỗi nguyên tử tăng = cho e (bị oxi hoá, chất khử), giảm = nhận e (chất oxi hoá).
+   Phản ứng trao đổi, acid–base không đổi điện tích nên không có electron (DEFINE_ON_TAP 2d E4). */
+const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
+export const dienTich = (label) => { const m = String(label).match(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/); if (!m) return 0; const v = m[1] ? Number([...m[1]].map((c) => SUP[c]).join('')) : 1; return m[2] === '⁺' ? v : -v; };
+const motNguyenTo = (plain) => { const els = new Set(String(plain).match(/[A-Z][a-z]?/g) || []); return els.size === 1 ? [...els][0] : null; };
+export function electronChuyen(m) { const sp = (x) => m.species[x.label] || { plain: '' }, from = [], to = []; let n = 0;
+  for (const x of m.lhs) { const el = motNguyenTo(sp(x).plain); if (!el) continue; const y = m.rhs.find((r) => motNguyenTo(sp(r).plain) === el); if (!y) continue;
+    const na = (String(sp(x).plain).match(/\d+$/) || [1])[0] * 1, q0 = dienTich(x.label) / na, q1 = dienTich(y.label) / ((String(sp(y).plain).match(/\d+$/) || [1])[0] * 1);
+    if (q1 > q0) { from.push(x.label); n += x.n * na * (q1 - q0); } else if (q1 < q0) to.push(x.label); }
+  return from.length && to.length ? { from, to, n: Math.round(n) } : null; }
+/* electron chuyển trong một chuỗi sự kiện của ống t: phản ứng đầu tiên có electron. Trả thêm chất (id) nào là chất khử. */
+export function eCuaOng(ev, t, ids) {
+  for (const e of ev || []) { if (e.kind !== 'reaction' || !e.r.eq) continue; let m; try { m = buildModel(e, t); } catch { continue; } const tx = electronChuyen(m); if (!tx) continue;
+    const nhan = (id) => new Set(entering(id, 1).map((q) => q.label)); const khu = ids.find((id) => tx.from.some((l) => nhan(id).has(l))) || null; return { ...tx, khu }; }
+  return null;
+}
+
+// ---------- 19/12 · CHẾ ĐỘ ĐOÁN RỒI KIỂM (kieu 'ro', DEFINE_ON_TAP OT3, L7; bài 10-31, 12-52, 12-57) ----------
+// Mỗi ca là một mẫu có tên + một thuốc thử. Em đoán trước, làm thật trên bàn; máy so lời đoán với kết quả của chính sổ ống Lab 2.
+// Câu hỏi (ca.hoi hoặc cfg.hoi): dau đoán hiện tượng · pu có phản ứng không · oxh có phải oxi hoá – khử · khu chất nào nhường electron · tach cách tách kim loại (không chạy bàn).
+// Đáp án của dau, pu, oxh, khu tính từ máy; tach lấy từ bảng của bài (có nguồn). Bài không gõ đáp án.
+export const HOI = { dau: 'Em đoán sẽ thấy gì?', pu: 'Có phản ứng không?', oxh: 'Có phải phản ứng oxi hoá – khử không?', khu: 'Chất nào nhường electron (chất khử)?', tach: 'Tách kim loại này bằng cách nào?' };
+export const CO = 'co', KHONG = 'khong';
+export const khoaCa = (ca) => (ca.kim ? `tach|${ca.kim}` : `${ca.mau}|${ca.thuoc}`);
+export const hoiCa = (ca, cfg) => ca.hoi || (ca.kim ? ['tach'] : cfg.hoi);
+/* đáp án từ một lần thử thật: ev, t là sự kiện và ống sau khi làm ca */
+export function dapAn(ca, ev, t) {
+  const pu = (ev || []).some((e) => e.kind === 'reaction' && !e.r.chiHieuUng), tx = eCuaOng(ev, t, [ca.mau, ca.thuoc]);
+  return { dau: dauHieu(ev), pu: pu ? CO : KHONG, oxh: tx ? CO : KHONG, khu: tx?.khu || KHONG, e: tx?.n || 0 };
+}
+export function thuCa(ca, luong, x) { const r = thu(ca.mau, ca.thuoc, luong, x); return { ...dapAn(ca, r.ev, r.t), t: r.t, ev: r.ev }; }
+/* các lựa chọn của một câu. dau: mọi dấu hiệu khác nhau mà thuốc thử của ca cho với các mẫu của bài (máy tính, cùng lượng), ít nhất hai lựa chọn */
+export function luaChon(q, ca, cfg, luong) {
+  if (q === 'pu' || q === 'oxh') return [CO, KHONG];
+  if (q === 'khu') return [ca.mau, ca.thuoc, KHONG];
+  if (q === 'tach') return Object.keys(cfg.tachCach);
+  if (q === 'dau') { const s = new Set(cfg.mau.map((m) => thu(m, ca.thuoc, luong, cfg).dau)); s.add(thu(ca.mau, ca.thuoc, luong, cfg).dau); if (s.size < 2) s.add('không hiện tượng'); return [...s].sort(); }
+  return [];
+}
+/* chấm một ca: doan { q: giá trị }, that { q: giá trị } (tach: that.tach là danh sách cách đúng) */
+export function chamCa(hoi, doan, that) { const dung = hoi.map((q) => (q === 'tach' ? (that.tach || []).includes(doan[q]) : doan[q] === that[q])); return { dung, khop: dung.filter(Boolean).length, tong: hoi.length }; }
+/* Sát hạch đạt khi khớp từ 80% số câu (bai_tu_dat, DEFINE_ON_TAP 2f) */
+export const NGUONG_RO = 0.8;
+export const datRo = (khop, tong) => tong > 0 && khop >= Math.ceil(NGUONG_RO * tong);

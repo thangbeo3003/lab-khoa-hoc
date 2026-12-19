@@ -90,7 +90,11 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
     for (let k = 0; k < N; k++) { dots.setColorAt(k, C.set(0xffffff)); dots.setMatrixAt(k, M.makeScale(0, 0, 0)); }
     const bub = new Bubbles(stage.mobile ? 22 : 38, { y0: 0.06, y1: 0.3, radius: () => RL * 0.9 }, { size: 0.013 }); g.add(bub.mesh);
     const solids = new THREE.Group(); solids.position.y = Y0 + 0.004; g.add(solids);
-    const S = { mL: 0, tmL: 0, col: new THREE.Color(0xdcecf5), tcol: new THREE.Color(0xdcecf5), op: 0.42, top: 0.42, slow: 0, layerH: 0, tLayerH: 0, lcol: new THREE.Color(0xffffff), queue: [], gasI: 0, gasT: 0, gasDur: 1, t: 0, shownLevel: -1, shownLayer: -1 };
+    // 19/12 (ôn tập 12-52, luật chung khongTan): lớp chất lỏng không tan nổi trên (trụ màu riêng từ mặt phân cách tới mặt thoáng) và lớp bọt sau khi lắc.
+    const topL = new THREE.Mesh(new THREE.CylinderGeometry(RL - 0.002, RL - 0.002, 1, 28), liquidMat(0xf3f0dc, 0.7)); topL.visible = false; topL.renderOrder = 2; g.add(topL);
+    const NF = 42, foamM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, transparent: true, opacity: 0.9 }), NF); foamM.frustumCulled = false; foamM.visible = false; g.add(foamM);
+    const FP = Array.from({ length: NF }, (_, k) => ({ a: k * 2.39996, d: Math.sqrt(((k * 7) % NF) / NF) * 0.85, j: Math.floor(k / 14), s: 0.011 + ((k * 13) % 7) * 0.0016 }));
+    const S = { topMl: 0, tTopMl: 0, foam: 0, tFoam: 0, mL: 0, tmL: 0, col: new THREE.Color(0xdcecf5), tcol: new THREE.Color(0xdcecf5), op: 0.42, top: 0.42, slow: 0, layerH: 0, tLayerH: 0, lcol: new THREE.Color(0xffffff), queue: [], gasI: 0, gasT: 0, gasDur: 1, t: 0, shownLevel: -1, shownLayer: -1 };
     const solidMap = {};
     const level = () => yOf(S.mL);
     function update(dt) {
@@ -99,6 +103,9 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
       const lv = level();
       if (Math.abs(lv - S.shownLevel) > 0.0008) { liquid.geometry.dispose(); liquid.geometry = fillGeo(Math.max(lv, Y0 + 0.004)); S.shownLevel = lv; U.level = lv; }
       liquid.visible = S.mL > 0.004;
+      S.topMl += (S.tTopMl - S.topMl) * (1 - Math.exp(-dt * 1.4)); S.foam += (S.tFoam - S.foam) * (1 - Math.exp(-dt * 2.2));
+      if (S.topMl > 0.01 && S.mL > S.topMl) { const hgt = Math.max(0.025, lv - yOf(S.mL - S.topMl)); topL.visible = true; topL.scale.y = hgt; topL.position.y = lv - hgt / 2; /* lớp mỏng vài giọt vẫn thấy: dày tối thiểu 2,5 mm (phóng đại để nhìn) */ } else topL.visible = false;
+      foamM.visible = S.foam > 0.02 && S.mL > 0.05; if (foamM.visible) { const fh = S.foam * 0.11; for (let k = 0; k < NF; k++) { const p = FP[k], rows = Math.max(1, Math.round(S.foam * 3)); if (p.j >= rows) { foamM.setMatrixAt(k, M.makeScale(0, 0, 0)); continue; } const r = (RL - 0.012) * p.d; foamM.setMatrixAt(k, M.makeScale(p.s, p.s * 0.85, p.s).setPosition(Math.cos(p.a) * r, lv + 0.006 + (p.j + 0.5) * (fh / rows) + Math.sin(S.t * 1.3 + k) * 0.0015, Math.sin(p.a) * r)); } foamM.instanceMatrix.needsUpdate = true; }
       // hạt kết tủa: sinh ra gần mặt thoáng (chỗ hai dung dịch gặp nhau), lắng dần xuống lớp đáy
       let born = Math.min(S.queue.length, Math.ceil(dt * 40));
       for (let k = 0; k < N && born > 0; k++) { const p = P[k]; if (p.live) continue; const q = S.queue.shift(), a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * RL * 0.82, f = FORM[q.form] || FORM['mịn'];
@@ -130,11 +137,13 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
       mouth: () => V3(g.position.x, g.position.y + U.h, g.position.z),
       surfaceY: () => g.position.y + level(),
       setLook({ mL, hex, opacity }, slow = false) { S.tmL = mL; S.tcol.set(hex); S.top = opacity; if (slow) S.slow = 9; },
+      setLayer(mL, hex) { S.tTopMl = Math.max(0, mL || 0); if (hex != null) topL.material.color.set(hex); },
+      setFoam(k) { S.tFoam = clamp(k || 0, 0, 1); },
       precipitate(hex, form, mmolNew, layerH, low = false) { const n = Math.round(clamp(mmolNew * 340, 7, 40)); for (let k = 0; k < n && S.queue.length < 90; k++) S.queue.push({ hex, form, low }); S.tLayerH = layerH; S.lcol.set(hex); },
       gas(intensity, dur) { S.gasI = intensity; S.gasT = dur; S.gasDur = dur; },
       setSolid(id, frac, coat) { let s = solidMap[id]; if (!s) { const obj = onePiece(id), base = obj.scale.x; solids.add(obj); s = solidMap[id] = { obj, base, k: 1, tk: 1, coat: null }; } s.tk = frac; if (coat) s.coat = COAT_HEX[coat] ?? 0x8c9199; },
       resuspend() { const h = S.layerH; if (h < 0.004) return; const n = Math.round(clamp(h * 500, 10, 60)); S.layerH = h * 0.25; for (let k = 0; k < n; k++) S.queue.push({ hex: S.lcol.getHex(), form: 'mịn', low: Math.random() < 0.5 }); },
-      reset() { S.mL = S.tmL = 0; S.tcol.set(0xdcecf5); S.col.set(0xdcecf5); S.op = S.top = 0.42; S.layerH = S.tLayerH = 0; S.queue.length = 0; S.gasT = 0; S.gasI = 0; P.forEach((p) => { p.live = false; }); for (const id of Object.keys(solidMap)) { solids.remove(solidMap[id].obj); delete solidMap[id]; } },
+      reset() { S.topMl = S.tTopMl = 0; S.foam = S.tFoam = 0; S.mL = S.tmL = 0; S.tcol.set(0xdcecf5); S.col.set(0xdcecf5); S.op = S.top = 0.42; S.layerH = S.tLayerH = 0; S.queue.length = 0; S.gasT = 0; S.gasI = 0; P.forEach((p) => { p.live = false; }); for (const id of Object.keys(solidMap)) { solids.remove(solidMap[id].obj); delete solidMap[id]; } },
       state: S,
     };
   }

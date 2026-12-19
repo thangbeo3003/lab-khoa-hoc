@@ -145,7 +145,7 @@ function pair(t, id, y, fresh, extra) {
   if (extra) Object.assign(opts, extra); // 19/12: { nong: true } khi đun (tubechem.heat)
   const r = predict(id, y, opts);
   // 19/12: phản ứng màu không viết được phương trình phổ thông (tinh bột + iodine, biuret): chỉ ghi màu, không tiêu chất.
-  if (r.kind === 'reaction' && r.chiHieuUng) { const ext = Math.min(A.mol, B.mol); if (ext <= EPS) return {}; for (const e of r.effects) if (e.type === 'color' && e.hex) { const old = t.tints.find((q) => q.hex === e.hex); if (old) old.mol += ext; else t.tints.push({ hex: e.hex, name: e.to, mol: ext }); } return { event: { kind: 'reaction', r, a: id, b: y, extent: ext, made: [], used: {}, out: null, slow: false } }; }
+  if (r.kind === 'reaction' && r.chiHieuUng) { const ext = Math.min(A.mol, water ? Infinity : B.mol); /* nước cất là dung môi, coi như luôn dư (19/12, 12-52) */ if (ext <= EPS) return {}; for (const e of r.effects) if (e.type === 'color' && e.hex) { const old = t.tints.find((q) => q.hex === e.hex); if (old) old.mol += ext; else t.tints.push({ hex: e.hex, name: e.to, mol: ext }); } return { event: { kind: 'reaction', r, a: id, b: y, extent: ext, made: [], used: {}, out: null, slow: false } }; }
   if (r.kind !== 'reaction' || !r.eq) return { quiet: { kind: r.kind, r, a: id, b: y } };
   if (metal) r.safety = ALKALI_SAFETY[other === 'H2O' ? 'water' : 'acid']; // kết quả predict là đối tượng mới mỗi lần gọi nên gắn thêm ở đây không ảnh hưởng máy
   const co = (cid) => r.eq.lhs.find((x) => x.f === BY_ID[cid].f)?.coef;
@@ -188,6 +188,7 @@ function react(t, id, depth) {
   if (!isSolid(id) && t.items[id].mol > EPS) out.push(...pptPhase(t, fresh, id));
   for (const y of others) if (isSolid(y)) go(y);
   if (isSolid(id) && ((t.items.H2O && t.items.H2O.mL > 0) || (BY_ID[id].alkali && t.vol > 0))) go('H2O'); // kim loại kiềm: dung dịch nào cũng có nước
+  if (cx.huu && !others.length && t.items.H2O && t.items.H2O.mL > 0) go('H2O'); // 19/12 (12-52): chất hữu cơ cho vào ống chỉ có nước cất: tách lớp (khongTan), tạo bọt (xà phòng, chất giặt rửa) theo luật nhóm chức
   if (depth < 2) for (const pid of new Set(fresh)) if (t.items[pid].mol > EPS) out.push(...react(t, pid, depth + 1).filter((e) => e.kind === 'reaction')); // sản phẩm tan gặp chất còn dư trong ống
   if (!out.length && quiet) out.push(quiet);
   return out;

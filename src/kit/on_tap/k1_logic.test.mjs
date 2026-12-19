@@ -24,7 +24,7 @@ ok(nhanXet(5, 5).includes('đúng bằng') && nhanXet(8, 5).includes('chỉ cầ
   const { newTube: nt, add: ad } = await import('../../free/tubechem.js');
   const { buildModel } = await import('../../free/ionmodel.js');
   const src = readFileSync(new URL('./kinh_hat.js', import.meta.url), 'utf8');
-  const { electronChuyen } = new Function(src.slice(src.indexOf('const SUP'), src.indexOf('export function LENS_K1')).replace(/export /g, '') + '; return { electronChuyen };')();
+  const { electronChuyen } = await import('./k1_logic.js');
   const ec = (a, b) => { const t = nt(); ad(t, a, { mL: 2 }); const r = ad(t, b, { mL: 0.25 }); const e = r.events.find((x) => x.kind === 'reaction' && x.r.eq); return e ? electronChuyen(buildModel(e, t)) : 'khong_phan_ung'; };
   const ok = (c, m) => { if (!c) { console.error('SAI T12:', m); process.exit(1); } };
   const br = ec('NaBr', 'Cl2'); ok(br && br.n === 2 && br.from[0] === 'Br⁻' && br.to[0] === 'Cl₂', 'Cl₂ + 2Br⁻: 2 e từ Br⁻ sang Cl₂ ' + JSON.stringify(br));

@@ -14,7 +14,9 @@ export const DE = {
   question: "Bốn lọ không nhãn chứa hexane, ethylene, acetylene, toluene (hai lọ là chất khí). Với nước bromine, thuốc tím (đun nhẹ) và AgNO₃/NH₃, làm sao nhận ra cả bốn lọ bằng ít phép thử nhất?",
   chain: [["Nước bromine", "liên kết π: mất màu cam"], ["Thuốc tím, đun nhẹ", "toluene cũng làm mất màu"], ["AgNO₃/NH₃", "C≡C đầu mạch: kết tủa vàng"], ["Sát hạch", "đề mới, nộp một lần"]],
   disclaimer: "Bản dựng thử, chưa có giáo viên duyệt. Thể tích khí, số giọt và lượng thuốc thử do bài tự đặt; màu trên màn hình là minh hoạ. Hydrocarbon dễ cháy: đun cách xa lọ khí; bromine, toluene độc.",
-  min: 5, // máy tính (cây loại trừ xấu nhất)
+  min: 2, // máy tính (cây loại trừ xấu nhất), có tính thể khí/lỏng biết sẵn (19/12: lọ khí rỗng, ghi "chất khí"; hexane, toluene tách hai lớp theo luật chung khongTan)
+  mauBanDau: { hexane: 'lỏng', C2H4: 'khí', C2H2: 'khí', toluene: 'lỏng' }, // biết sẵn khi nhìn lọ, không tốn phép thử
+  banDauTen: 'Thể',
   mau: ['hexane', 'C2H4', 'C2H2', 'toluene'], // stemlabs: CSV dòng CHEM11-52
   thuoc: ['Br2', 'KMnO4', 'tollens'], // stemlabs: nước bromine, KMnO₄, AgNO₃/NH₃
   thuocTruoc: true,

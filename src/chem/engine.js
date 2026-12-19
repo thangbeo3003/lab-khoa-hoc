@@ -54,8 +54,12 @@ const E = {
   heat: (level = 'nhẹ') => ({ type: 'heat', level, text: `Toả nhiệt ${level}` }),
   coat: (metal, color) => ({ type: 'coat', metal, color, text: `Lớp ${VN[metal] || metal} màu ${color} bám lên bề mặt kim loại` }),
   quiet: () => ({ type: 'quiet', text: 'Không thấy thay đổi bằng mắt thường' }),
+  // 19/12 (ôn tập CHEM12-52): chất lỏng không tan nổi thành lớp trên; bọt khi lắc dung dịch xà phòng, chất giặt rửa; hai lớp tan vào nhau khi thuỷ phân hết.
+  layer: (what) => ({ type: 'layer', what, text: `Chất lỏng tách thành hai lớp, ${what} nổi ở lớp trên` }),
+  foam: (muc = 'nhiều') => ({ type: 'foam', muc, text: muc === 'ít' ? 'Lắc lên chỉ có ít bọt' : 'Lắc lên tạo nhiều bọt' }),
+  mix: () => ({ type: 'mix', text: 'Hai lớp tan vào nhau thành chất lỏng đồng nhất' }),
 };
-const FX_ORDER = ['ppt', 'gas', 'color', 'coat', 'dissolve', 'quiet', 'heat'];
+const FX_ORDER = ['ppt', 'gas', 'color', 'coat', 'layer', 'mix', 'foam', 'dissolve', 'quiet', 'heat'];
 const base = (a, b) => ({ a: a.id, b: b.id, title: `${pretty(a.f)} + ${pretty(b.f)}` });
 function rx(a, b, lhs, rhs, marks, effects, reason, extra = {}) {
   const eq = lhs ? equation(lhs, rhs, marks) : null;
@@ -292,7 +296,16 @@ function huuCoRule(A, B, o = {}) {
   if (!s.huu) return na(A, B);
   if (co(s, 'axit') && r.group !== 'organic') return na(A, B); // acetic acid với chất vô cơ: luật vô cơ của máy (ionRule) đã lo, tới đây là cặp chưa có
   if (r.group === 'indicator') return indicatorRule(r, s);
-  const id = r.id, ko = (why) => none(s, r, why);
+  // 19/12 · luật chung tách lớp: mẫu là chất lỏng không tan (khongTan) gặp dung dịch nước mà không phản ứng thì vẫn thấy hai lớp, mẫu nổi trên.
+  const tach = s.khongTan && !r.huu && r.group !== 'indicator', id = r.id;
+  const ko = (why) => (tach ? chiHieuUng(s, r, [E.layer(pretty(s.f))], `${why} ${pretty(s.f)} không tan trong nước và nhẹ hơn nước nên nổi thành lớp riêng ở trên.`) : none(s, r, why));
+  // 19/12 · xà phòng, chất giặt rửa (CHEM12-52; sach: Hoá 12 KNTT bài 2). Phép thử có lắc: nước → bọt; nước cứng (Ca²⁺) → xà phòng tạo cặn, ít bọt; chất giặt rửa vẫn nhiều bọt.
+  if (co(s, 'xaphong') || co(s, 'giatrua')) {
+    if (id === 'H2O') return chiHieuUng(s, r, [E.foam()], 'Phân tử có đuôi dài kị nước và đầu ưa nước. Khi lắc, chúng xếp ở mặt nước và bao lấy bọt không khí nên tạo nhiều bọt.');
+    if (id === 'CaCl2' && co(s, 'xaphong')) return rx(s, r, [{ f: 'C17H35COONa', n: 2 }, { f: 'CaCl2', n: 1 }], [{ f: '(C17H35COO)2Ca', n: 1 }, { f: 'NaCl', n: 2 }], { '(C17H35COO)2Ca': '↓' }, [E.ppt('(C17H35COO)2Ca', 'trắng', 'vón cục'), E.foam('ít')], 'Ion Ca²⁺ của nước cứng kết hợp với gốc stearate tạo calcium stearate không tan (cặn trắng). Xà phòng bị giữ lại trong cặn nên lắc chỉ có ít bọt.');
+    if (id === 'CaCl2') return chiHieuUng(s, r, [E.foam()], 'Muối calcium của chất giặt rửa tổng hợp vẫn tan trong nước, nên trong nước cứng chất giặt rửa vẫn tạo nhiều bọt và vẫn giặt sạch.');
+    if (id === 'NaOH') return ko('Xà phòng, chất giặt rửa không phản ứng thêm với NaOH loãng.');
+  }
   if (id === 'H2O') return ko('Chỉ pha loãng dung dịch.');
   if (id === 'tollens' && co(s, 'ank1')) return rx(s, r, ['C2H2', 'Ag(NH3)2OH'], ['C2Ag2', 'NH3', 'H2O'], { C2Ag2: '↓' }, [E.ppt('C2Ag2', 'vàng', 'mịn')], 'Nguyên tử H ở carbon nối ba đầu mạch linh động, bị ion bạc thay thế tạo bạc acetylide C₂Ag₂ kết tủa vàng.');
   if (id === 'tollens') {
@@ -314,6 +327,8 @@ function huuCoRule(A, B, o = {}) {
   }
   if (id === 'Br2' && co(s, 'anken')) return rx(s, r, ['C2H4', 'Br2'], ['C2H4Br2'], {}, [E.color('cam', 'không màu', '#dcecf5')], 'Liên kết π của C=C mở ra, cộng bromine: nước bromine mất màu.');
   if (id === 'Br2' && co(s, 'ankin')) return rx(s, r, ['C2H2', 'Br2'], ['C2H2Br4'], {}, [E.color('cam', 'không màu', '#dcecf5')], 'Hai liên kết π của C≡C cộng bromine: nước bromine mất màu.');
+  // 19/12: dầu ăn (triolein) là chất béo không no, gốc oleate có một nối đôi C=C nên làm mất màu nước bromine (sach: Hoá 12 KNTT bài 1, tính chất chất béo không no).
+  if (id === 'Br2' && co(s, 'chatbeo')) return rx(s, r, [{ f: '(C17H33COO)3C3H5', n: 1 }, { f: 'Br2', n: 3 }], [{ f: '(C17H33Br2COO)3C3H5', n: 1 }], {}, [E.color('cam', 'không màu', '#dcecf5'), E.layer(pretty(s.f))], 'Mỗi gốc oleate có một liên kết đôi C=C, cộng bromine nên nước bromine mất màu. Chất béo không tan, vẫn nổi thành lớp trên.');
   if (id === 'Br2' && (co(s, 'ankan') || co(s, 'toluen'))) return ko('Ở điều kiện thường không có phản ứng với nước bromine. Hydrocarbon không tan, nổi thành lớp trên và hút bớt bromine sang lớp đó.');
   if (id === 'Br2') {
     if (co(s, 'phenol')) return rx(s, r, ['C6H5OH', 'Br2'], ['C6H2Br3OH', 'HBr'], { C6H2Br3OH: '↓' }, [E.ppt('C6H2Br3OH', 'trắng', 'mịn'), E.color('cam', 'không màu', '#dcecf5')], 'Nhóm –OH hoạt hoá vòng benzene: bromine thế ngay 3 nguyên tử H, tạo 2,4,6-tribromophenol kết tủa trắng.');
@@ -324,6 +339,9 @@ function huuCoRule(A, B, o = {}) {
   if (id === 'I2') return co(s, 'tinhbot') ? chiHieuUng(s, r, [E.color('đỏ nâu nhạt', 'xanh tím', '#1e2550')], 'Phân tử tinh bột cuộn xoắn giữ các phân tử iodine bên trong, tạo màu xanh tím. Đun nóng thì màu mất, để nguội hiện lại.') : ko('Không có tinh bột nên iodine chỉ pha loãng, màu vàng nâu nhạt.');
   if (id === 'biure') return co(s, 'protein') ? chiHieuUng(s, r, [E.color('xanh lam rất nhạt', 'tím', '#7a3fa0')], 'Các liên kết peptide trong protein tạo phức với Cu²⁺ trong kiềm, cho màu tím (phản ứng màu biuret).') : ko(co(s, 'aminoacid') ? 'Amino acid chỉ có một nhóm –CO–NH– hoặc không có liên kết peptide nên không cho màu tím.' : 'Không có liên kết peptide nên không cho màu tím.');
   if (id === 'NaOH') {
+    // 19/12 (CHEM12-52; sach: Hoá 12 KNTT bài 1): thuỷ phân trong kiềm khi đun. Sản phẩm đều tan nên lớp ester, lớp dầu mất dần; lượng còn lại do sổ ống tính.
+    if (co(s, 'ester')) return o.nong ? rx(s, r, ['CH3COOC2H5', 'NaOH'], ['CH3COONa', 'C2H5OH'], {}, [E.mix()], 'Đun với kiềm, ester bị thuỷ phân thành CH₃COONa và C₂H₅OH đều tan trong nước, nên lớp ester mất dần.') : ko('Ở nhiệt độ thường phản ứng thuỷ phân xảy ra rất chậm, cần đun nóng.');
+    if (co(s, 'chatbeo')) return o.nong ? rx(s, r, [{ f: '(C17H33COO)3C3H5', n: 1 }, { f: 'NaOH', n: 3 }], [{ f: 'C17H33COONa', n: 3 }, { f: 'C3H5(OH)3', n: 1 }], {}, [E.mix()], 'Đun với kiềm, chất béo bị thuỷ phân thành muối của acid béo (xà phòng) và glycerol đều tan, nên lớp dầu mất dần (phản ứng xà phòng hoá).') : ko('Ở nhiệt độ thường phản ứng xà phòng hoá xảy ra rất chậm, cần đun nóng.');
     if (co(s, 'dxhal')) return o.nong ? rx(s, r, ['C2H5Br', 'NaOH'], ['C2H5OH', 'NaBr'], {}, [E.quiet()], 'Đun nóng với kiềm, nguyên tử Br bị nhóm –OH thế, giải phóng ion Br⁻ vào dung dịch.') : ko(CAN_NONG);
     if (co(s, 'phenol')) return rx(s, r, ['C6H5OH', 'NaOH'], ['C6H5ONa', 'H2O'], {}, [E.quiet()], 'Phenol có tính acid yếu, tác dụng với NaOH tạo sodium phenolate tan; không thấy thay đổi.');
     return ko('Không có phản ứng thấy được với dung dịch NaOH loãng.');

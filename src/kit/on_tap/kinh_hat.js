@@ -8,19 +8,13 @@ import { look } from '../../free/tubechem.js';
 import { h } from '../../shell/shell.js';
 import { MAU_HAT, MAU_LA, NHUA, mauHat, MAU_E } from '../hat/mau_hat.js';
 import { HAT_STYLE } from '../../free/process3d.js';
+import { electronChuyen } from './k1_logic.js';
 HAT_STYLE.mau = (el) => (el === 'X' ? '#8d949c' : mauHat(el)); HAT_STYLE.nhua = NHUA; /* màu + nhựa bóng của bài hạt; X = hạt chưa biết (xám) */
 
 const XAM = '#8d949c';
 /* Electron chuyển (E4): chỉ xét chất một nguyên tố (ion đơn, X₂, kim loại). Điện tích mỗi nguyên tử tăng = cho e (bị oxi hoá), giảm = nhận e.
    Phản ứng trao đổi, acid–base không đổi điện tích nên không có chấm electron (đúng luật mục 2d: hai loại phản ứng nhìn khác nhau). */
-const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
-export const dienTich = (label) => { const m = String(label).match(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/); if (!m) return 0; const v = m[1] ? Number([...m[1]].map((c) => SUP[c]).join('')) : 1; return m[2] === '⁺' ? v : -v; };
-const motNguyenTo = (plain) => { const els = new Set(String(plain).match(/[A-Z][a-z]?/g) || []); return els.size === 1 ? [...els][0] : null; };
-export function electronChuyen(m) { const sp = (x) => m.species[x.label] || { plain: '' }, from = [], to = []; let n = 0;
-  for (const x of m.lhs) { const el = motNguyenTo(sp(x).plain); if (!el) continue; const y = m.rhs.find((r) => motNguyenTo(sp(r).plain) === el); if (!y) continue;
-    const na = (String(sp(x).plain).match(/\d+$/) || [1])[0] * 1, q0 = dienTich(x.label) / na, q1 = dienTich(y.label) / ((String(sp(y).plain).match(/\d+$/) || [1])[0] * 1);
-    if (q1 > q0) { from.push(x.label); n += x.n * na * (q1 - q0); } else if (q1 < q0) to.push(x.label); }
-  return from.length && to.length ? { from, to, n: Math.round(n) } : null; }
+/* dienTich, electronChuyen: chuyển sang k1_logic.js (19/12) để chế độ đoán rồi kiểm chấm câu 'oxi hoá – khử', 'chất khử' bằng node. */
 const atom = (plain) => (plain.match(/[A-Z][a-z]?/g) || []).find((x) => x !== 'H' && x !== 'O') || (plain.match(/[A-Z][a-z]?/g) || ['H'])[0];
 const dau = (label) => (/[⁺]$/.test(label) ? '⁺' : /[⁻]$/.test(label) ? '⁻' : '');
 

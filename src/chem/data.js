@@ -123,10 +123,18 @@ export const CHEMS = [
   C('aniline', 'C6H5NH2', 'Aniline', 'organic', { conc: 0.1, ph: 7.4, color: 'không màu', molecular: true, huu: ['anilin'] }),
   // 19/12 · Hydrocarbon cho ôn tập CHEM11-52 (stemlabs: CSV dòng đó). Chất lỏng nguyên chất: nồng độ = khối lượng riêng / M (khoa_hoc: hexane 0,66 g/mL, toluene 0,867 g/mL).
   // khi: mẫu là chất khí, thêm vào ống bằng cách sục (tubechem add { khiMl }, V_m 24,79 L/mol ở 25 °C, 1 bar: khoa_hoc). Dấu hiệu theo bài chính 11-30 acetylene (MAU) và sach Hoá 11 KNTT bài 15–17.
-  C('hexane', 'C6H14', 'Hexane', 'organic', { conc: 7.6, color: 'không màu', molecular: true, huu: ['ankan'] }),
+  C('hexane', 'C6H14', 'Hexane', 'organic', { conc: 7.6, color: 'không màu', molecular: true, khongTan: true, huu: ['ankan'] }),
   C('C2H4', 'C2H4', 'Ethylene', 'organic', { khi: true, color: 'không màu', molecular: true, huu: ['anken'] }),
   C('C2H2', 'C2H2', 'Acetylene', 'organic', { khi: true, color: 'không màu', molecular: true, huu: ['ankin', 'ank1'] }),
-  C('toluene', 'C6H5CH3', 'Toluene', 'organic', { conc: 9.4, color: 'không màu', molecular: true, huu: ['toluen'] }),
+  C('toluene', 'C6H5CH3', 'Toluene', 'organic', { conc: 9.4, color: 'không màu', molecular: true, khongTan: true, huu: ['toluen'] }),
+  // 19/12 · Ester, chất béo, xà phòng, chất giặt rửa cho ôn tập CHEM12-52 (stemlabs: CSV dòng đó "ethyl acetate, dầu ăn, xà phòng, chất giặt rửa tổng hợp").
+  // Dầu ăn coi là triolein, xà phòng là sodium stearate, chất giặt rửa là sodium dodecylbenzenesulfonate (sach: Hoá 12 KNTT bài 1 ester – lipid, bài 2 xà phòng và chất giặt rửa).
+  // khongTan (19/12, luật chung): chất lỏng không tan trong nước và nhẹ hơn nước, nổi thành lớp trên (sach: Hoá 12 KNTT bài 1; Hoá 11 KNTT bài 15, 17 với hexane, toluene).
+  // Nồng độ chất nguyên chất = khối lượng riêng / M (khoa_hoc: ethyl acetate 0,902 g/mL, M 88,1; dầu ăn 0,91 g/mL, triolein M 885). Dung dịch xà phòng, chất giặt rửa 0,1 M: bai_tu_dat. pH xà phòng ~9: khoa_hoc.
+  C('etylaxetat', 'CH3COOC2H5', 'Ethyl acetate', 'organic', { conc: 10.2, color: 'không màu', molecular: true, khongTan: true, huu: ['ester'] }),
+  C('dauan', '(C17H33COO)3C3H5', 'Dầu ăn (triolein)', 'organic', { conc: 1.03, color: 'vàng nhạt', hex: '#f1e3a0', molecular: true, khongTan: true, huu: ['chatbeo'] }),
+  C('xaphong', 'C17H35COONa', 'Dung dịch xà phòng (sodium stearate)', 'organic', { conc: 0.1, ph: 9, color: 'trắng đục rất nhạt', molecular: true, huu: ['xaphong'] }),
+  C('giatrua', 'C12H25C6H4SO3Na', 'Dung dịch chất giặt rửa tổng hợp', 'organic', { conc: 0.1, ph: 7, color: 'không màu', molecular: true, huu: ['giatrua'] }),
   // Thuốc thử hữu cơ (huuThuoc: không vào bảng công thức gốc của máy, vì trùng công thức với chất sẵn có hoặc với kết tủa Cu(OH)₂).
   C('tollens', 'Ag(NH3)2OH', 'Thuốc thử Tollens', 'organic', { conc: 0.25, color: 'không màu', huuThuoc: true }),
   C('CuOH2moi', 'Cu(OH)2', 'Cu(OH)₂ mới điều chế (CuSO₄ + NaOH)', 'organic', { conc: 0.1, color: 'xanh lam nhạt', hex: '#5aa9d6', huuThuoc: true }),
