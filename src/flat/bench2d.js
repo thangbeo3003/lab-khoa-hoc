@@ -2,10 +2,10 @@
 // Nền là ảnh phòng lab; dụng cụ thuỷ tinh là ảnh chụp trên nền xám 50% vẽ lên bằng phép trộn hard-light (xám = trong suốt);
 // chất lỏng, kết tủa, bọt khí, mẩu chất rắn, dòng chảy, ngọn lửa, giấy quỳ, que đóm, nhãn vẽ bằng mã. Mọi chuyển động chạy theo advance(dt).
 import { BY_ID } from '../chem/data.js';
-import { VIEN_KINH } from './nen_b2.js';
+import { VIEN_KINH, veNenB2 } from './nen_b2.js';
 import { pretty } from '../chem/formula.js';
 
-export const PPT_HEX = { 'đen': 0x1c1c1e, 'trắng': 0xf4f6f8, 'trắng xanh': 0xcfe3d6, 'trắng ngả vàng': 0xf1ecd0, 'vàng': 0xf0cf3a, 'xanh lam': 0x2b86e0, 'nâu đỏ': 0x9a4a2a, 'nâu đen': 0x3a2a22, 'xám': 0x8c9199 };
+export const PPT_HEX = { 'đen': 0x1c1c1e, 'trắng': 0xf4f6f8, 'trắng xanh': 0xcfe3d6, 'trắng ngả vàng': 0xf1ecd0, 'vàng': 0xf0cf3a, 'vàng nhạt': 0xefe3b0, 'xanh lam': 0x2b86e0, 'nâu đỏ': 0x9a4a2a, 'nâu đen': 0x3a2a22, 'xám': 0x8c9199, 'nâu': 0x6b3f22, 'lục xám': 0x6f8f6a, 'bạc sáng': 0xc9cdd2 }; /* 19/12: MnO₂, Cr(OH)₃, lớp bạc (MAU.bac bài 12-12) */
 const COAT = { 'đỏ': '#b5552e', 'trắng xám': '#c9ced4', 'xám': '#7f858c', 'trắng bạc': '#d3d8de' };
 const SOLID = { Zn: ['#9aa3ab', 'pebble'], Mg: ['#cfd4d9', 'strip'], Al: ['#d3d8de', 'strip'], Fe: ['#6e7379', 'nail'], Cu: ['#b5552e', 'strip'], Ag: ['#dfe3e8', 'strip'], Na: ['#cfd4d9', 'cube'], CaCO3: ['#e9e6dc', 'pebble'], CuO: ['#1c1c1e', 'powder'], MnO2: ['#2a2a2c', 'powder'], CaO: ['#f1efe8', 'powder'] };
 const AMBER = new Set(['AgNO3', 'KMnO4', 'H2O2', 'KI']);
@@ -188,7 +188,7 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     let slot = SLOTS.find((s) => !s.id), evicted = null;
     if (!slot) { const old = Object.values(bottles).filter((b) => b.id !== selId && !b.busy && !keep.includes(b.id)).sort((a, b) => a.used - b.used)[0]; if (!old) return { evicted: null, full: true }; evicted = old.id; slot = old.slot; putAway(old.id); }
     const kind = kindOf(id), h = kind === 'wash' ? 0 : HB; slot.id = id;
-    bottles[id] = { id, kind, slot, x: slot.x, y: BY, mx: slot.x, my: BY - h, rot: 0, fill: 0.62, stopOn: 1, lift: 0, pop: 0, used: clock, busy: false };
+    bottles[id] = { id, kind, slot, x: slot.x, y: BY, mx: slot.x, my: BY - h, rot: 0, fill: BY_ID[id].khi ? 0 : 0.62, /* 19/12: lọ khí rỗng */ stopOn: 1, lift: 0, pop: 0, used: clock, busy: false };
     return { evicted };
   }
   function putAway(id) { const b = bottles[id]; if (!b || b.busy) return false; if (FX.dropper && FX.dropper.id === id) FX.dropper = null; b.slot.id = null; delete bottles[id]; if (selId === id) selId = null; return true; }
@@ -329,6 +329,21 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     play([{ dur: 0.45, fn: (k) => { R.a = Math.min(1, k * 2); R.x = lerp(far.x, T.x, k); R.y = lerp(far.y, tip, k); } },
       { dur: 1.6, lin: true, start() { T.resuspend(); }, fn: (k) => { const w = Math.sin(k * Math.PI * 6) * Math.sin(Math.min(1, k * 4) * Math.PI / 2); R.x = T.x + w * amp; R.rot = rot0 + (wide ? 0.06 : 0.02) * Math.cos(k * Math.PI * 6); } },
       { dur: 0.45, fn: (k) => { R.x = lerp(T.x, far.x, k); R.y = lerp(tip, far.y, k); R.a = 1 - k; } }], () => { FX.rod = null; if (onDone) onDone(); }); }
+  // Thử màu ngọn lửa (19/12, bài ôn tập CHEM12-58): dây platin nhúng vào dung dịch trong ống rồi đưa vào ngọn lửa đèn cồn; lửa nhuốm màu hex trong 2,4 s.
+  // Màu lửa do nơi gọi đưa vào (bài gốc 12-04 h12_mau_ngon_lua/model.js MAU_ION); hex null: lửa không đổi màu.
+  function flameTest(ti, hex, onDone) { stowDropper(); const T = tubes[ti], by = T.by ?? TUBE_BY, wick = SPOT.y - 8.2 * PPC, mouth = { x: T.x, y: mouthY(T) - 0.4 * PPC },
+      dip = { x: T.x, y: by - MT.floor * sT - Math.max(0.25, levelCm(T.mL) * 0.5) * PPC }, rest = { x: SPOT.x + 4.5 * PPC, y: wick - 7 * PPC }, inF = { x: SPOT.x + 0.1 * PPC, y: wick - 1.3 * PPC }, W = FX.wire = { x: rest.x, y: rest.y, a: 0 };
+    play([{ dur: 0.3, fn: (k) => { FX.lamp = k; W.a = k; } }, { dur: 0.5, start() { FX.flame = 1; }, fn: (k) => { W.x = lerp(rest.x, mouth.x, k); W.y = lerp(rest.y, mouth.y, k); } },
+      { dur: 0.35, fn: (k) => { W.y = lerp(mouth.y, dip.y, k); } }, { dur: 0.35, fn: (k) => { W.y = lerp(dip.y, mouth.y, k); } },
+      { dur: 0.6, fn: (k) => { W.x = lerp(mouth.x, inF.x, k); W.y = lerp(mouth.y, inF.y, k); } },
+      { dur: 2.4, lin: true, start() { FX.flameHex = hex || null; }, fn: () => {} },
+      { dur: 0.5, start() { FX.flameHex = null; }, fn: (k) => { W.x = lerp(inF.x, rest.x, k); W.y = lerp(inF.y, rest.y, k); W.a = 1 - k; } },
+      { dur: 0.3, start() { FX.flame = 0; }, fn: (k) => { FX.lamp = 1 - k; } }], () => { FX.wire = null; FX.lamp = 0; FX.flameHex = null; if (onDone) onDone(); }); }
+  // 19/12 · Sục khí (ôn tập 11-52): ống dẫn thuỷ tinh từ miệng lọ khí vòng qua, cắm sâu tới gần đáy ống nghiệm; khí sủi qua dung dịch thuốc thử.
+  function sucKhi(ti, id, onDone) { stowDropper(); const T = tubes[ti], b = bottles[id]; if (!b) { if (onDone) onDone(); return; }
+    const top = mouthY(T) - 3.4 * PPC, bot = (T.by ?? TUBE_BY) - MT.floor * sT - 0.45 * PPC, D = FX.ongDan = { pts: [[b.mx, b.my - 0.2 * PPC], [b.mx, top], [T.x, top], [T.x, bot]], a: 0, k: 0 };
+    play([{ dur: 0.3, fn: (k) => { D.a = k; } }, { dur: 0.8, fn: (k) => { D.k = k; } }, { dur: 2.6, lin: true, start() { T.gas(0.9, 2.6); }, fn: () => {} },
+      { dur: 0.4, fn: (k) => { D.a = 1 - k; } }], () => { FX.ongDan = null; if (onDone) onDone(); }); }
   function heatTube(ti, onHot, onDone) { if (tubes[ti].kind !== 'tube') { heatVessel(ti, onHot, onDone); return; } stowDropper(); const T = tubes[ti], P = T.pose = { x: T.x, y: TUBE_BY, rot: 0 }, th = 0.85, wick = SPOT.y - 8.2 * PPC, at = { x: SPOT.x - 0.1 * PPC, y: wick - 2.3 * PPC }, up = { x: T.x, y: TUBE_BY - CLEAR_RISE };
     FX.holder = { T, a: 0 };
     play([{ dur: 0.3, fn: (k) => { FX.holder.a = k; FX.lamp = k; } }, { dur: 0.4, fn: (k) => { P.y = lerp(TUBE_BY, up.y, k); } },
@@ -387,7 +402,7 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     ctx.restore();
     if (T.stream2) { const q = T.stream2, w = 0.3 * PPC; ctx.fillStyle = rgba(q.col, 0.7, 0.95); ctx.beginPath(); ctx.roundRect(q.x - w / 2, q.y0, w, q.y1 - q.y0, w / 2); ctx.fill(); }
   }
-  function label(b, hw, hb) { const lw = hw * 1.62, lh = hb * 0.36, ly = -hb * 0.52, t = b.id === 'pp' ? 'PP' : pretty(BY_ID[b.id].f), c = BY_ID[b.id], sub = FLAT_CONC.text && c.conc ? FLAT_CONC.text(b.id) : b.id === 'H2O' ? 'nước cất' : b.id === 'H2O2' ? '3%' : c.conc ? `${String(c.conc).replace('.', ',')} M` : b.kind === 'jar' ? 'chất rắn' : 'chỉ thị';
+  function label(b, hw, hb) { const lw = hw * 1.62, lh = hb * 0.36, ly = -hb * 0.52, t = (FLAT_CONC.title && FLAT_CONC.title(b.id)) || (b.id === 'pp' ? 'PP' : pretty(BY_ID[b.id].f)), c = BY_ID[b.id], sub = FLAT_CONC.text && (c.conc || c.khi) ? FLAT_CONC.text(b.id) : b.id === 'H2O' ? 'nước cất' : b.id === 'H2O2' ? '3%' : c.conc ? `${String(c.conc).replace('.', ',')} M` : b.kind === 'jar' ? 'chất rắn' : c.khi ? 'chất khí' : 'chỉ thị'; /* 19/12: lọ khí */
     ctx.save(); ctx.beginPath(); ctx.roundRect(-lw / 2, ly, lw, lh, lh * 0.06); ctx.fillStyle = 'rgba(252,253,254,0.97)'; ctx.fill(); ctx.clip(); ctx.fillStyle = '#2f6fd0'; ctx.fillRect(-lw / 2, ly, lw, lh * 0.09);
     ctx.fillStyle = '#16324f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; let fs = lh * 0.36; ctx.font = `700 ${fs}px ${FONT}`; const tw = ctx.measureText(t).width; if (tw > lw * 0.84) { fs *= (lw * 0.84) / tw; ctx.font = `700 ${fs}px ${FONT}`; } ctx.fillText(t, 0, ly + lh * 0.5); ctx.font = `500 ${lh * 0.17}px ${FONT}`; ctx.fillStyle = '#52657a'; ctx.fillText(sub, 0, ly + lh * 0.8);
     const sh = ctx.createLinearGradient(-lw / 2, 0, lw / 2, 0); sh.addColorStop(0, 'rgba(20,30,45,0.22)'); sh.addColorStop(0.2, 'rgba(20,30,45,0)'); sh.addColorStop(0.75, 'rgba(20,30,45,0)'); sh.addColorStop(1, 'rgba(20,30,45,0.26)'); ctx.fillStyle = sh; ctx.fillRect(-lw / 2, ly, lw, lh); ctx.restore(); }
@@ -417,7 +432,7 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
   function tag(T) { const [t1, t2] = (T.tag || '').split('\n'), on = T.i === active, x = T.x, TAGY = T.tagY; ctx.save(); const F = (w, k) => `${w} ${TS * k}px ${FONT}`; ctx.font = F(700, 1); const w = Math.max(ctx.measureText(t1 || '').width, t2 ? TS * 2.9 : 0) + TS * 0.9, h = TS * (t2 ? 2.75 : 1.7);
     if (awaiting && !seq) { ctx.beginPath(); ctx.roundRect(x - w / 2 - 2, TAGY - TS * 0.85 - 2, w + 4, h + 4, TS * 0.55); ctx.strokeStyle = `rgba(${TH.accent},${0.55 + 0.4 * Math.sin(T0 * 4)})`; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.beginPath(); ctx.roundRect(x - w / 2, TAGY - TS * 0.85, w, h, TS * 0.5); ctx.fillStyle = on ? TH.tagOn : 'rgba(16,26,42,0.82)'; ctx.fill(); if (on && TH.tagOnLine) { ctx.lineWidth = Math.max(1.5, 0.07 * PPC); ctx.strokeStyle = TH.tagOnLine; ctx.stroke(); } ctx.fillStyle = on ? TH.tagOnInk : '#f2f5f9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t1 || '', x, TAGY + TS * 0.04); if (t2) { ctx.font = F(500, 0.8); ctx.globalAlpha = 0.85; ctx.fillText(t2, x, TAGY + TS * 1.12); } ctx.restore(); T.tagBox = [x - w / 2, TAGY - TS * 0.85, w, h]; }
-  function flame(x, y, k) { if (k <= 0.02) return; const h = 2.5 * PPC * k * (1 + 0.06 * Math.sin(T0 * 23)), w = 0.6 * PPC * Math.sqrt(k); ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'screen'; for (const [q, c] of [[1, 'rgba(255,150,40,0.85)'], [0.6, 'rgba(255,225,120,0.9)'], [0.3, 'rgba(120,170,255,0.75)']]) { ctx.beginPath(); ctx.moveTo(0, -h * q); ctx.bezierCurveTo(w * q * 1.1, -h * q * 0.45, w * q, 0, 0, 0.1 * PPC); ctx.bezierCurveTo(-w * q, 0, -w * q * 1.1, -h * q * 0.45, 0, -h * q); ctx.fillStyle = c; ctx.fill(); } ctx.restore(); }
+  function flame(x, y, k) { if (k <= 0.02) return; const h = 2.5 * PPC * k * (1 + 0.06 * Math.sin(T0 * 23)), w = 0.6 * PPC * Math.sqrt(k); ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'screen'; const fh = FX.flameHex, rgb = fh && [1, 3, 5].map((i) => parseInt(fh.slice(i, i + 2), 16)).join(','); for (const [q, c] of fh ? [[1.25, `rgba(${rgb},0.9)`], [0.75, `rgba(${rgb},0.85)`], [0.3, 'rgba(120,170,255,0.6)']] : [[1, 'rgba(255,150,40,0.85)'], [0.6, 'rgba(255,225,120,0.9)'], [0.3, 'rgba(120,170,255,0.75)']]) { ctx.beginPath(); ctx.moveTo(0, -h * q); ctx.bezierCurveTo(w * q * 1.1, -h * q * 0.45, w * q, 0, 0, 0.1 * PPC); ctx.bezierCurveTo(-w * q, 0, -w * q * 1.1, -h * q * 0.45, 0, -h * q); ctx.fillStyle = c; ctx.fill(); } ctx.restore(); }
   // Chùm sáng nối ống đang chọn với kính lúp: cho thấy kính đang soi đúng chỗ nào.
   function beam() { if (!lensGeo || Math.abs(Z.z - 1) > 0.03) return; const T = tubes[active]; if (T.pose) return; const lx = (lensGeo.fx * cv.width - VIEW[4]) / VIEW[0], ly = (lensGeo.fy * cv.height - VIEW[5]) / VIEW[3], lr = (lensGeo.fr * cv.width) / VIEW[0];
     const sx = T.x, sy = TUBE_BY - MT.floor * sT - Math.max(0.5, levelCm(T.mL) * 0.5) * PPC, d = Math.hypot(sx - lx, sy - ly); if (d <= lr * 1.05) return; const a = Math.atan2(sy - ly, sx - lx), b = Math.acos(lr / d), t1 = [lx + lr * Math.cos(a + b), ly + lr * Math.sin(a + b)], t2 = [lx + lr * Math.cos(a - b), ly + lr * Math.sin(a - b)];
@@ -500,7 +515,8 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(...VIEW); ctx.imageSmoothingQuality = 'high';
     // Nền: giữ gần cỡ thật để còn rõ phòng lab; hai bên lấp bằng bản lật gương, phía dưới kéo dài mặt bàn. Tính theo đúng vùng đang nhìn nên thu nhỏ dưới 100% vẫn kín.
     const vw = vw0 / Z.z, vh = vh0 / Z.z, vx = Z.x - vw / 2, vy = Z.y - vh / 2, kb = Math.max(1, (BASE - Math.min(top0, vy)) / BASE) * 1.01, bw = W * kb, bh = H * kb, by = BASE - BASE * kb, bx = CX - bw / 2;
-    if (BGT) bg2(vx, vy, vw, vh); else {
+    if (FLAT_NEN.b2) { VIEN_KINH.on = true; veNenB2(ctx, { R: { x: vx - 4, y: vy - 4, w: vw + 8, h: vh + 8 }, yBack: HOR, yEdge: BASE + 3.4 * PPC, SC: PPC, OX: CX, dpr: Math.min(window.devicePixelRatio || 1, 2) / sc }); } /* 19/12 (bài ôn tập K1, DEFINE_ON_TAP 2c): bàn Lab 2 trong bài học dùng nền hình B bản 2; trang Lab 2 không bật */
+    else if (BGT) bg2(vx, vy, vw, vh); else {
     for (let n = Math.floor((vx - bx) / bw); n <= Math.floor((vx + vw - bx) / bw); n++) { const x0 = bx + n * bw; if (n % 2) { ctx.save(); ctx.translate(x0 + bw + 0.5, by); ctx.scale(-1, 1); ctx.drawImage(IM.bg, 0, 0, bw + 1, bh); ctx.restore(); } else ctx.drawImage(IM.bg, x0, by, bw + 1, bh); }
     if (by + bh < vy + vh) ctx.drawImage(IM.bg, 0, H - 24, W, 22, vx - 4, by + bh - 2, vw + 8, vy + vh - (by + bh) + 6);
     }
@@ -517,6 +533,14 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     if (FX.lamp > 0.01 && ML && IM.lamp) { ctx.save(); ctx.globalAlpha = FX.lamp; shadow(SPOT.x, SPOT.y + 0.1 * PPC, 4.6 * PPC, 0.7 * PPC, 0.42); ctx.translate(SPOT.x, SPOT.y); glass('lamp', ML, sL); ctx.restore(); flame(SPOT.x, SPOT.y - 8.2 * PPC, FX.flame * FX.lamp); }
     if (FX.tripod > 0.01 && MTR && IM.tripod) { ctx.save(); ctx.globalAlpha = FX.tripod; ctx.translate(SPOT.x, SPOT.y); ctx.drawImage(IM.tripod, -MTR.cx * sTr, -MTR.bottom * sTr, MTR.w * sTr, MTR.h * sTr); ctx.restore(); } // kiềng vẽ sau ngọn lửa: lưới nằm trên lửa
     if (FX.filter && !ghost) drawFilter(FX.filter);
+    if (FX.ongDan) { const D = FX.ongDan, P = D.pts, seg = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), tot = seg.reduce((a, b) => a + b, 0); let left = tot * clamp(D.k, 0, 1);
+      const path = () => { ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); let L = left; for (let i = 1; i < P.length && L > 0; i++) { const f = Math.min(1, L / seg[i - 1]); ctx.lineTo(lerp(P[i - 1][0], P[i][0], f), lerp(P[i - 1][1], P[i][1], f)); L -= seg[i - 1]; } };
+      ctx.save(); ctx.globalAlpha = clamp(D.a, 0, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#aebcc6'; ctx.lineWidth = 0.34 * PPC; path(); ctx.stroke(); ctx.strokeStyle = '#eef4f7'; ctx.lineWidth = 0.14 * PPC; path(); ctx.stroke();
+      ctx.fillStyle = '#5b6168'; ctx.fillRect(P[0][0] - 0.55 * PPC, P[0][1] - 0.15 * PPC, 1.1 * PPC, 0.6 * PPC); ctx.restore(); } // ống dẫn khí thuỷ tinh + nút cao su trên lọ khí
+    if (FX.wire) { const W = FX.wire, hx = W.x + 4.2 * PPC, hy = W.y - 4.6 * PPC; ctx.save(); ctx.globalAlpha = clamp(W.a, 0, 1); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#a7aeb6'; ctx.lineWidth = Math.max(1, 0.09 * PPC); ctx.beginPath(); ctx.moveTo(W.x, W.y); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W.x, W.y + 0.18 * PPC, 0.2 * PPC, 0, 6.3); ctx.stroke();
+      ctx.strokeStyle = '#9a6b3f'; ctx.lineWidth = 0.38 * PPC; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 2.6 * PPC, hy - 2.8 * PPC); ctx.stroke(); ctx.restore(); } // dây platin cán gỗ (thử màu lửa)
     for (const T of moving) { drawTube(T); if (FX.holder && FX.holder.T === T && MH && IM.holder) { const P = T.pose, g = 0.78 * TL, gx = P.x + g * Math.sin(P.rot), gy = P.y - g * Math.cos(P.rot); ctx.save(); ctx.globalAlpha = FX.holder.a; ctx.translate(gx, gy); ctx.rotate(P.rot * 0.35); ctx.drawImage(IM.holder, -MH.jaw[0] * sH, -MH.jaw[1] * sH, MH.w * sH, MH.h * sH); ctx.restore(); } }
     for (const b of bs) if (b.busy) drawBottle(b);
     if (FX.rod && MRD && IM.rod) { const r = FX.rod; ctx.save(); ctx.globalAlpha = clamp(r.a, 0, 1); ctx.translate(r.x, r.y); ctx.rotate(r.rot); glass('rod', MRD, sRod); ctx.restore(); }
@@ -588,7 +612,7 @@ export function createFreeBench(host, { nameOf = (id) => id, theme = {} } = {}) 
     thumb, slotsFree: () => VSLOT.length - tubes.filter((v) => v.on && v.kind !== 'tube').length, assetOf: (k) => (IM[k] ? IM[k].src : null),
     stow(i) { const T = tubes[i]; if (!T || !T.on || T.kind === 'tube' || seq || T.mLto > 0.001) return false; T.on = false; T.reset(); T.tag = ''; if (active === i) active = 0; return true; }, setFlash(i, text, calm) { if (text) { flash.i = i; flash.text = text; flash.calm = !!calm; flash.hold = 2.8; flash.clear = false; } else flash.clear = true; },
     filter: ['funnel', 'filterpaper', 'stand', 'ring'].every((key) => IM[key]) ? filter : null,
-    pour, stopPour, arm, dropOne, disarm, stir, armed: () => (FX.dropper && FX.dropper.armed ? { id: FX.dropper.id, ti: FX.dropper.ti } : null), addSolid, shake, discard, litmusTest, splintTest, heatTube, thermoTest,
+    pour, stopPour, arm, dropOne, disarm, stir, sucKhi, armed: () => (FX.dropper && FX.dropper.armed ? { id: FX.dropper.id, ti: FX.dropper.ti } : null), addSolid, shake, discard, litmusTest, splintTest, heatTube, flameTest, thermoTest,
     busy: () => !!seq, onPick(cb) { pickCb = cb; }, onHover(cb) { hoverCb = cb; }, hovered: () => hover,
     shot: async (name) => { draw(); const res = await fetch('/__shot?name=' + name, { method: 'POST', body: await (await fetch(cv.toDataURL('image/jpeg', 0.93))).blob() }); return `${name}: ${res.status} ${cv.width}x${cv.height}`; } };
 }
@@ -630,4 +654,5 @@ export function drawFlatPiece(c, kind, col, r, seed = 1) {
 }
 export const FLAT_SOLID = SOLID;
 // Chữ nồng độ trên nhãn lọ (26/11): trang Thực hành (free/lab.js) đặt FLAT_CONC.text để nhãn viết đúng như tủ, ví dụ ẩn số minh hoạ chưa có nguồn. Không đặt thì như cũ.
-export const FLAT_CONC = { text: null };
+export const FLAT_CONC = { text: null, title: null }; /* title (19/12, ôn tập K1): chữ lớn trên nhãn lọ, ví dụ 'Lọ 3' cho lọ không nhãn; không đặt thì ghi công thức */
+export const FLAT_NEN = { b2: false }; /* 19/12: true = vẽ nền hình B bản 2 (flat/nen_b2.js) thay ảnh phòng Lab 2 */

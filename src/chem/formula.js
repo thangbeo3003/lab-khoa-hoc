@@ -3,7 +3,7 @@
 
 const SUB = '₀₁₂₃₄₅₆₇₈₉';
 const SUP = { '+': '⁺', '-': '⁻', 1: '', 2: '²', 3: '³', 4: '⁴' };
-export const MASS = { H: 1.008, C: 12.011, N: 14.007, O: 15.999, Na: 22.99, Mg: 24.305, Al: 26.982, S: 32.06, Cl: 35.45, K: 39.098, Ca: 40.078, Mn: 54.938, Fe: 55.845, Cu: 63.546, Zn: 65.38, Ag: 107.868, I: 126.904, Br: 79.904, Ba: 137.327, Pb: 207.2 };
+export const MASS = { H: 1.008, C: 12.011, N: 14.007, O: 15.999, F: 18.998, Na: 22.99, Mg: 24.305, Al: 26.982, S: 32.06, Cl: 35.45, K: 39.098, Ca: 40.078, Cr: 51.996, Mn: 54.938, Fe: 55.845, Cu: 63.546, Zn: 65.38, Ag: 107.868, I: 126.904, Br: 79.904, Ba: 137.327, Pb: 207.2 };
 
 export const pretty = (f) => f.replace(/\d/g, (d) => SUB[d]);
 export const prettyIon = (f, q) => pretty(f) + (SUP[Math.abs(q)] ?? '') + SUP[q > 0 ? '+' : '-'];
@@ -65,10 +65,13 @@ export function balance(lhs, rhs) {
   return ints.map((x) => Number(x / g));
 }
 
+const conserved = (L, R, co) => { const tot = {}; [...L, ...R].forEach((s, i) => { const k = i < L.length ? 1 : -1, c = parse(s.f); for (const [el, n] of Object.entries(c)) tot[el] = (tot[el] || 0) + k * co[i] * n; tot.q = (tot.q || 0) + k * co[i] * (s.q || 0); }); return Object.values(tot).every((v) => v === 0); };
 // Dựng phương trình đã cân bằng. marks: { 'Cu(OH)2': '↓', CO2: '↑' }
 export function equation(lhs, rhs, marks = {}) {
   const L = lhs.map((s) => (typeof s === 'string' ? { f: s } : s)), R = rhs.map((s) => (typeof s === 'string' ? { f: s } : s));
-  const co = balance(L, R); if (!co) return null;
+  // 19/12: phản ứng có nhiều bộ hệ số (iodoform) thì nơi gọi cho sẵn hệ số { f, n }; máy chỉ kiểm bảo toàn nguyên tố và điện tích.
+  const given = [...L, ...R].every((s) => Number.isInteger(s.n) && s.n > 0);
+  const co = given ? [...L, ...R].map((s) => s.n) : balance(L, R); if (!co || (given && !conserved(L, R, co))) return null;
   const side = (arr, off) => arr.map((s, i) => ({ coef: co[off + i], f: s.f, q: s.q || 0, mark: marks[s.f] || '' }));
   const lhsT = side(L, 0), rhsT = side(R, L.length);
   const show = (t) => (t.coef > 1 ? t.coef : '') + (t.q ? prettyIon(t.f, t.q) : pretty(t.f)) + t.mark;

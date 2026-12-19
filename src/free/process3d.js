@@ -8,7 +8,10 @@ import { ATOM, atomsOf, ION_PM } from './ionmodel.js';
 const R = 4.5, LV = 6.8, TOP = 9.4, T1 = 3.0, GAP = 1.25;
 const rnd = (a, b) => a + Math.random() * (b - a), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const SPH = new THREE.SphereGeometry(1, 28, 18), MATS = {};
-const matOf = (el) => MATS[el] || (MATS[el] = new THREE.MeshStandardMaterial({ color: (ATOM[el] || ['#9fb3c8'])[0], roughness: 0.32, metalness: 0.05 }));
+/* HAT_STYLE (19/12, bài ôn tập K1, DEFINE_ON_TAP 2d): trang nào đặt mau = hàm màu nguyên tố của bộ máy bài hạt (kit/hat/mau_hat.js) thì cầu dùng màu đó
+   và chất liệu nhựa bóng (nhua: roughness, clearcoat…). Không đặt (trang Lab 2) thì như cũ. */
+export const HAT_STYLE = { mau: null, nhua: null };
+const matOf = (el) => { const k = (HAT_STYLE.mau ? 'h:' : '') + el; return MATS[k] || (MATS[k] = HAT_STYLE.mau ? new THREE.MeshPhysicalMaterial({ color: HAT_STYLE.mau(el), ...(HAT_STYLE.nhua || { roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.12 }) }) : new THREE.MeshStandardMaterial({ color: (ATOM[el] || ['#9fb3c8'])[0], roughness: 0.32, metalness: 0.05 })); };
 const radOf = (el) => (ATOM[el] || [0, 0.55])[1];
 // Dựng một hạt từ công thức: nguyên tử trung tâm (không phải H, O) ở giữa, các nguyên tử khác xếp quanh theo số lượng: thẳng, gấp khúc (H₂O), tam giác, tứ diện.
 export function cluster(plain, ion = false) {

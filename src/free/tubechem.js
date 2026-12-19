@@ -36,6 +36,7 @@ export function add(t, id, amt) {
   const haz = hazardOf(t, id), carried = [];
   if (c.group === 'indicator') { if (!c.senses) t.indicator = id; } // thuốc thử nhận biết (hồ tinh bột) không chiếm chỗ chỉ thị pH
   else if (isSolid(id)) { const m = (PIECE[id] || PIECE_DEF).g / molarMass(c.f); it.mol += m; it.mol0 += m; it.pieces += 1; }
+  else if (c.khi) { const m = (amt.khiMl || 0) / 24790; it.mol += m; it.mol0 += m; } // 19/12: khí sục vào ống (mL khí ở 25 °C, V_m 24,79 L/mol, khoa_hoc); không thêm thể tích dung dịch
   else if (id !== 'H2O') { const m = (c.conc * amt.mL) / 1000; it.mol += m; it.mol0 += m;
     for (const [cid, k] of Object.entries(c.carry || {})) { const ci = item(t, cid), mc = (k * amt.mL) / 1000; ci.mol += mc; ci.mol0 += mc; carried.push(cid); } } // chất đi kèm trong cùng lọ (nước iodine có KI)
   if (isReagent(id)) events.push(...react(t, id, 0));
@@ -127,7 +128,7 @@ function land(t, r, ext, skip, fresh, solid) {
 }
 
 // Hai chất trong sổ gặp nhau: tính lượng phản ứng, cập nhật sổ. Trả về { event } nếu có phản ứng, { quiet } nếu máy trả "không phản ứng" hoặc "chưa có dữ liệu".
-function pair(t, id, y, fresh) {
+function pair(t, id, y, fresh, extra) {
   const metal = BY_ID[id].alkali ? id : BY_ID[y].alkali ? y : null, other = metal === id ? y : id;
   if (metal && other !== 'H2O' && BY_ID[other].group !== 'acid' && t.vol > 0) { // Na gặp dung dịch muối, base…: thực chất là Na + nước của dung dịch
     const w = predict(metal, other); if (w.kind === 'reaction' && w.eq && w.eq.lhs.some((x) => x.f === 'H2O')) return pair(t, metal, 'H2O', fresh); }
@@ -139,15 +140,20 @@ function pair(t, id, y, fresh) {
   const A = t.items[id], B = t.items[y] || { mol: 0 }, water = y === 'H2O', V = Math.max(t.vol, 1e-6) / 1000;
   const eqVol = (cid, x) => (BY_ID[cid].conc ? x.mol / BY_ID[cid].conc : 1);
   const opts = BY_ID[id].derived || BY_ID[y].derived ? { conc: { [id]: A.mol / V, [y]: B.mol / V } } : { volA: eqVol(id, A), volB: eqVol(y, B) }; // chất phát sinh không có nồng độ trên nhãn: đưa nồng độ thật trong ống
+  // 19/12: ống đã có H₂SO₄ thì phản ứng cần môi trường acid (luật 'fixed' của máy: KMnO₄ + Fe²⁺, H₂O₂ + I⁻…) được xảy ra; H₂SO₄ bị tiêu theo hệ số phương trình.
+  const AC = 'H2SO4', acid = id !== AC && y !== AC && t.items[AC]?.mol > EPS; if (acid) opts.medium = 'acid';
+  if (extra) Object.assign(opts, extra); // 19/12: { nong: true } khi đun (tubechem.heat)
   const r = predict(id, y, opts);
+  // 19/12: phản ứng màu không viết được phương trình phổ thông (tinh bột + iodine, biuret): chỉ ghi màu, không tiêu chất.
+  if (r.kind === 'reaction' && r.chiHieuUng) { const ext = Math.min(A.mol, B.mol); if (ext <= EPS) return {}; for (const e of r.effects) if (e.type === 'color' && e.hex) { const old = t.tints.find((q) => q.hex === e.hex); if (old) old.mol += ext; else t.tints.push({ hex: e.hex, name: e.to, mol: ext }); } return { event: { kind: 'reaction', r, a: id, b: y, extent: ext, made: [], used: {}, out: null, slow: false } }; }
   if (r.kind !== 'reaction' || !r.eq) return { quiet: { kind: r.kind, r, a: id, b: y } };
   if (metal) r.safety = ALKALI_SAFETY[other === 'H2O' ? 'water' : 'acid']; // kết quả predict là đối tượng mới mỗi lần gọi nên gắn thêm ở đây không ảnh hưởng máy
   const co = (cid) => r.eq.lhs.find((x) => x.f === BY_ID[cid].f)?.coef;
-  const ca = co(id), cb = water ? 0 : co(y), ext = Math.min(ca ? A.mol / ca : Infinity, cb ? B.mol / cb : Infinity); // nước cất là dung môi, coi như luôn dư
+  const ca = co(id), cb = water ? 0 : co(y), cc = acid && r.medium === 'acid' ? co(AC) : 0, ext = Math.min(ca ? A.mol / ca : Infinity, cb ? B.mol / cb : Infinity, cc ? t.items[AC].mol / cc : Infinity); // nước cất là dung môi, coi như luôn dư
   if (!isFinite(ext) || ext <= EPS) return {};
-  const lostA = ca ? take(A, ca * ext) : 0, lostB = cb ? take(B, cb * ext) : 0;
+  const lostA = ca ? take(A, ca * ext) : 0, lostB = cb ? take(B, cb * ext) : 0, lostC = cc ? take(t.items[AC], cc * ext) : 0;
   const made = land(t, r, ext, [id, y], fresh, isSolid(id) ? A : isSolid(y) ? B : null);
-  if (lostA > EPS) made.push({ f: BY_ID[id].f, mol: -lostA, mark: '' }); if (lostB > EPS) made.push({ f: BY_ID[y].f, mol: -lostB, mark: '' });
+  if (lostA > EPS) made.push({ f: BY_ID[id].f, mol: -lostA, mark: '' }); if (lostB > EPS) made.push({ f: BY_ID[y].f, mol: -lostB, mark: '' }); if (lostC > EPS) made.push({ f: BY_ID[AC].f, mol: -lostC, mark: '' });
   const e = { kind: 'reaction', r, a: id, b: y, extent: ext, made, used: { [id]: (ca || 0) * ext, [y]: (cb || 0) * ext }, out: A.mol <= EPS ? id : !water && B.mol <= EPS ? y : null, slow: isSolid(id) || isSolid(y) };
   if (id === 'CaO' && water) limeCap(t, e);
   return { event: e };
@@ -314,6 +320,14 @@ export function heat(t) {
   const cu = t.ppt.find((p) => p.f === 'Cu(OH)2' && p.mol > EPS);
   if (cu) { const mol = cu.mol, eq = equation(['Cu(OH)2'], ['CuO', 'H2O']); t.ppt = t.ppt.filter((p) => p !== cu); const old = t.ppt.find((p) => p.f === 'CuO'); if (old) old.mol += mol; else t.ppt.push({ f: 'CuO', mol, color: 'đen', form: 'mịn' });
     out.push({ kind: 'reaction', heat: true, title: 'Đun nóng Cu(OH)₂', extent: mol, made: [{ f: 'Cu(OH)2', mol: -mol, mark: '↓' }, { f: 'CuO', mol, mark: '↓' }], r: { eq, equation: eq.text + '  (đun nóng)', effects: [{ type: 'ppt', f: 'CuO', color: 'đen', form: 'mịn', text: 'Kết tủa xanh lam chuyển dần thành chất rắn màu đen (CuO)' }], reason: 'Copper(II) hydroxide không bền với nhiệt: khi đun nóng bị phân huỷ thành copper(II) oxide màu đen và nước.', notes: [] } }); }
+  // 19/12 (ôn tập CHEM11-50): urea bị kiềm nóng thuỷ phân, giải phóng NH₃ (khoa_hoc): CO(NH₂)₂ + 2NaOH → Na₂CO₃ + 2NH₃↑.
+  { const u = t.items.urea, b = t.items.NaOH; if (u && b && u.mol > EPS && b.mol > EPS) { const ext = Math.min(u.mol, b.mol / 2), eq = equation(['CO(NH2)2', 'NaOH'], ['Na2CO3', 'NH3'], { NH3: '↑' }); u.mol -= ext; b.mol -= 2 * ext;
+    item(t, 'Na2CO3').mol += ext; t.gasTotal += 2 * ext; t.lastGas = 'NH3';
+    out.push({ kind: 'reaction', heat: true, title: 'Đun nóng urea + NaOH', extent: ext, made: [{ f: 'NH3', mol: 2 * ext, mark: '↑' }], r: { eq, equation: eq.text + '  (đun nóng)', effects: [{ type: 'gas', f: 'NH3', name: 'ammonia', smell: 'khai', text: 'Có khí mùi khai thoát ra (NH₃), làm giấy quỳ ẩm hoá xanh' }], phenomenon: 'Có khí mùi khai thoát ra (NH₃).', reason: 'Kiềm nóng thuỷ phân urea, giải phóng khí ammonia.', notes: [] } }); } }
+  // 19/12: phản ứng hữu cơ cần đun (Tollens, thuỷ phân dẫn xuất halogen): xét lại từng cặp chất trong ống với opts.nong.
+  { const ids = t.order.filter((z) => t.items[z]?.mol > EPS && BY_ID[z].group === 'organic'), fresh = [];
+    for (const a of ids) for (const b of t.order) { if (a === b || !(t.items[a]?.mol > EPS) || !(t.items[b]?.mol > EPS) || (BY_ID[b].group === 'organic' && ids.indexOf(b) < ids.indexOf(a))) continue;
+      const w = pair(t, a, b, fresh, { nong: true }); if (w.event) out.push({ ...w.event, heat: true, title: w.event.r.title + ' (đun cách thuỷ)' }); } }
   for (const [sid, carb] of [['CaCl2', 'CaCO3'], ['BaCl2', 'BaCO3']]) { const a = t.items.NaHCO3, b = t.items[sid]; if (!a || !b || a.mol <= EPS || b.mol <= EPS) continue;
     const ext = Math.min(a.mol / 2, b.mol), eq = equation(['NaHCO3', BY_ID[sid].f], [carb, 'NaCl', 'CO2', 'H2O'], { [carb]: '↓', CO2: '↑' }); a.mol -= 2 * ext; b.mol -= ext;
     const nacl = item(t, 'NaCl'); nacl.mol += 2 * ext; t.ppt.push({ f: carb, mol: ext, color: 'trắng', form: 'mịn' }); t.gasTotal += ext; t.lastGas = 'CO2';

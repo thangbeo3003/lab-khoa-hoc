@@ -86,7 +86,7 @@ T('MnO2', 'HCl', 'none'); T('Zn', 'Fe', 'na'); T('KMnO4', 'HCl', 'na'); T('Mg', 
 // 4) Chất phát sinh trong ống (S3, 21/11): sản phẩm tan và kết tủa không có trong tủ.
 { const dIds = DERIVED.map((d) => d.id), salts = DERIVED.filter((d) => d.group === 'salt');
   if (new Set(dIds).size !== dIds.length || dIds.some((id) => ids.includes(id))) bad('mã chất phát sinh bị trùng');
-  if (CHEMS.some((c) => c.derived) || CHEMS.length !== 46) bad('chất phát sinh không được lẫn vào tủ (CHEMS)');
+  if (CHEMS.some((c) => c.derived) || CHEMS.length !== 78) bad('chất phát sinh không được lẫn vào tủ (CHEMS)');
   for (const d of DERIVED) { try { parse(d.f); } catch (e) { bad(`chất phát sinh ${d.f}: ${e.message}`); } if (BY_ID[d.id] !== d || !d.name || !d.color) bad(`chất phát sinh ${d.f}: thiếu trường`);
     if (d.group === 'salt' ? soluteId(d.f) !== d.id || !d.ions : pptId(d.f) !== d.id) bad(`chất phát sinh ${d.f}: tra mã sai`); }
   for (const f of ['ZnCl2', 'FeCl2', 'CuCl2', 'Cu(NO3)2', 'Fe(NO3)3', 'Al2(SO4)3', 'CH3COONa', 'CaSO4', 'KNO3']) if (!soluteId(f)) bad(`${f} phải là chất tan được sổ theo dõi`);
@@ -129,8 +129,8 @@ T('MnO2', 'HCl', 'none'); T('Zn', 'Fe', 'na'); T('KMnO4', 'HCl', 'na'); T('Mg', 
   for (const f of ppts) for (const x of ids) { n++; let r; try { r = predictPpt(f, x); } catch (e) { bad(`kết tủa ${f} + ${x}: ${e.message}`); continue; }
     if (!r || !['reaction', 'none', 'na'].includes(r.kind) || r.bug || !r.reason) { bad(`kết tủa ${f} + ${x}: kết quả lạ`); continue; }
     if (r.kind === 'reaction') { rxn++; const L = atoms(r.eq.lhs), R = atoms(r.eq.rhs); for (const el of new Set([...Object.keys(L), ...Object.keys(R)])) if (L[el] !== R[el]) bad(`kết tủa ${f} + ${x}: lệch ${el} trong ${r.eq.text}`);
-      const d = BY_ID[pptId(f)]; if (d.derived && !['acid'].includes(BY_ID[x].group) && x !== 'NaOH') bad(`kết tủa ${f} + ${x}: phản ứng ngoài phạm vi có nguồn`); } }
-  if (Object.keys(PPT_ACID).length !== 9 || Object.keys(PPT_BASE_INERT).length !== 3 || Object.keys(PPT_INERT).length !== 2) bad('bảng nguồn kết tủa đổi số dòng: cập nhật mục 5.2 của L2_LOGIC_CONG_THUC.md rồi sửa phép kiểm này');
+      const d = BY_ID[pptId(f)]; if (d.derived && !['acid'].includes(BY_ID[x].group) && x !== 'NaOH' && !(x === 'NH3' && f === 'Cu(OH)2')) bad(`kết tủa ${f} + ${x}: phản ứng ngoài phạm vi có nguồn`); } }
+  if (Object.keys(PPT_ACID).length !== 9 || Object.keys(PPT_BASE_INERT).length !== 4 || Object.keys(PPT_INERT).length !== 2) bad('bảng nguồn kết tủa đổi số dòng: cập nhật mục 5.2 của L2_LOGIC_CONG_THUC.md rồi sửa phép kiểm này');
   console.log(`Kết tủa gặp chất tan: đã xét ${n} cặp (${rxn} có phản ứng), phương trình đều cân bằng.`); }
 
 if (process.argv.includes('--table')) for (const r of table) console.log(`${r.kind.padEnd(8)} ${r.title.padEnd(26)} ${r.equation || ''} ${r.equation2 ? ' ; ' + r.equation2 : ''} | ${r.phenomenon} | ${r.reason}${r.notes.length ? ' | GHI CHÚ: ' + r.notes.join(' ') : ''}`);

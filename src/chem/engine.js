@@ -27,11 +27,11 @@ export function compound(catId, anId) {
 // Sản phẩm tan (ZnCl₂, FeCl₂, Cu(NO₃)₂…) và kết tủa (Cu(OH)₂, BaSO₄…) được ghi vào BY_ID với derived: true để sổ ống nghiệm
 // theo dõi và cho phản ứng tiếp bằng CHÍNH các bảng ion của máy. Không nằm trong CHEMS nên không hiện trong tủ và không đổi 780 cặp của bài kiểm.
 // Không tự sinh muối của OH⁻, CO₃²⁻, HCO₃⁻, MnO₄⁻ (pH và tính oxi hoá chưa có dữ liệu) và các cặp ion trong NA_PAIRS.
-const CAT_NAME = { Na: 'Sodium', K: 'Potassium', NH4: 'Ammonium', Ag: 'Silver', Ba: 'Barium', Ca: 'Calcium', Mg: 'Magnesium', Zn: 'Zinc', Cu: 'Copper(II)', Fe2: 'Iron(II)', Fe3: 'Iron(III)', Al: 'Aluminium', Pb: 'Lead(II)' };
+const CAT_NAME = { Na: 'Sodium', K: 'Potassium', NH4: 'Ammonium', Ag: 'Silver', Ba: 'Barium', Ca: 'Calcium', Mg: 'Magnesium', Zn: 'Zinc', Cu: 'Copper(II)', Fe2: 'Iron(II)', Fe3: 'Iron(III)', Al: 'Aluminium', Pb: 'Lead(II)', Cr3: 'Chromium(III)', Mn2: 'Manganese(II)' };
 const AN_NAME = { Cl: 'chloride', NO3: 'nitrate', SO4: 'sulfate', CO3: 'carbonate', HCO3: 'hydrogencarbonate', OH: 'hydroxide', I: 'iodide', CH3COO: 'acetate', MnO4: 'permanganate', SCN: 'thiocyanate', Br: 'bromide' };
 // Màu của cation trong dung dịch: lấy đúng màu đã khai cho muối cùng cation trong tủ (không thêm màu mới).
-const ION_LOOK = { Cu: BY_ID.CuSO4, Fe2: BY_ID.FeSO4, Fe3: BY_ID.FeCl3 };
-const STOCK_F = Object.fromEntries(CHEMS.filter((c) => c.group !== 'indicator').map((c) => [c.f, c.id]));
+const ION_LOOK = { Cu: BY_ID.CuSO4, Fe2: BY_ID.FeSO4, Fe3: BY_ID.FeCl3, Cr3: BY_ID.Cr2SO43, Mn2: BY_ID.MnSO4 };
+const STOCK_F = Object.fromEntries(CHEMS.filter((c) => c.group !== 'indicator' && !c.huuThuoc).map((c) => [c.f, c.id]));
 const SOLUTE_ID = Object.fromEntries(CHEMS.filter((c) => c.conc && (c.ions || c.halogen)).map((c) => [c.f, c.id])), PPT_ID = { ...STOCK_F }; // halogen sinh ra (Br₂, I₂) là chất tan sổ ống theo dõi được
 export const PAIR_OF = {}, DERIVED = [];
 const derive = (f, extra) => { const id = f.replace(/[()[\]]/g, ''); if (BY_ID[id]) throw new Error(`Trùng mã chất phát sinh: ${id}`); const c = { id, f, derived: true, ...extra }; BY_ID[id] = c; DERIVED.push(c); return id; };
@@ -48,7 +48,7 @@ export const pptId = (f) => PPT_ID[f] || null; // kết tủa này ứng với m
 // ---------- hiệu ứng: mỗi phản ứng được diễn bằng tổ hợp các dạng này ----------
 const E = {
   ppt: (f, color, form = '') => ({ type: 'ppt', f, color, form, text: `Xuất hiện kết tủa ${color}${form ? ', dạng ' + form : ''} (${pretty(f)})` }),
-  gas: (f, name, o = {}) => ({ type: 'gas', f, name, color: o.color || 'không màu', rate: o.rate || 'vừa', text: `Sủi bọt khí ${o.color || 'không màu'} (${name})${o.smell ? ', mùi ' + o.smell : ''}${o.rate ? ', ' + o.rate : ''}` }),
+  gas: (f, name, o = {}) => ({ type: 'gas', f, name, color: o.color || 'không màu', rate: o.rate || 'vừa', ...(o.smell ? { smell: o.smell } : {}), text: `Sủi bọt khí ${o.color || 'không màu'} (${name})${o.smell ? ', mùi ' + o.smell : ''}${o.rate ? ', ' + o.rate : ''}` }),
   color: (from, to, hex) => ({ type: 'color', from, to, hex, text: `Dung dịch chuyển từ ${from} sang ${to}` }),
   dissolve: (what) => ({ type: 'dissolve', what, text: `${what} tan dần` }),
   heat: (level = 'nhẹ') => ({ type: 'heat', level, text: `Toả nhiệt ${level}` }),
@@ -100,9 +100,13 @@ ex('H2O2', 'FeCl3', (a, b) => note(rx(a, b, ['H2O2'], ['H2O', 'O2'], P['↑']('O
 // Ba phản ứng sinh I₂ ở trên lấy màu của iodine trong dung dịch iodide từ lọ nước iodine (25/11), để sổ ống gán màu cho đúng chất I₂.
 // Phản ứng oxi hoá khử cần môi trường acid (thêm H2SO4 loãng).
 const NEED_ACID = 'Cần thêm môi trường acid (vài giọt H₂SO₄ loãng) thì phản ứng mới xảy ra rõ.';
+// Hydroxide lưỡng tính tan trong NaOH dư: sản phẩm, phương trình ion, màu dung dịch sau khi tan (Cr: khoa_hoc, thiet_ke_bai/CHEM12-59.md mục 6).
+const AMPH = { 1: { p: 'Na[Al(OH)4]', ionic: 'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻' }, 2: { p: 'Na2[Zn(OH)4]', ionic: 'Zn(OH)₂ + 2OH⁻ → [Zn(OH)₄]²⁻' }, 3: { p: 'Na[Cr(OH)4]', ionic: 'Cr(OH)₃ + OH⁻ → [Cr(OH)₄]⁻', mau: 'xanh lục', hex: '#2e9e5b' } };
 const fixed = (a, b, lhs, rhs, marks, effects, reason, opts) => (opts.medium === 'acid' ? rx(a, b, lhs, rhs, marks, effects, reason, { medium: 'acid' }) : { ...na(a, b, NEED_ACID), needs: 'acid' });
 ex('FeSO4', 'KMnO4', (a, b, o) => fixed(a, b, ['KMnO4', 'FeSO4', 'H2SO4'], ['Fe2(SO4)3', 'K2SO4', 'MnSO4', 'H2O'], {}, [E.color('tím', 'vàng rất nhạt', '#f2e6b8')], 'Trong môi trường acid, MnO₄⁻ (tím) oxi hoá Fe²⁺ thành Fe³⁺ và bị khử về Mn²⁺ gần như không màu.', o));
 ex('H2O2', 'KI', (a, b, o) => fixed(a, b, ['H2O2', 'KI', 'H2SO4'], ['I2', 'K2SO4', 'H2O'], {}, [E.color('không màu', BY_ID.I2.color, BY_ID.I2.hex)], 'Trong môi trường acid, hydrogen peroxide oxi hoá I⁻ thành I₂ (màu nâu).', o));
+// 19/12 (CHEM12-59): Mn²⁺ khử MnO₄⁻ thành MnO₂ nâu, làm mất màu tím (khoa_hoc, thiet_ke_bai/CHEM12-59.md mục 6). Xảy ra cả khi chưa thêm acid.
+ex('MnSO4', 'KMnO4', (a, b) => rx(a, b, ['MnSO4', 'KMnO4', 'H2O'], ['MnO2', 'K2SO4', 'H2SO4'], { MnO2: '↓' }, [E.ppt('MnO2', 'nâu', 'vẩn'), E.color('tím', 'gần không màu', '#efe6e0')], 'Mn²⁺ khử MnO₄⁻ (tím): cả hai cùng chuyển thành MnO₂ kết tủa nâu, nên màu tím mất đi.', { ionic: '3Mn²⁺ + 2MnO₄⁻ + 2H₂O → 5MnO₂↓ + 4H⁺' }));
 ex('FeSO4', 'H2O2', (a, b, o) => fixed(a, b, ['FeSO4', 'H2O2', 'H2SO4'], ['Fe2(SO4)3', 'H2O'], {}, [E.color('lục nhạt', 'vàng nâu', '#d9a03b')], 'Trong môi trường acid, hydrogen peroxide oxi hoá Fe²⁺ thành Fe³⁺.', o));
 ex('CaCO3', 'H2SO4', (a, b) => note(rx(a, b, ['CaCO3', 'H2SO4'], ['CaSO4', 'CO2', 'H2O'], P['↑']('CO2'), [E.gas('CO2', 'carbon dioxide', { rate: 'chậm dần rồi dừng' })], 'Acid mạnh đẩy CO₂ ra khỏi muối carbonate.'), 'CaSO₄ ít tan bám quanh viên đá vôi, ngăn acid tiếp xúc, nên phản ứng chậm dần rồi dừng.'));
 ex('HCl', 'MnO2', (a, b) => none(a, b, 'Với HCl loãng ở nhiệt độ thường thì không phản ứng. Cần HCl đặc và đun nóng mới sinh khí chlorine.'));
@@ -157,7 +161,7 @@ function ionRule(A, B, opts = {}) {
     } else if (INSOLUBLE[k]) {
       const s = INSOLUBLE[k]; any = true; rhs.push(f); marks[f] = '↓'; effects.push(E.ppt(f, s.color, s.form)); reasons.push(`${pretty(f)} không tan trong nước nên tách ra thành kết tủa.`);
       if (s.note) notes.push(s.note);
-      if (s.amph && (A.id === 'NaOH' || B.id === 'NaOH')) notes.push(`Nếu cho NaOH tới dư, kết tủa tan lại: ${equation([f, 'NaOH'], [s.amph === 1 ? 'Na[Al(OH)4]' : 'Na2[Zn(OH)4]']).text}.`);
+      if (s.amph && (A.id === 'NaOH' || B.id === 'NaOH')) notes.push(`Nếu cho NaOH tới dư, kết tủa tan lại: ${equation([f, 'NaOH'], [AMPH[s.amph].p]).text}.`);
       ionic = ionic || (weak ? null : equation([ci, ai], [f], marks)?.text);
     } else if (KSP[k]) {
       const s = KSP[k], Q = Math.pow(conc[c], s.a) * Math.pow(conc[a], s.b);
@@ -249,7 +253,7 @@ function ammoniaRule(N, X) {
   if (X.group === 'salt' && X.ions) {
     const [cc, , an] = X.ions, k = `${cc}|OH`;
     if (X.id === 'NaHCO3' || X.special) return na(N, X);
-    if (['Mg', 'Fe2', 'Fe3', 'Al', 'Pb'].includes(cc)) { const f = compound(cc, 'OH'), s = INSOLUBLE[k]; const r = rx(N, X, [X.f, 'NH3', 'H2O'], [f, compound('NH4', an)], { [f]: '↓' }, [E.ppt(f, s.color, s.form)], `Dung dịch ammonia có OH⁻; ${pretty(f)} không tan nên tách ra thành kết tủa.`); if (s.note) note(r, s.note); if (cc === 'Al') note(r, 'Khác với NaOH, ammonia dư không hoà tan được Al(OH)₃.'); return r; }
+    if (['Mg', 'Fe2', 'Fe3', 'Al', 'Pb', 'Cr3', 'Mn2'].includes(cc)) { const f = compound(cc, 'OH'), s = INSOLUBLE[k]; const r = rx(N, X, [X.f, 'NH3', 'H2O'], [f, compound('NH4', an)], { [f]: '↓' }, [E.ppt(f, s.color, s.form)], `Dung dịch ammonia có OH⁻; ${pretty(f)} không tan nên tách ra thành kết tủa.`); if (s.note) note(r, s.note); if (cc === 'Al') note(r, 'Khác với NaOH, ammonia dư không hoà tan được Al(OH)₃.'); return r; }
     if (['Na', 'K', 'Ba', 'Ca', 'NH4'].includes(cc)) return none(N, X, 'Không tạo chất kết tủa hay chất khí nên không có phản ứng.');
   }
   return na(N, X);
@@ -263,6 +267,7 @@ function halogenRule(X, Y) {
   const h = X.halogen;
   if (Y.halogen) return na(X, Y, 'Hai halogen gặp nhau phản ứng phức tạp hơn mức phổ thông. App chưa mô phỏng.');
   const an = Y.ions && Y.ions[2], cat = Y.ions && Y.ions[0];
+  if (an === 'F' && isElectrolyte(Y)) return none(X, Y, `Tính oxi hoá F₂ > Cl₂ > Br₂ > I₂. ${pretty(X.f)} yếu hơn F₂ nên không lấy được electron của ion F⁻.`, 'Không đổi, chỉ pha loãng.'); // 19/12 (CHEM10-34): khoa_hoc, cùng dãy với D6 của bài 10-05
   if (!isElectrolyte(Y) || halRank(an) < 0) return na(X, Y);
   if (HAL_BUSY.includes(cat)) return na(X, Y, `Halogen còn phản ứng với ion ${prettyIon(CATIONS[cat].f, CATIONS[cat].q)}. App chưa mô phỏng.`);
   const ion = (e) => prettyIon(ANIONS[e].f, -1);
@@ -275,11 +280,70 @@ function halogenRule(X, Y) {
   return r;
 }
 
+// ---------- 19/12 · Luật hữu cơ theo nhóm chức (ôn tập K1: CHEM11-53, 11-54, 12-53, 12-54) ----------
+// Mỗi chất hữu cơ khai nhóm chức (data.js: huu); mỗi thuốc thử nhận ra một số nhóm. Phản ứng nào cần đun (Tollens, thuỷ phân dẫn xuất halogen) chỉ xảy ra khi opts.nong (tubechem.heat).
+// Nguồn dấu hiệu: thiet_ke_bai/CHEM11-54.md, CHEM12-53.md mục 6 (khoa_hoc, stemlabs); phenol, aniline + Br₂, biuret: sach Hoá 11 KNTT bài 20, Hoá 12 KNTT bài 8, 10.
+const co = (x, n) => x.huu && x.huu.includes(n);
+const chiHieuUng = (a, b, effects, reason, extra = {}) => ({ ...base(a, b), kind: 'reaction', chiHieuUng: true, eq: null, equation: extra.equation || null, effects, phenomenon: effects.map((e) => e.text).join('. ') + '.', reason, notes: [], ...extra });
+const CAN_NONG = 'Ở nhiệt độ thường phản ứng chưa xảy ra rõ. Cần đun cách thuỷ.';
+function huuCoRule(A, B, o = {}) {
+  if ((A.huu && B.huu) || (A.group === 'organic' && B.group === 'organic' && !A.huuThuoc && !B.huuThuoc)) return none(A, B, 'Hai chất hữu cơ trộn lẫn, không có phản ứng nhận biết.');
+  const s = A.huu ? A : B, r = s === A ? B : A; // s: mẫu hữu cơ; r: thuốc thử
+  if (!s.huu) return na(A, B);
+  if (co(s, 'axit') && r.group !== 'organic') return na(A, B); // acetic acid với chất vô cơ: luật vô cơ của máy (ionRule) đã lo, tới đây là cặp chưa có
+  if (r.group === 'indicator') return indicatorRule(r, s);
+  const id = r.id, ko = (why) => none(s, r, why);
+  if (id === 'H2O') return ko('Chỉ pha loãng dung dịch.');
+  if (id === 'tollens' && co(s, 'ank1')) return rx(s, r, ['C2H2', 'Ag(NH3)2OH'], ['C2Ag2', 'NH3', 'H2O'], { C2Ag2: '↓' }, [E.ppt('C2Ag2', 'vàng', 'mịn')], 'Nguyên tử H ở carbon nối ba đầu mạch linh động, bị ion bạc thay thế tạo bạc acetylide C₂Ag₂ kết tủa vàng.');
+  if (id === 'tollens') {
+    if (!co(s, 'andehit') && !co(s, 'khuTollens')) return ko('Không có nhóm –CHO (hoặc chất chuyển được thành –CHO trong kiềm) nên không khử được ion bạc.');
+    if (!o.nong) return ko(CAN_NONG);
+    const [x, y] = co(s, 'andehit') ? ['CH3CHO', 'CH3COONH4'] : ['C6H12O6', 'C6H11O7NH4'];
+    return rx(s, r, [x, 'Ag(NH3)2OH'], [y, 'Ag', 'NH3', 'H2O'], { Ag: '↓' }, [E.ppt('Ag', 'bạc sáng', 'lớp gương bám thành ống')],
+      s.id === 'fructose' ? 'Trong môi trường kiềm, fructose chuyển hoá một phần thành glucose có nhóm –CHO, khử ion bạc thành bạc kim loại bám thành ống.' : 'Nhóm –CHO khử ion bạc trong phức [Ag(NH₃)₂]⁺ thành bạc kim loại bám lên thành ống (phản ứng tráng bạc).');
+  }
+  if (id === 'I2NaOH') {
+    if (!co(s, 'metylcacbonyl')) return ko(co(s, 'ancol') && s.id === 'C2H5OH' ? 'Ethanol phải bị oxi hoá thành ethanal trước, cần đun nhẹ; ở nhiệt độ thường chưa kịp tạo kết tủa.' : 'Không có nhóm CH₃–CO– nên không tạo iodoform.');
+    const x = s.id === 'acetone' ? ['CH3COCH3', 'CH3COONa'] : ['CH3CHO', 'HCOONa'];
+    return rx(s, r, [{ f: x[0], n: 1 }, { f: 'I2', n: 3 }, { f: 'NaOH', n: 4 }], [{ f: 'CHI3', n: 1 }, { f: x[1], n: 1 }, { f: 'NaI', n: 3 }, { f: 'H2O', n: 3 }], { CHI3: '↓' }, [E.ppt('CHI3', 'vàng nhạt', 'mịn'), E.color('vàng nhạt', 'gần không màu', '#eef0df')], 'Nhóm CH₃–CO– bị iodine trong kiềm thế hết H rồi cắt mạch, tạo iodoform CHI₃ kết tủa vàng nhạt, mùi đặc trưng.');
+  }
+  if (id === 'CuOH2moi') {
+    if (!co(s, 'polyol')) return ko('Không có nhiều nhóm –OH liền kề nên không hoà tan được Cu(OH)₂; huyền phù xanh lam nhạt giữ nguyên.');
+    const [x, y] = s.id === 'glycerol' ? ['C3H5(OH)3', '(C3H7O3)2Cu'] : s.id === 'saccharose' ? ['C12H22O11', '(C12H21O11)2Cu'] : ['C6H12O6', '(C6H11O6)2Cu'];
+    return rx(s, r, [x, 'Cu(OH)2'], [y, 'H2O'], {}, [E.dissolve('Cu(OH)₂'), E.color('xanh lam nhạt', 'xanh lam đậm', '#2f6fd0')], 'Các nhóm –OH liền kề tạo phức với Cu²⁺, hoà tan Cu(OH)₂ thành dung dịch xanh lam đậm ở nhiệt độ thường.');
+  }
+  if (id === 'Br2' && co(s, 'anken')) return rx(s, r, ['C2H4', 'Br2'], ['C2H4Br2'], {}, [E.color('cam', 'không màu', '#dcecf5')], 'Liên kết π của C=C mở ra, cộng bromine: nước bromine mất màu.');
+  if (id === 'Br2' && co(s, 'ankin')) return rx(s, r, ['C2H2', 'Br2'], ['C2H2Br4'], {}, [E.color('cam', 'không màu', '#dcecf5')], 'Hai liên kết π của C≡C cộng bromine: nước bromine mất màu.');
+  if (id === 'Br2' && (co(s, 'ankan') || co(s, 'toluen'))) return ko('Ở điều kiện thường không có phản ứng với nước bromine. Hydrocarbon không tan, nổi thành lớp trên và hút bớt bromine sang lớp đó.');
+  if (id === 'Br2') {
+    if (co(s, 'phenol')) return rx(s, r, ['C6H5OH', 'Br2'], ['C6H2Br3OH', 'HBr'], { C6H2Br3OH: '↓' }, [E.ppt('C6H2Br3OH', 'trắng', 'mịn'), E.color('cam', 'không màu', '#dcecf5')], 'Nhóm –OH hoạt hoá vòng benzene: bromine thế ngay 3 nguyên tử H, tạo 2,4,6-tribromophenol kết tủa trắng.');
+    if (co(s, 'anilin')) return rx(s, r, ['C6H5NH2', 'Br2'], ['C6H2Br3NH2', 'HBr'], { C6H2Br3NH2: '↓' }, [E.ppt('C6H2Br3NH2', 'trắng', 'mịn'), E.color('cam', 'không màu', '#dcecf5')], 'Nhóm –NH₂ hoạt hoá vòng benzene: bromine thế 3 nguyên tử H, tạo 2,4,6-tribromoaniline kết tủa trắng.');
+    if (co(s, 'khuBr2')) return rx(s, r, ['C6H12O6', 'Br2', 'H2O'], ['C6H12O7', 'HBr'], {}, [E.color('cam', 'không màu', '#dcecf5')], 'Nhóm –CHO của glucose bị bromine oxi hoá thành –COOH, nước bromine mất màu. Fructose không có –CHO nên không phản ứng.');
+    return ko('Không có nhóm chức phản ứng với nước bromine ở điều kiện này; dung dịch giữ màu cam.');
+  }
+  if (id === 'I2') return co(s, 'tinhbot') ? chiHieuUng(s, r, [E.color('đỏ nâu nhạt', 'xanh tím', '#1e2550')], 'Phân tử tinh bột cuộn xoắn giữ các phân tử iodine bên trong, tạo màu xanh tím. Đun nóng thì màu mất, để nguội hiện lại.') : ko('Không có tinh bột nên iodine chỉ pha loãng, màu vàng nâu nhạt.');
+  if (id === 'biure') return co(s, 'protein') ? chiHieuUng(s, r, [E.color('xanh lam rất nhạt', 'tím', '#7a3fa0')], 'Các liên kết peptide trong protein tạo phức với Cu²⁺ trong kiềm, cho màu tím (phản ứng màu biuret).') : ko(co(s, 'aminoacid') ? 'Amino acid chỉ có một nhóm –CO–NH– hoặc không có liên kết peptide nên không cho màu tím.' : 'Không có liên kết peptide nên không cho màu tím.');
+  if (id === 'NaOH') {
+    if (co(s, 'dxhal')) return o.nong ? rx(s, r, ['C2H5Br', 'NaOH'], ['C2H5OH', 'NaBr'], {}, [E.quiet()], 'Đun nóng với kiềm, nguyên tử Br bị nhóm –OH thế, giải phóng ion Br⁻ vào dung dịch.') : ko(CAN_NONG);
+    if (co(s, 'phenol')) return rx(s, r, ['C6H5OH', 'NaOH'], ['C6H5ONa', 'H2O'], {}, [E.quiet()], 'Phenol có tính acid yếu, tác dụng với NaOH tạo sodium phenolate tan; không thấy thay đổi.');
+    return ko('Không có phản ứng thấy được với dung dịch NaOH loãng.');
+  }
+  if (id === 'KMnO4' && co(s, 'anken')) return rx(s, r, ['C2H4', 'KMnO4', 'H2O'], ['C2H4(OH)2', 'MnO2', 'KOH'], { MnO2: '↓' }, [E.ppt('MnO2', 'nâu đen', 'vẩn'), E.color('tím', 'không màu', '#dcecf5')], 'Liên kết đôi C=C bị thuốc tím oxi hoá thành ethylene glycol; MnO₄⁻ bị khử thành MnO₂ nâu đen.');
+  if (id === 'KMnO4' && co(s, 'ankin')) return rx(s, r, ['C2H2', 'KMnO4'], ['K2C2O4', 'MnO2', 'KOH', 'H2O'], { MnO2: '↓' }, [E.ppt('MnO2', 'nâu đen', 'vẩn'), E.color('tím', 'không màu', '#dcecf5')], 'Liên kết ba C≡C bị thuốc tím oxi hoá; MnO₄⁻ bị khử thành MnO₂ nâu đen.');
+  if (id === 'KMnO4' && co(s, 'toluen')) return o.nong ? rx(s, r, ['C6H5CH3', 'KMnO4'], ['C6H5COOK', 'MnO2', 'KOH', 'H2O'], { MnO2: '↓' }, [E.ppt('MnO2', 'nâu đen', 'vẩn'), E.color('tím', 'không màu', '#dcecf5')], 'Đun nóng, nhóm –CH₃ gắn vòng benzene bị thuốc tím oxi hoá thành –COOK; vòng benzene không bị oxi hoá.') : ko('Ở nhiệt độ thường toluene không làm mất màu thuốc tím. Đun nóng thì có.');
+  if (id === 'KMnO4' && co(s, 'ankan')) return ko('Alkane không có liên kết π, không bị thuốc tím oxi hoá kể cả khi đun nhẹ.');
+  if (id === 'KMnO4') return na(A, B, 'Thuốc tím oxi hoá nhiều chất hữu cơ, tuỳ nhóm chức và điều kiện. App chưa mô phỏng.');
+  if (co(s, 'axit')) return ko('Acetic acid chỉ trung hoà một phần kiềm của thuốc thử, tạo muối tan; không thấy thay đổi.');
+  if (['NaHCO3', 'HNO3', 'HCl', 'H2SO4', 'AgNO3', 'CuSO4'].includes(id) || (r.group === 'salt' && !r.huu)) return ko(id === 'AgNO3' && co(s, 'dxhal') ? 'Nguyên tử Br liên kết cộng hoá trị với carbon, không phân li thành Br⁻, nên AgNO₃ không tạo kết tủa khi chưa thuỷ phân.' : 'Không có phản ứng thấy được với thuốc thử này.');
+  return na(A, B);
+}
+
 const isElectrolyte = (x) => x.ions && !x.special && (x.group === 'acid' || x.group === 'base' || x.group === 'salt');
 const REDUCING = ['Fe2', 'I', 'SCN'], oxNa = (A, B) => [[A, B], [B, A]].some(([x, y]) => x.id === 'HNO3' && y.ions && (REDUCING.includes(y.ions[0]) || REDUCING.includes(y.ions[2]))); // trong tủ: đúng 3 cặp HNO₃ + KI, FeSO₄, KSCN như trước
 
 // Hàm chính. opts: { medium: 'acid', volA, volB }
 export function predict(idA, idB, opts = {}) {
+  idA = BY_ID[idA]?.twinOf || idA; idB = BY_ID[idB]?.twinOf || idB; // bản sao (banSao) phản ứng như chất gốc
   const A = BY_ID[idA], B = BY_ID[idB];
   if (!A || !B) throw new Error(`Không có chất ${idA} hoặc ${idB}`);
   if (idA === idB) return none(A, B, 'Hai phần của cùng một chất.');
@@ -287,9 +351,13 @@ export function predict(idA, idB, opts = {}) {
   const pick = (test) => (test(A) ? [A, B] : test(B) ? [B, A] : null);
   let p;
   if ((p = pick((x) => x.group === 'indicator'))) return indicatorRule(p[0], p[1]);
+  if (A.group === 'organic' || B.group === 'organic') return huuCoRule(A, B, opts);
   if ((p = pick((x) => x.group === 'metal'))) return metalRule(p[0], p[1], opts);
   if ((p = pick((x) => x.group === 'solid'))) return solidRule(p[0], p[1]);
+  // 19/12 (CHEM12-59): muối của ion đã ở mức oxi hoá bền (Cu²⁺, Fe³⁺, Cr³⁺) không làm mất màu thuốc tím ở nhiệt độ thường (khoa_hoc, thiet_ke_bai/CHEM12-59.md mục 6).
+  if ((p = pick((x) => x.id === 'KMnO4')) && ['CuSO4', 'Fe2SO43', 'FeCl3', 'Cr2SO43'].includes(p[1].id)) return none(p[0], p[1], `Ion kim loại trong ${pretty(p[1].f)} không còn tính khử ở nhiệt độ thường nên thuốc tím không mất màu, chỉ nhạt đi do pha loãng.`);
   if ((p = pick((x) => x.id === 'KMnO4'))) return ['H2O', 'Na2SO4', 'H2SO4', 'HNO3'].includes(p[1].id) ? none(p[0], p[1], p[1].id === 'H2SO4' ? 'Không phản ứng; H₂SO₄ chỉ tạo môi trường acid cho thuốc tím.' : 'Không có phản ứng, dung dịch chỉ nhạt màu do pha loãng.') : na(p[0], p[1], 'Thuốc tím là chất oxi hoá mạnh, phản ứng tuỳ môi trường. App chưa có dữ liệu cho cặp này.');
+  if ((p = pick((x) => x.id === 'urea'))) return p[1].group === 'indicator' ? indicatorRule(p[1], p[0]) : none(p[0], p[1], p[1].id === 'NaOH' ? 'Ở nhiệt độ thường urea chưa phản ứng rõ với NaOH. Đun nóng thì giải phóng khí NH₃.' : 'Urea là phân tử không điện li, không phản ứng với chất này ở nhiệt độ thường.'); // 19/12 (CHEM11-50), khoa_hoc
   if ((p = pick((x) => x.id === 'H2O2'))) return p[1].id === 'H2O' ? none(p[0], p[1], 'Chỉ pha loãng dung dịch.') : na(p[0], p[1]);
   if ((p = pick((x) => x.id === 'H2O'))) return none(p[0], p[1], 'Chỉ pha loãng dung dịch.');
   if ((p = pick((x) => x.id === 'NH3'))) return ammoniaRule(p[0], p[1]);
@@ -303,6 +371,7 @@ export function predict(idA, idB, opts = {}) {
 // Chỉ kết luận những gì có nguồn (bảng PPT_ACID, PPT_BASE_INERT, PPT_INERT trong data.js và cờ amph của INSOLUBLE); còn lại trả 'na'.
 // Kết tủa trùng với một chất rắn trong tủ (CaCO₃, CuO, Ag) hoặc Ca(OH)₂ gặp acid thì dùng lại luật sẵn có của predict.
 export function predictPpt(f, idB) {
+  idB = BY_ID[idB]?.twinOf || idB;
   const X = BY_ID[idB], S = BY_ID[PPT_ID[f]]; if (!X || !S) return null;
   if (!S.derived) return S.group === 'solid' || S.group === 'metal' || (S.id === 'CaOH2' && X.group === 'acid') ? predict(S.id, idB) : na(S, X, 'App chưa có dữ liệu cho kết tủa này với chất vừa thêm.');
   const pair = PAIR_OF[f], k = pair ? pair.join('|') : f, c = pair && pair[0], a = pair && pair[1], tan = E.dissolve(`Kết tủa ${pretty(f)}`);
@@ -315,8 +384,11 @@ export function predictPpt(f, idB) {
     return rx(X, S, [f, X.f], gas ? [salt, 'CO2', 'H2O'] : [salt, 'H2O'], marks, fx, gas ? `Muối carbonate không tan vẫn tác dụng với acid mạnh hơn carbonic acid: tạo muối tan ${pretty(salt)}, khí CO₂ và nước, nên kết tủa tan dần.` : `${pretty(f)} là base không tan: tác dụng với acid tạo muối tan ${pretty(salt)} và nước, nên kết tủa tan dần.`,
       { ionic: X.strong ? equation([{ f }, { f: 'H', q: 1 }], gas ? [ion, { f: 'CO2' }, { f: 'H2O' }] : [ion, { f: 'H2O' }], { ...marks })?.text : null });
   }
-  if (X.id === 'NaOH' && INSOLUBLE[k]?.amph) { const p = INSOLUBLE[k].amph === 1 ? 'Na[Al(OH)4]' : 'Na2[Zn(OH)4]';
-    return rx(X, S, [f, 'NaOH'], [p], {}, [tan], `${pretty(f)} là hydroxide lưỡng tính: tan trong dung dịch kiềm dư, tạo ${pretty(p)} tan trong nước.`, { ionic: INSOLUBLE[k].amph === 1 ? 'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻' : 'Zn(OH)₂ + 2OH⁻ → [Zn(OH)₄]²⁻' }); }
+  if (X.id === 'NaOH' && INSOLUBLE[k]?.amph) { const A = AMPH[INSOLUBLE[k].amph], p = A.p;
+    return rx(X, S, [f, 'NaOH'], [p], {}, [tan, ...(A.mau ? [E.color(INSOLUBLE[k].color, A.mau, A.hex)] : [])], `${pretty(f)} là hydroxide lưỡng tính: tan trong dung dịch kiềm dư, tạo ${pretty(p)} tan trong nước.`, { ionic: A.ionic }); }
+  // 19/12 (CHEM12-59): Cu(OH)₂ tan trong NH₃ dư tạo phức [Cu(NH₃)₄]²⁺ xanh lam đậm (sach: Hoá 12 KNTT bài 29 tr. 139, qua STEMLabs CSV dòng CHEM12-05). Chỉ cặp này; Cr(OH)₃, Fe(OH)ₙ, Mn(OH)₂ không tan trong NH₃ loãng dư (khoa_hoc).
+  if (X.id === 'NH3' && k === 'Cu|OH') return rx(X, S, [f, 'NH3'], ['[Cu(NH3)4](OH)2'], {}, [tan, E.color('xanh lam', 'xanh lam đậm', '#1f3fbf')], 'Cu(OH)₂ tan trong dung dịch ammonia dư vì Cu²⁺ kết hợp NH₃ tạo ion phức [Cu(NH₃)₄]²⁺ tan, màu xanh lam đậm.', { ionic: 'Cu(OH)₂ + 4NH₃ → [Cu(NH₃)₄]²⁺ + 2OH⁻' });
+  if (X.id === 'NH3' && ['Cr3|OH', 'Fe2|OH', 'Fe3|OH', 'Mn2|OH'].includes(k)) return none(S, X, `${pretty(f)} không tan trong dung dịch ammonia loãng dư.`);
   if (X.id === 'NaOH' && PPT_BASE_INERT[k]) return none(S, X, PPT_BASE_INERT[k]);
   if (PPT_INERT[k] && (X.group === 'acid' || (PPT_INERT[k].base && (X.id === 'NaOH' || X.id === 'CaOH2')))) return none(S, X, PPT_INERT[k].why);
   return na(S, X, 'App chưa có dữ liệu cho kết tủa này với chất vừa thêm.');

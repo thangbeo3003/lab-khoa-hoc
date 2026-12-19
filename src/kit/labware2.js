@@ -274,7 +274,7 @@ export function makeChemContainer(chem, { small = false } = {}) {
     if (solid) { const b = makeStopperBottle({ wide: true, title: sub2(chem.f), sub: chem.id === 'Na' ? 'trong dầu hoả' : 'chất rắn', name: short, content: chem.id === 'Na' ? 0xe3cf7a : SOLID_HEX[chem.id], contentOpacity: chem.id === 'Na' ? 0.55 : 1, fill: chem.id === 'Na' ? 0.6 : 0.45 });
       if (chem.id === 'Na') { for (const [x, z] of [[-0.07, 0.03], [0.07, -0.03]]) { const p = makeChemSolid('Na'); p.scale.setScalar(0.8); p.position.set(x, 0.07, z); b.add(p); } } else b.userData.inner.material = METAL[chem.id] ? metalMat(chem.id, { rep: 2 }) : powderMat(chem.id, 3);
       return b; }
-    return makeStopperBottle({ title: chem.id === 'pp' ? 'PP' : sub2(chem.f), sub: chem.id === 'pp' ? 'chỉ thị' : chem.id === 'H2O2' ? '3%' : `${String(chem.conc).replace('.', ',')} M`, name: short, amber: LIGHT_SENSITIVE.has(chem.id), content: chem.hex ? new THREE.Color(chem.hex).getHex() : PAL.water, contentOpacity: chem.hex ? 0.78 : 0.5 });
+    return makeStopperBottle({ title: chem.id === 'pp' ? 'PP' : sub2(chem.f), sub: chem.id === 'pp' ? 'chỉ thị' : chem.id === 'H2O2' ? '3%' : chem.khi ? 'chất khí' : `${String(chem.conc).replace('.', ',')} M`, name: short, amber: LIGHT_SENSITIVE.has(chem.id), content: chem.hex ? new THREE.Color(chem.hex).getHex() : PAL.water, contentOpacity: chem.hex ? 0.78 : 0.5, ...(chem.khi ? { fill: 0.02, contentOpacity: 0.05 } : {}) }); /* 19/12: lọ khí (C₂H₄, C₂H₂ ở 11-52) không có chất lỏng */
   }
   if (chem.id === 'pp') return makeDropperBottle({ title: 'PP', name: 'Phenolphthalein' });
   if (chem.group === 'metal' || chem.group === 'solid') {

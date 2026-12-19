@@ -6,6 +6,7 @@ import { makeRoom, makeIsland } from '../kit/room.js';
 import { makeTestTube } from '../kit/labware.js';
 import { makeChemContainer, makeChemSolid, makeStopperDropper, makeSpatula, makeSchoolRack, makeStopperBottle, makeBeaker, makeGlassRod, makeLitmus, makeAlcoholLamp, makeTubeHolder, texMat } from '../kit/labware2.js';
 import { Bubbles } from '../kit/fx.js';
+import { makeThermometer } from '../kit/labware_l1.js';
 import { PAL, QUALITY, contactShadow, solidMat, liquidMat } from '../kit/materials.js';
 import { BY_ID } from '../chem/data.js';
 
@@ -13,7 +14,7 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const put = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const ease = (k) => k * k * (3 - 2 * k), clamp = THREE.MathUtils.clamp;
 const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg);
-export const PPT_HEX = { 'đen': 0x1c1c1e, 'trắng': 0xf4f6f8, 'trắng xanh': 0xcfe3d6, 'trắng ngả vàng': 0xf1ecd0, 'vàng': 0xf0cf3a, 'xanh lam': 0x2b86e0, 'nâu đỏ': 0x9a4a2a, 'nâu đen': 0x3a2a22, 'xám': 0x8c9199 };
+export const PPT_HEX = { 'đen': 0x1c1c1e, 'trắng': 0xf4f6f8, 'trắng xanh': 0xcfe3d6, 'trắng ngả vàng': 0xf1ecd0, 'vàng': 0xf0cf3a, 'vàng nhạt': 0xefe3b0, 'xanh lam': 0x2b86e0, 'nâu đỏ': 0x9a4a2a, 'nâu đen': 0x3a2a22, 'xám': 0x8c9199, 'nâu': 0x6b3f22, 'lục xám': 0x6f8f6a, 'bạc sáng': 0xc9cdd2 }; /* 19/12: MnO₂, Cr(OH)₃, lớp bạc (MAU.bac bài 12-12) */
 const COAT_HEX = { 'đỏ': 0xb5552e, 'trắng xám': 0xc9ced4, 'xám': 0x7f858c, 'trắng bạc': 0xd3d8de };
 // Kiểu hạt kết tủa theo dạng: [cỡ nhỏ nhất, cỡ lớn nhất, tốc độ lắng, độ phồng của lớp lắng]
 const FORM = { 'keo': [0.014, 0.025, 0.05, 1.7], 'bông': [0.013, 0.022, 0.06, 1.5], 'vón cục': [0.014, 0.027, 0.13, 1.1], 'mịn': [0.007, 0.012, 0.07, 0.8], 'tinh thể': [0.008, 0.014, 0.11, 0.8], 'vẩn đục nhẹ': [0.005, 0.008, 0.03, 0.5] };
@@ -350,6 +351,33 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
     ], () => { settle('rod', rod, () => ({ pos: ROD_REST, rz: -Math.PI / 2 }), () => { rod.visible = false; }); if (onDone) onDone(); });
   }
 
+  // 19/12 · Khuấy (3D chưa có, 2D có): đũa thuỷ tinh từ chỗ nghỉ cắm vào ống, quay vòng nhỏ trong dung dịch rồi về chỗ cũ.
+  function stir(ti, onDone) {
+    if (armed && armed.ti === ti) disarm(); const T = tubes[ti], above = T.mouth().add(V3(0, 0.25, 0)), low = V3(above.x, T.g.position.y + 0.05, above.z), R = 0.018;
+    cancel('rod'); rod.visible = true; rod.position.copy(ROD_REST); rod.rotation.set(0, 0, -Math.PI / 2);
+    play([
+      { dur: 0.4, fn: (k) => { arc(rod, ROD_REST, above, k, 0.3); rod.rotation.z = -Math.PI / 2 * (1 - k); } },
+      { dur: 0.35, fn: (k) => rod.position.lerpVectors(above, low, k) },
+      { dur: 1.4, ease: (k) => k, fn: (k) => { const a = k * Math.PI * 8; rod.position.set(low.x + Math.cos(a) * R, low.y, low.z + Math.sin(a) * R); rod.rotation.set(Math.sin(a) * 0.05, 0, -Math.cos(a) * 0.05); } },
+      { dur: 0.35, fn: (k) => { rod.rotation.set(0, 0, 0); rod.position.lerpVectors(low, above, k); } },
+    ], () => { settle('rod', rod, () => ({ pos: ROD_REST, rz: -Math.PI / 2 }), () => { rod.visible = false; }); if (onDone) onDone(); });
+  }
+  // 19/12 · Nhiệt kế (3D chưa có, 2D có): nhúng bầu nhiệt kế vào dung dịch, cột đỏ dâng theo mức ấm lên (0 không đổi, 1 nhẹ, 2 mạnh), rồi rút ra.
+  const thermo = makeThermometer({ h: 1.25, max: 100 }); thermo.visible = false; thermo.traverse((o) => o.layers.set(1)); scene.add(thermo);
+  const THERMO_REST = V3(RX + 1.5, 0.9, RZ + 0.6);
+  function thermoTest(ti, level, onDone) {
+    if (armed && armed.ti === ti) disarm(); const T = tubes[ti], above = T.mouth().add(V3(0, 0.15, 0)), low = V3(above.x, T.g.position.y + 0.04, above.z), t1 = 25 + [0.5, 4, 12][level || 0];
+    thermo.visible = true; thermo.userData.setTemp(25); thermo.position.copy(THERMO_REST);
+    play([
+      { dur: 0.5, fn: (k) => arc(thermo, THERMO_REST, above, k, 0.25) },
+      { dur: 0.35, fn: (k) => thermo.position.lerpVectors(above, low, k) },
+      { dur: 1.6, ease: (k) => 1 - (1 - k) * (1 - k), fn: (k) => thermo.userData.setTemp(25 + (t1 - 25) * k) },
+      { dur: 0.6, ease: (k) => k, fn: () => {} },
+      { dur: 0.35, fn: (k) => thermo.position.lerpVectors(low, above, k) },
+      { dur: 0.45, fn: (k) => arc(thermo, above, THERMO_REST, k, 0.25) },
+    ], () => { thermo.visible = false; thermo.userData.setTemp(25); if (onDone) onDone(); });
+  }
+
   // ---------- thử que đóm đang cháy ở miệng ống: 'pop' nổ nhẹ rồi tắt, 'flare' cháy bùng, 'out' tắt, 'none' không đổi ----------
   const splint = new THREE.Group(); splint.visible = false; scene.add(splint);
   { const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 8), texMat('tex_wood', { fallback: 0xd9bd8f, roughness: 0.8 })); stick.rotation.z = -Math.PI / 2; stick.position.x = 0.66; splint.add(stick);
@@ -386,6 +414,44 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
       if (onDone) onDone(); });
   }
 
+  // ---------- thử màu ngọn lửa (19/12, bài ôn tập CHEM12-58): dây platin cán gỗ nhúng dung dịch trong ống rồi đưa vào lửa đèn cồn ----------
+  // hex: màu lửa do nơi gọi đưa vào (bài gốc 12-04, MAU_ION); null: lửa giữ màu đèn. Đầu vòng dây là gốc của nhóm wire.
+  const wire = new THREE.Group(); wire.visible = false; scene.add(wire);
+  { const metal = new THREE.MeshStandardMaterial({ color: 0xb9bfc6, metalness: 0.9, roughness: 0.3 });
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.55, 6), metal); w.rotation.z = Math.PI / 2; w.position.x = 0.29;
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 16), metal);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 10), texMat('tex_wood', { fallback: 0x9a6b3f, roughness: 0.7 })); handle.rotation.z = Math.PI / 2; handle.position.x = 0.77;
+    wire.add(w, loop, handle); wire.rotation.z = 0.55; wire.traverse((o) => o.layers.set(1)); }
+  function flameTest(ti, hex, onDone) {
+    if (armed && armed.ti === ti) disarm();
+    if (!lamp) { lamp = makeAlcoholLamp(); lamp.position.copy(LAMP); lamp.traverse((o) => o.layers.set(1)); scene.add(lamp); }
+    cancel('lamp'); lamp.visible = true; lamp.scale.setScalar(1); lamp.userData.capOff(0.6); lamp.userData.setLit(true);
+    const T = tubes[ti], above = T.mouth().add(V3(0, 0.22, 0)), dip = V3(above.x, Math.max(T.surfaceY() - 0.03, T.g.position.y + 0.04), above.z), rest = LAMP.clone().add(V3(0.6, 1.4, 0.3)),
+      inF = LAMP.clone().add(V3(0, lamp.userData.flameY + 0.06, 0)), outer = lamp.userData.flame.children[0], col0 = outer.material.color.getHex(), op0 = outer.material.opacity;
+    wire.visible = true; wire.position.copy(rest);
+    play([
+      { dur: 0.5, fn: (k) => arc(wire, rest, above, k, 0.2) },
+      { dur: 0.3, fn: (k) => wire.position.lerpVectors(above, dip, k) },
+      { dur: 0.3, fn: (k) => wire.position.lerpVectors(dip, above, k) },
+      { dur: 0.6, fn: (k) => arc(wire, above, inF, k, 0.15) },
+      { dur: 2.4, ease: (k) => k, start() { if (hex) { outer.material.color.set(hex); outer.material.opacity = 0.85; } }, fn: () => {} },
+      { dur: 0.5, start() { outer.material.color.setHex(col0); outer.material.opacity = op0; }, fn: (k) => arc(wire, inF, rest, k, 0.2) },
+    ], () => { wire.visible = false; lamp.userData.capOn();
+      anims.push({ key: 'lamp', t: 0, step(dt) { this.t += dt; if (this.t < 0.4) return false; const k = Math.min(1, (this.t - 0.4) / 0.2); lamp.scale.setScalar(1 - k); if (k >= 1) { lamp.visible = false; return true; } return false; } });
+      if (onDone) onDone(); });
+  }
+
+  // 19/12 · Sục khí (ôn tập 11-52): ống dẫn thuỷ tinh từ miệng lọ khí vòng qua, cắm tới gần đáy ống nghiệm; khí sủi qua thuốc thử.
+  function sucKhi(ti, id, onDone) {
+    if (armed && armed.ti === ti) disarm(); const T = tubes[ti], B = boxOf(id); if (!B) { if (onDone) onDone(); return; }
+    const a = topOf(id), m = T.mouth(), y = Math.max(a.y, m.y) + 0.22, bot = V3(m.x, T.g.position.y + 0.06, m.z);
+    const curve = new THREE.CatmullRomCurve3([a, V3(a.x, y, a.z), V3((a.x + m.x) / 2, y + 0.05, (a.z + m.z) / 2), V3(m.x, y, m.z), m.clone().add(V3(0, 0.02, 0)), bot], false, 'catmullrom', 0.2);
+    const geo = new THREE.TubeGeometry(curve, 96, 0.012, 10, false), mat = new THREE.MeshStandardMaterial({ color: 0xdfe8ee, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.55 }), ong = new THREE.Mesh(geo, mat);
+    ong.layers.enableAll(); scene.add(ong); const n = geo.index.count; geo.setDrawRange(0, 0);
+    play([{ dur: 0.9, fn: (k) => geo.setDrawRange(0, Math.floor((n * k) / 6) * 6) }, { dur: 2.6, ease: (k) => k, start() { T.gas?.(0.9, 2.6); }, fn: () => {} }, { dur: 0.4, fn: (k) => { mat.opacity = 0.55 * (1 - k); } }],
+      () => { scene.remove(ong); geo.dispose(); mat.dispose(); if (onDone) onDone(); });
+  }
+
   // ---------- khung cận cảnh luôn bật: máy quay phụ bám theo ống đang làm, vẽ vào một góc của cảnh ----------
   // Nhờ vậy cảnh chính đứng yên để thao tác, còn hiện tượng trong ống vẫn nhìn rõ (kể cả lúc lắc, lúc mang ra chậu rửa).
   const inset = { cam: new THREE.PerspectiveCamera(30, 0.8, 0.05, 60), h: 0.9, on: false, flash: 0 }; inset.cam.layers.enable(1);
@@ -412,5 +478,5 @@ export function createFreeBench(host, { nameOf = (id) => id } = {}) {
   });
   view('all', true); setActive(0);
   return { stage, tubes, bottles, bringOut, putAway, has: (id) => !!bottles[id], onBench: () => Object.keys(bottles), view, setSide: (px) => { side = px; }, setInset: (on) => { inset.on = on; }, flashInset: () => { inset.flash = 0.9; }, setActive, setSelected, setAwait: (on) => { awaiting = on; }, setTubeTag: (i, text) => stage.setTag('tube' + i, { text }), setFlash: (i, text, calm) => { flashAt = i; stage.setTag('flash', { visible: !!text, text: text || '' }); const n = host.querySelector('[data-tag="flash"]'); if (n) n.classList.toggle('calm', !!calm); },
-    pour, stopPour, arm, dropOne, disarm, addSolid, shake, discard, litmusTest, splintTest, heatTube, busy: () => !!seq, armed: () => armed, onPick: (f) => { pickCb = f; }, onHover: (f) => { hoverCb = f; }, onInsetClick: (f) => { insetCb = f; }, hovered: () => hov, currentView: () => curView, anchorOf: (pid) => (pid.startsWith('tube:') ? tubes[Number(pid.slice(5))].mouth().add(V3(0, 0.45, 0)) : topOf(pid.slice(5)).add(V3(0, 0.3, 0))) };
+    pour, stopPour, arm, dropOne, disarm, addSolid, shake, discard, litmusTest, splintTest, heatTube, flameTest, sucKhi, stir, thermoTest, busy: () => !!seq, armed: () => armed, onPick: (f) => { pickCb = f; }, onHover: (f) => { hoverCb = f; }, onInsetClick: (f) => { insetCb = f; }, hovered: () => hov, currentView: () => curView, anchorOf: (pid) => (pid.startsWith('tube:') ? tubes[Number(pid.slice(5))].mouth().add(V3(0, 0.45, 0)) : topOf(pid.slice(5)).add(V3(0, 0.3, 0))) };
 }

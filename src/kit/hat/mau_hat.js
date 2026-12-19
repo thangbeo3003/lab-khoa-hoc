@@ -16,6 +16,9 @@ export const MAU_HAT = {
   O: '#d8262c', /* đỏ (Jmol O #ff0d0d) */
   N: '#2f58d6', /* lam (Jmol N #3050f8) */
   C: '#3b4149', /* xám than như bộ mô hình (Jmol C #909090; bộ nhựa thường dùng đen) */
+  Cr: '#6f7fb8', /* xanh xám (Jmol Cr #8a99c7, đậm hơn cho nhựa); thêm 19/12 cho kính soi bài ôn tập CHEM12-59 */
+  Mn: '#8a5fbf', /* tím (Jmol Mn #9c7ac7, đậm hơn cho nhựa); cùng lúc */
+  Ag: '#a9b0ba', /* bạc (Jmol Ag #c0c0c0, đậm hơn một nấc cho nhựa); thêm 19/12 cho kính soi bài ôn tập CHEM10-34 */
 };
 export const MAU_LA = '#7d8792'; /* nguyên tố chưa có trong bảng: xám trung tính, thêm màu kèm nguồn khi bài cần */
 export const MAU_QUE = '#9ba1a8'; /* que liên kết, que ô mạng: xám trung tính (luật 5) */

@@ -1,0 +1,53 @@
+/* KHUÔN K1 bài ôn tập (19/12, DEFINE_ON_TAP mục 2c): bàn Lab 2 phủ kín sân khấu bài, kính soi hạt góc trên phải, bảng điều khiển gọn. */
+.ot-root .ot-ban { position: absolute; inset: 0; }
+.ot-root .ot-ban .lk-canvas { width: 100%; height: 100%; display: block; }
+.ot-root .ot-lens { position: absolute; right: 16px; top: 64px; width: clamp(150px, 22%, 250px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; z-index: 3;
+  background: radial-gradient(circle at 42% 34%, #34377a 0%, #17182d 80%); box-shadow: 0 0 0 4px rgba(255,255,255,.86), 0 0 0 9px rgba(23,24,45,.5), 0 18px 44px rgba(9,10,43,.45); transition: width .35s; }
+.ot-root .ot-lens.is-big { width: clamp(220px, 34%, 360px); }
+.ot-root .ot-lens canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.ot-root .ot-lens-tint { position: absolute; inset: 0; pointer-events: none; }
+.ot-root .ot-lens-cap { position: absolute; left: 12%; right: 12%; bottom: 9%; margin: 0; font: 500 11px/1.3 'IBM Plex Sans', sans-serif; color: #d9dcf5; text-align: center; pointer-events: none; }
+.ot-panel, .ot-guide, .ot-obs { display: grid; gap: 10px; font-family: 'IBM Plex Sans', sans-serif; }
+.ot-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 0; font-weight: 700; font-size: 13px; color: var(--ink, #1d1f2e); }
+.ot-mono { font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--muted, #5b6072); }
+.ot-muted { margin: 0; font-size: 12.5px; color: var(--muted, #5b6072); }
+.ot-note { margin: 0; min-height: 1.3em; font-size: 13px; color: var(--accent-hover, #4a35b0); }
+.ot-q { margin: 0; font-weight: 600; }
+.ot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ot-chip { border: 1px solid var(--line, #d9dbe5); background: var(--card, #fff); border-radius: 999px; padding: 6px 12px; font: 600 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+.ot-chip.ot-thuoc { background: #f4f2ff; }
+.ot-chip.is-on { border-color: var(--accent, #6040c7); background: var(--accent-soft, #eeeaff); color: var(--accent-hover, #4a35b0); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #6040c7) 22%, transparent); }
+.ot-chip:disabled { opacity: .5; cursor: default; }
+.ot-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ot-row .lk-btn { margin-top: 0; min-height: 36px; padding: 6px 12px; }
+/* 19/12 · hàng dụng cụ Lab 2 (lưới 4 nút như bàn phím dụng cụ của Lab 2) */
+.ot-nhom { margin: 8px 0 4px; font-size: 12px; }
+.ot-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ot-pad .ot-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; padding: 5px 2px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent, #6040c7) 35%, #fff); background: var(--card, #fff); color: var(--accent-hover, #4a35b0); font: 700 12px/1.15 'IBM Plex Sans', sans-serif; text-align: center; cursor: pointer; } /* ô dụng cụ như .calc-key của Lab 2 (free/ds_v2.css) */
+.ot-pad .ot-key svg { width: 18px; height: 18px; }
+.ot-pad .ot-key:hover { background: var(--accent-soft, #eeeaff); }
+.ot-pad .ot-key:active { background: var(--accent-hover, #4a35b0); color: #fff; }
+.ot-pad .ot-key:disabled { opacity: .5; cursor: default; }
+.ot-pad + .ot-row { margin-top: 8px; }
+.ot-seg.doc { display: grid; gap: 6px; }
+.ot-nhan { display: grid; gap: 6px; }
+.ot-nhan-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.ot-nhan-row select { min-height: 34px; border-radius: 8px; border: 1px solid var(--line, #d9dbe5); padding: 0 8px; font: 500 14px 'IBM Plex Sans', sans-serif; }
+.ot-nhan-row.is-ok { background: #e8f6ee; } .ot-nhan-row.is-miss { background: #fdecec; }
+.ot-kq { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; }
+.ot-kq.is-ok { background: #e8f6ee; color: #17663a; } .ot-kq.is-miss { background: #fdecec; color: #9b2121; }
+.ot-luoi { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ot-luoi th, .ot-luoi td { border: 1px solid var(--line, #d9dbe5); padding: 5px 6px; text-align: left; }
+.ot-luoi thead th { background: #f4f2ff; font-family: 'IBM Plex Sans', sans-serif; }
+.ot-luoi td.is-empty { background: #fafafc; }
+.ot-guide .ot-vi { margin: 0; } .ot-guide .ot-cach { margin: 0; font-weight: 600; }
+.ot-bar { display: grid; gap: 4px; font-size: 12.5px; padding: 6px 0; border-top: 1px solid var(--line, #e3e4ec); }
+.ot-bar-head { display: flex; justify-content: space-between; }
+.ot-bar-head small { color: var(--muted, #5b6072); font-family: 'IBM Plex Mono', monospace; }
+.ot-bar-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.ot-bar-seg { border-radius: 6px; background: #ece9ff; color: #3d2f99; font-size: 11.5px; padding: 3px 7px; }
+
+/* 19/12: bảng có thêm cột dụng cụ thì cuộn ngang trong khung, không tràn */
+.ot-obs { min-width: 0; }
+.ot-cuon { overflow-x: auto; max-width: 100%; }
+.ot-cuon .ot-luoi th, .ot-cuon .ot-luoi td { min-width: 64px; }

@@ -6,11 +6,13 @@ export const CATIONS = {
   H: { f: 'H', q: 1 }, Na: { f: 'Na', q: 1 }, K: { f: 'K', q: 1 }, NH4: { f: 'NH4', q: 1, poly: true }, Ag: { f: 'Ag', q: 1 },
   Ba: { f: 'Ba', q: 2 }, Ca: { f: 'Ca', q: 2 }, Mg: { f: 'Mg', q: 2 }, Zn: { f: 'Zn', q: 2 }, Cu: { f: 'Cu', q: 2 },
   Fe2: { f: 'Fe', q: 2 }, Fe3: { f: 'Fe', q: 3 }, Al: { f: 'Al', q: 3 }, Pb: { f: 'Pb', q: 2 },
+  Cr3: { f: 'Cr', q: 3 }, Mn2: { f: 'Mn', q: 2 }, // 19/12 (ôn tập CHEM12-59): ion kim loại chuyển tiếp dãy thứ nhất, sach Hoá 12 KNTT bài 30 (qua STEMLabs CSV dòng CHEM12-59)
 };
 export const ANIONS = {
   Cl: { f: 'Cl', q: 1 }, NO3: { f: 'NO3', q: 1, poly: true }, SO4: { f: 'SO4', q: 2, poly: true }, CO3: { f: 'CO3', q: 2, poly: true },
   HCO3: { f: 'HCO3', q: 1, poly: true }, OH: { f: 'OH', q: 1, poly: true }, I: { f: 'I', q: 1 }, CH3COO: { f: 'CH3COO', q: 1, poly: true },
   MnO4: { f: 'MnO4', q: 1, poly: true }, SCN: { f: 'SCN', q: 1, poly: true }, Br: { f: 'Br', q: 1 },
+  F: { f: 'F', q: 1 }, // 19/12 (ôn tập CHEM10-34): F⁻ chỉ dùng cho NaF; AgF tan nên Ag⁺ + F⁻ không kết tủa (sach: Hoá 10 KNTT tr. 115, qua STEMLabs CSV dòng CHEM10-25)
 };
 
 // group: acid | base | salt | metal | solid | indicator | other. ions: [cation, số cation, anion, số anion].
@@ -39,7 +41,7 @@ export const CHEMS = [
   C('HCl', 'HCl', 'Hydrochloric acid', 'acid', { conc: 1.0, ions: ['H', 1, 'Cl', 1], strong: true, ph: 0, color: 'không màu' }),
   C('H2SO4', 'H2SO4', 'Sulfuric acid loãng', 'acid', { conc: 0.5, ions: ['H', 2, 'SO4', 1], strong: true, ph: 0, color: 'không màu' }),
   C('HNO3', 'HNO3', 'Nitric acid loãng', 'acid', { conc: 1.0, ions: ['H', 1, 'NO3', 1], strong: true, ph: 0, color: 'không màu', oxidizing: true }),
-  C('CH3COOH', 'CH3COOH', 'Acetic acid', 'acid', { conc: 1.0, ions: ['H', 1, 'CH3COO', 1], strong: false, ph: 2.4, color: 'không màu' }),
+  C('CH3COOH', 'CH3COOH', 'Acetic acid', 'acid', { conc: 1.0, ions: ['H', 1, 'CH3COO', 1], strong: false, ph: 2.4, color: 'không màu', huu: ['axit'] }), // huu (19/12): để luật hữu cơ xét acetic acid với thuốc thử hữu cơ (Tollens, I₂/NaOH)
   C('NaOH', 'NaOH', 'Sodium hydroxide', 'base', { conc: 1.0, ions: ['Na', 1, 'OH', 1], strong: true, ph: 14, color: 'không màu' }),
   C('CaOH2', 'Ca(OH)2', 'Nước vôi trong (calcium hydroxide)', 'base', { conc: 0.02, ions: ['Ca', 1, 'OH', 2], strong: true, ph: 12.4, color: 'không màu' }),
   C('NH3', 'NH3', 'Dung dịch ammonia', 'base', { conc: 1.0, strong: false, ph: 11.6, color: 'không màu' }),
@@ -53,14 +55,30 @@ export const CHEMS = [
   C('CuSO4', 'CuSO4', 'Copper(II) sulfate', 'salt', { conc: 0.1, ions: ['Cu', 1, 'SO4', 1], ph: 4, color: 'xanh lam', hex: '#58b6ee' }),
   C('FeCl3', 'FeCl3', 'Iron(III) chloride', 'salt', { conc: 0.1, ions: ['Fe3', 1, 'Cl', 3], ph: 2, color: 'vàng nâu', hex: '#d9a03b' }),
   C('FeSO4', 'FeSO4', 'Iron(II) sulfate', 'salt', { conc: 0.1, ions: ['Fe2', 1, 'SO4', 1], ph: 3.5, color: 'lục nhạt', hex: '#cfe6cf' }),
+  // 19/12 (ôn tập CHEM12-59, thiet_ke_bai/CHEM12-59.md mục 6–7): ba muối sulfate để 5 lọ chỉ khác cation. Màu ion aquo: khoa_hoc; nồng độ 0,10 M cation: bai_tu_dat; pH gần đúng (muối của base yếu, có thuỷ phân): khoa_hoc, chưa có số đo riêng.
+  C('Fe2SO43', 'Fe2(SO4)3', 'Iron(III) sulfate', 'salt', { conc: 0.05, ions: ['Fe3', 2, 'SO4', 3], ph: 2, color: 'vàng nâu', hex: '#d9a03b' }),
+  C('Cr2SO43', 'Cr2(SO4)3', 'Chromium(III) sulfate', 'salt', { conc: 0.05, ions: ['Cr3', 2, 'SO4', 3], ph: 3, color: 'xanh lục', hex: '#6ab089' }),
+  C('MnSO4', 'MnSO4', 'Manganese(II) sulfate', 'salt', { conc: 0.1, ions: ['Mn2', 1, 'SO4', 1], ph: 5.5, color: 'gần không màu', hex: '#f7edf0' }),
   C('AlCl3', 'AlCl3', 'Aluminium chloride', 'salt', { conc: 0.1, ions: ['Al', 1, 'Cl', 3], ph: 3, color: 'không màu' }),
   C('ZnSO4', 'ZnSO4', 'Zinc sulfate', 'salt', { conc: 0.1, ions: ['Zn', 1, 'SO4', 1], ph: 5, color: 'không màu' }),
   C('MgCl2', 'MgCl2', 'Magnesium chloride', 'salt', { conc: 0.5, ions: ['Mg', 1, 'Cl', 2], ph: 6.5, color: 'không màu' }),
+  // 19/12 (ôn tập CHEM12-58): hai muối nhóm IA, IIA còn thiếu (stemlabs CSV dòng CHEM12-58). Nồng độ 0,5 M như NaCl, CaCl₂ của kho: bai_tu_dat; pH gần đúng: khoa_hoc.
+  C('KCl', 'KCl', 'Potassium chloride', 'salt', { conc: 0.5, ions: ['K', 1, 'Cl', 1], ph: 7, color: 'không màu' }),
+  C('MgSO4', 'MgSO4', 'Magnesium sulfate', 'salt', { conc: 0.5, ions: ['Mg', 1, 'SO4', 1], ph: 6.5, color: 'không màu' }),
   C('KI', 'KI', 'Potassium iodide', 'salt', { conc: 0.1, ions: ['K', 1, 'I', 1], ph: 7, color: 'không màu' }),
   C('NaBr', 'NaBr', 'Sodium bromide', 'salt', { conc: 0.1, ions: ['Na', 1, 'Br', 1], ph: 7, color: 'không màu' }),
   C('KBr', 'KBr', 'Potassium bromide', 'salt', { conc: 0.1, ions: ['K', 1, 'Br', 1], ph: 7, color: 'không màu' }),
+  // 19/12 (ôn tập CHEM10-34, nguồn bài: STEMLabs CSV dòng CHEM10-34 'NaF, NaCl, NaBr, NaI, HCl'). Nồng độ: bai_tu_dat.
+  // NaF 0,05 M: F⁻ là base rất yếu, Ka(HF) = 6,6 × 10⁻⁴ ở 25 °C (khoa_hoc) → pH ≈ 7,9, vẫn trong vùng quỳ không đổi màu (5–8).
+  C('NaF', 'NaF', 'Sodium fluoride', 'salt', { conc: 0.05, ions: ['Na', 1, 'F', 1], ph: 7.9, color: 'không màu' }),
+  C('NaI', 'NaI', 'Sodium iodide', 'salt', { conc: 0.1, ions: ['Na', 1, 'I', 1], ph: 7, color: 'không màu' }),
   C('PbNO32', 'Pb(NO3)2', 'Lead(II) nitrate', 'salt', { conc: 0.1, ions: ['Pb', 1, 'NO3', 2], ph: 4, color: 'không màu' }),
   C('NH4Cl', 'NH4Cl', 'Ammonium chloride', 'salt', { conc: 0.5, ions: ['NH4', 1, 'Cl', 1], ph: 4.8, color: 'không màu' }),
+  // 19/12 (ôn tập CHEM11-50, phân bón): stemlabs CSV dòng CHEM11-50. Nồng độ 0,5 M như NH₄Cl của kho: bai_tu_dat; pH gần đúng: khoa_hoc (muối ammonium thuỷ phân acid như NH₄Cl).
+  C('NH42SO4', '(NH4)2SO4', 'Ammonium sulfate', 'salt', { conc: 0.5, ions: ['NH4', 2, 'SO4', 1], ph: 4.9, color: 'không màu' }),
+  C('KNO3', 'KNO3', 'Potassium nitrate', 'salt', { conc: 0.5, ions: ['K', 1, 'NO3', 1], ph: 7, color: 'không màu' }),
+  // urea: phân tử, không điện li; dung dịch trung tính (khoa_hoc). Chỉ phản ứng với kiềm khi đun (tubechem.heat): CO(NH₂)₂ + 2NaOH → Na₂CO₃ + 2NH₃↑ (khoa_hoc).
+  C('urea', 'CO(NH2)2', 'Urea', 'other', { conc: 0.5, ph: 7, color: 'không màu', molecular: true }),
   C('KMnO4', 'KMnO4', 'Potassium permanganate (thuốc tím)', 'salt', { conc: 0.01, ions: ['K', 1, 'MnO4', 1], ph: 7, color: 'tím', hex: '#8d3a9c', special: true }),
   C('KSCN', 'KSCN', 'Potassium thiocyanate', 'salt', { conc: 0.1, ions: ['K', 1, 'SCN', 1], ph: 7, color: 'không màu' }),
   C('Na', 'Na', 'Sodium', 'metal', { valence: 1, color: 'trắng bạc', alkali: true }), // alkali: kim loại kiềm (luật nước, an toàn: ALKALI_SAFETY)
@@ -86,8 +104,40 @@ export const CHEMS = [
   C('pp', 'Phenolphthalein', 'Phenolphthalein', 'indicator', { color: 'không màu' }),
   // Thuốc thử nhận biết một chất (senses), không theo pH. Hồ tinh bột gặp iodine hoá xanh đen (D8): CHƯA có nguồn đọc trực tiếp, kiến thức phổ thông.
   C('tinhbot', 'Hồ tinh bột', 'Hồ tinh bột', 'indicator', { color: 'không màu', senses: 'I2', on: 'xanh đen', onHex: '#1e2550' }),
+  // 19/12 · Chất hữu cơ cho các bài ôn tập K1 (CHEM11-53, 11-54, 12-53, 12-54). Tên chất, thuốc thử: stemlabs (CSV các dòng đó). Nồng độ: bai_tu_dat.
+  // pH: khoa_hoc (ước lượng dung dịch loãng), riêng aniline lấy theo sách (sach: Hoá 12 KNTT bài 8 — aniline không làm đổi màu quỳ tím).
+  // huu: nhóm chức máy dùng để nhận biết (engine.js huuCoRule). Màu và dấu hiệu lấy từ thiet_ke_bai/CHEM11-54.md, CHEM12-53.md mục 6 và bài chính 12-12 (MAU).
+  C('C2H5OH', 'C2H5OH', 'Ethanol', 'organic', { conc: 1.0, ph: 7, color: 'không màu', molecular: true, huu: ['ancol'] }),
+  C('glycerol', 'C3H5(OH)3', 'Glycerol', 'organic', { conc: 0.5, ph: 7, color: 'không màu', molecular: true, huu: ['ancol', 'polyol'] }),
+  C('phenol', 'C6H5OH', 'Phenol', 'organic', { conc: 0.1, ph: 5.6, color: 'không màu', molecular: true, huu: ['phenol'] }),
+  C('C2H5Br', 'C2H5Br', 'Bromoethane', 'organic', { conc: 0.1, ph: 7, color: 'không màu', molecular: true, huu: ['dxhal'] }),
+  C('CH3CHO', 'CH3CHO', 'Ethanal', 'organic', { conc: 0.05, ph: 7, color: 'không màu', molecular: true, huu: ['andehit', 'metylcacbonyl'] }),
+  C('acetone', 'CH3COCH3', 'Acetone', 'organic', { conc: 0.05, ph: 7, color: 'không màu', molecular: true, huu: ['metylcacbonyl'] }),
+  C('glucose', 'C6H12O6', 'Glucose', 'organic', { conc: 0.5, ph: 7, color: 'không màu', molecular: true, huu: ['polyol', 'khuTollens', 'khuBr2'] }),
+  C('fructose', 'C6H12O6', 'Fructose', 'organic', { conc: 0.5, ph: 7, color: 'không màu', molecular: true, huu: ['polyol', 'khuTollens'] }),
+  C('saccharose', 'C12H22O11', 'Saccharose', 'organic', { conc: 0.3, ph: 7, color: 'không màu', molecular: true, huu: ['polyol'] }),
+  C('tinhbotdd', '(C6H10O5)n', 'Dung dịch hồ tinh bột', 'organic', { conc: 0.05, ph: 7, color: 'trắng đục rất nhạt', molecular: true, huu: ['tinhbot'] }),
+  C('CH3NH2', 'CH3NH2', 'Methylamine', 'organic', { conc: 0.1, ph: 11.8, color: 'không màu', molecular: true, huu: ['amin'] }),
+  C('glycine', 'H2NCH2COOH', 'Glycine', 'organic', { conc: 0.1, ph: 6.1, color: 'không màu', molecular: true, huu: ['aminoacid'] }),
+  C('protein', 'Lòng trắng trứng', 'Dung dịch lòng trắng trứng', 'organic', { conc: 0.05, ph: 7, color: 'trắng đục rất nhạt', molecular: true, huu: ['protein'] }),
+  C('aniline', 'C6H5NH2', 'Aniline', 'organic', { conc: 0.1, ph: 7.4, color: 'không màu', molecular: true, huu: ['anilin'] }),
+  // 19/12 · Hydrocarbon cho ôn tập CHEM11-52 (stemlabs: CSV dòng đó). Chất lỏng nguyên chất: nồng độ = khối lượng riêng / M (khoa_hoc: hexane 0,66 g/mL, toluene 0,867 g/mL).
+  // khi: mẫu là chất khí, thêm vào ống bằng cách sục (tubechem add { khiMl }, V_m 24,79 L/mol ở 25 °C, 1 bar: khoa_hoc). Dấu hiệu theo bài chính 11-30 acetylene (MAU) và sach Hoá 11 KNTT bài 15–17.
+  C('hexane', 'C6H14', 'Hexane', 'organic', { conc: 7.6, color: 'không màu', molecular: true, huu: ['ankan'] }),
+  C('C2H4', 'C2H4', 'Ethylene', 'organic', { khi: true, color: 'không màu', molecular: true, huu: ['anken'] }),
+  C('C2H2', 'C2H2', 'Acetylene', 'organic', { khi: true, color: 'không màu', molecular: true, huu: ['ankin', 'ank1'] }),
+  C('toluene', 'C6H5CH3', 'Toluene', 'organic', { conc: 9.4, color: 'không màu', molecular: true, huu: ['toluen'] }),
+  // Thuốc thử hữu cơ (huuThuoc: không vào bảng công thức gốc của máy, vì trùng công thức với chất sẵn có hoặc với kết tủa Cu(OH)₂).
+  C('tollens', 'Ag(NH3)2OH', 'Thuốc thử Tollens', 'organic', { conc: 0.25, color: 'không màu', huuThuoc: true }),
+  C('CuOH2moi', 'Cu(OH)2', 'Cu(OH)₂ mới điều chế (CuSO₄ + NaOH)', 'organic', { conc: 0.1, color: 'xanh lam nhạt', hex: '#5aa9d6', huuThuoc: true }),
+  C('I2NaOH', 'I2', 'Dung dịch I₂ trong NaOH', 'organic', { conc: 0.05, color: 'vàng nhạt', hex: '#e9d98a', huuThuoc: true }),
+  C('biure', 'CuSO4', 'Thuốc thử biuret (CuSO₄ + NaOH)', 'organic', { conc: 0.01, color: 'xanh lam rất nhạt', hex: '#cfe6f5', huuThuoc: true }),
 ];
 export const BY_ID = Object.fromEntries(CHEMS.map((c) => [c.id, c]));
+// Bản sao một chất có id riêng (19/12, bài ôn tập CHEM12-58: Na₂CO₃ vừa là lọ mẫu vừa là lọ thuốc thử, bàn gọi lọ theo id nên cần hai lọ khác id).
+// Chỉ thêm vào BY_ID, không vào tủ CHEMS. Máy phản ứng đọc twinOf để coi bản sao là chính chất gốc.
+export function banSao(id, tag) { const k = `${id}~${tag}`; if (!BY_ID[k]) BY_ID[k] = { ...BY_ID[id], id: k, twinOf: id }; return k; }
+export const goc = (id) => BY_ID[id]?.twinOf || id;
 
 // Dãy hoạt động hoá học (mạnh → yếu). 'H' là mốc.
 export const SERIES = ['K', 'Na', 'Ba', 'Ca', 'Mg', 'Al', 'Zn', 'Fe', 'Pb', 'H', 'Cu', 'Ag'];
@@ -101,8 +151,11 @@ export const INSOLUBLE = {
   'Mg|OH': { color: 'trắng', form: 'keo' }, 'Zn|OH': { color: 'trắng', form: 'keo', amph: 2 }, 'Cu|OH': { color: 'xanh lam', form: 'keo' },
   'Fe2|OH': { color: 'trắng xanh', form: 'keo', note: 'Để ngoài không khí, kết tủa chuyển dần sang nâu đỏ.' }, 'Fe3|OH': { color: 'nâu đỏ', form: 'keo' },
   'Al|OH': { color: 'trắng', form: 'keo', amph: 1 }, 'Pb|OH': { color: 'trắng', form: 'keo', note: 'Kết tủa này tan được trong kiềm dư.' },
-  'Pb|I': { color: 'vàng', form: 'tinh thể' }, 'Ag|Br': { color: 'kem rất nhạt', form: 'vón cục' }, // AgBr: Chemguide "Testing for halide ions" ("very pale cream precipitate", đọc 25/11)
+  'Pb|I': { color: 'vàng', form: 'tinh thể' }, 'Ag|Br': { color: 'vàng nhạt', form: 'vón cục' }, // AgBr: chữ theo sách (sach: Hoá 10 KNTT tr. 115, qua STEMLabs CSV dòng CHEM10-25, đổi 19/12 cho khớp bài 10-25 và 10-34); Chemguide "Testing for halide ions" ("very pale cream precipitate", đọc 25/11)
   'Pb|SO4': { color: 'trắng', form: 'mịn' }, 'Pb|CO3': { color: 'trắng', form: 'mịn' },
+  'Mg|CO3': { color: 'trắng', form: 'mịn', note: 'Trong dung dịch loãng, kết tủa thường là magnesium carbonate base, vẫn màu trắng.' }, // 19/12 (CHEM12-58): bỏ khỏi NA_PAIRS; Mg²⁺ + CO₃²⁻ → kết tủa trắng (khoa_hoc: muối carbonate nhóm IIA không tan, Hoá 12 chương 7)
+  'Cr3|OH': { color: 'lục xám', form: 'keo', amph: 3 }, // Cr(OH)₃ lưỡng tính: tan trong NaOH dư tạo [Cr(OH)₄]⁻ xanh lục, không tan trong NH₃ loãng dư (khoa_hoc, thiet_ke_bai/CHEM12-59.md mục 7)
+  'Mn2|OH': { color: 'trắng', form: 'keo', note: 'Để ngoài không khí, kết tủa dần hoá nâu.' }, // khoa_hoc, cùng nguồn
 };
 // Chất ít tan: chỉ kết tủa khi tích nồng độ ion vượt tích số tan. a, b = số cation, số anion trong công thức.
 export const KSP = {
@@ -110,7 +163,7 @@ export const KSP = {
   'Ca|OH': { ksp: 5.0e-6, a: 1, b: 2, color: 'trắng' }, 'Pb|Cl': { ksp: 1.7e-5, a: 1, b: 2, color: 'trắng' },
 };
 // Cặp ion mà luật đơn giản cho kết quả sai hoặc phức tạp hơn mức phổ thông: trả "chưa có dữ liệu".
-export const NA_PAIRS = new Set(['Cu|CO3', 'Zn|CO3', 'Mg|CO3', 'Fe2|CO3', 'Cu|HCO3', 'Zn|HCO3', 'Fe2|HCO3', 'Pb|HCO3', 'Ag|HCO3', 'Cu|SCN', 'Pb|SCN', 'Ag|CH3COO', 'Cu|I', 'Fe3|I', 'Fe3|SCN', 'Fe3|CO3', 'Fe3|HCO3', 'Al|CO3', 'Al|HCO3', 'Ag|OH', 'NH4|CO3', 'Pb|Br']); // Pb|Br: PbBr₂ ít tan, chưa có tích số tan có nguồn
+export const NA_PAIRS = new Set(['Cu|CO3', 'Zn|CO3', 'Fe2|CO3', 'Cu|HCO3', 'Zn|HCO3', 'Fe2|HCO3', 'Pb|HCO3', 'Ag|HCO3', 'Cu|SCN', 'Pb|SCN', 'Ag|CH3COO', 'Cu|I', 'Fe3|I', 'Fe3|SCN', 'Fe3|CO3', 'Fe3|HCO3', 'Al|CO3', 'Al|HCO3', 'Ag|OH', 'NH4|CO3', 'Pb|Br', 'H|F', 'Ca|F', 'Ba|F', 'Mg|F', 'Pb|F', 'Al|F', 'Fe3|F', 'Fe2|F', 'Zn|F', 'Cu|F']); // Pb|Br: PbBr₂ ít tan, chưa có tích số tan có nguồn. Cặp có F⁻ (19/12): HF là acid yếu, nhiều fluoride ít tan hoặc tạo phức, chưa có nguồn từng chất; chỉ Ag|F (AgF tan) có nguồn
 
 // ---------- kết tủa đã tạo gặp chất khác (S1, 21/11). Mỗi dòng có nguồn đã đọc, ghi ở L2_LOGIC_CONG_THUC.md mục 5.2 ----------
 // Kết tủa tan trong acid: 'cation|anion' → { weak: true nếu nguồn nêu rõ cả acid yếu (acetic) }. Chỉ áp dụng khi muối tạo ra tan hẳn (máy tự kiểm).
@@ -124,6 +177,7 @@ export const PPT_ACID = {
 export const PPT_BASE_INERT = {
   'Cu|OH': 'Cu(OH)₂ không tan trong NaOH dư ở nồng độ thường dùng (chỉ tan trong kiềm rất đặc).',
   'Fe2|OH': 'Fe(OH)₂ không tan trong NaOH dư.', 'Fe3|OH': 'Fe(OH)₃ không tan trong NaOH dư.',
+  'Mn2|OH': 'Mn(OH)₂ không tan trong NaOH dư.', // khoa_hoc (thiet_ke_bai/CHEM12-59.md mục 7)
 };
 // Kết tủa không tan trong acid (base: cả trong kiềm) [L4] [L10].
 export const PPT_INERT = {

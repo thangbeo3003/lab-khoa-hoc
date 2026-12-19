@@ -15,6 +15,16 @@ export function mountLens(host, { onStats, onTime, tintEl } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100), world = new THREE.Group(); scene.add(world);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x18263a, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(5, 12, 10); scene.add(sun);
+  /* electron chuyển (19/12, bài ôn tập K1, DEFINE_ON_TAP 2d E4): sự kiện có e.eTx = { from: [nhãn chất cho e], to: [nhãn chất nhận e], n, mau }
+     thì lúc các hạt gặp nhau, n chấm electron bay từ hạt cho sang hạt nhận rồi mới hiện sản phẩm. Sự kiện không có eTx (trang Lab 2) chạy như cũ. */
+  let flyE = [], pendE = [];
+  const E_SPH = new THREE.SphereGeometry(1, 14, 10);
+  function eTransfer(pick, at, e) { const tx = e.eTx; if (!tx || !tx.n) return false; const to = pick.find((p) => tx.to.includes(p.label)), dons = pick.filter((p) => tx.from.includes(p.label)); if (!to || !dons.length) return false;
+    pick.forEach((p) => { p.state = 'hold'; }); const per = Math.max(1, Math.round(tx.n / dons.length)); let k = 0;
+    for (const d of dons) for (let j = 0; j < per; j++) { const o = new THREE.Mesh(E_SPH, new THREE.MeshBasicMaterial({ color: tx.mau || 0xf08c00 })); o.scale.setScalar(0.26); const a = d.o.position.clone().add(V3(rnd(-0.2, 0.2), d.r * 0.6, rnd(-0.2, 0.2))); o.position.copy(a); if (k === 0) { const t = tag('e⁻'); t.position.y = 2.4; t.scale.multiplyScalar(0.7); o.add(t); } world.add(o); flyE.push({ o, a, d, to, t: -k * 0.18 }); k++; }
+    pendE.push({ left: 1.25 + k * 0.18, pick, at, e }); marks.push({ t: time, type: 'rx', text: `${tx.n} electron chuyển` }); return true; }
+  function stepE(dt) { for (const f of flyE) { f.t += dt; const k = Math.max(0, Math.min(1, f.t / 1.1)), b = f.to.o.position; f.o.position.lerpVectors(f.a, b, k * k * (3 - 2 * k)); f.o.position.y += Math.sin(Math.PI * k) * 0.9; if (f.t > 1.15) f.o.scale.setScalar(Math.max(0.01, 0.26 * (1 - (f.t - 1.15) / 0.25))); if (f.t > 1.4) { world.remove(f.o); f.o.material.dispose(); f.done = true; } }
+    flyE = flyE.filter((f) => !f.done); for (const q of pendE) { q.left -= dt; if (q.left <= 0) { q.done = true; product({ pick: q.pick, at: q.at, e: q.e }); } } pendE = pendE.filter((q) => !q.done); }
   let parts = [], queue = [], meta = {}, target = {}, U = 0.05, time = 0, idle = 0, nextEvt = 0, rest = 0, tagged = {}, UID = 0, OBJ = {}, REG = {};
   let hist = [], marks = [], mode = 'live', head = 0, playing = false, tintNow = ['#dcecf5', 0], recT = 0, whoNow = null, headWho = null, headW = 1, warp = 1, zoomK = 1; const foc = V3(0, -0.2, 0);
   const acc = { enter: {}, evt: {} }, par = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -42,7 +52,7 @@ export function mountLens(host, { onStats, onTime, tintEl } = {}) {
   const free = (o) => o.traverse((c) => { if (c.isMesh && c.material && c.material.transparent && c.geometry === SPH) c.material.dispose(); });
 
   // ---------- đặt lại theo một ống (đổi ống, đổ bỏ): không diễn hoạt. Phần đã ghi GIỮ LẠI, chỉ thêm một mốc cắt, nên tua lùi được qua lúc đổi ống. hard = dọn bàn: xoá hết. ----------
-  function reset(pop = {}, { hard = false, who = null, mark = null } = {}) { goLive();
+  function reset(pop = {}, { hard = false, who = null, mark = null } = {}) { goLive(); for (const f of flyE) world.remove(f.o); flyE = []; pendE = [];
     if (hard) { Object.values(OBJ).forEach(free); world.clear(); OBJ = {}; REG = {}; hist = []; marks = []; } else { if (hist.length) record(); for (const p of parts) world.remove(p.o); if (hist.length) { time += REC * 2; if (mark) marks.push({ t: time, type: 'cut', text: mark }); } }
     whoNow = who; parts = []; queue = []; cxs = []; tagged = {}; rest = 0; lull = 0; acc.enter = {}; acc.evt = {}; target = pop; learn(Object.values(pop)); fitU(); let solid = 0;
     for (const q of Object.values(pop)) for (let k = 0, n = countOf(q); k < n; k++) { if (q.kind === 'ppt') { const p = spawn(q.label, V3(0, 0, 0), 'rest'); p.slot = rest++; p.o.position.copy(latPos(p.slot, meta[q.label].unitR || p.r, q.form)); } else if (q.kind === 'solid') spawn(q.label, lumpPos(solid++), 'solid'); else spawn(q.label, inside(), 'free'); }
@@ -73,7 +83,7 @@ export function mountLens(host, { onStats, onTime, tintEl } = {}) {
     else { const p = a.cx ? b : a; if (!compat(a, b, act)) return false; bind(cx, p); }
     if (Object.keys(cx.need).every((k) => (cx.have[k] || 0) >= cx.need[k])) finish(cx); return true; }
   function finish(cx) { lull = 0; cxs = cxs.filter((c) => c !== cx); const pick = [cx.host, ...cx.members], at = cx.host.o.position.clone(); pick.forEach((p) => { p.cx = null; p.cxm = null; }); const k = queue.findIndex((q) => q.e.key === cx.e.key); if (k >= 0) queue.splice(k, 1);
-    product({ pick, at, e: cx.e }); for (const q of Object.values(target)) if (q.kind === 'solid') for (let k = alive(q.label).length; k < countOf(q); k++) spawn(q.label, lumpPos(k), 'solid'); if (!marks.length || marks[marks.length - 1].type !== 'rx' || time - marks[marks.length - 1].t > 0.25) marks.push({ t: time, type: 'rx', text: 'Các hạt gặp nhau' }); }
+    if (!eTransfer(pick, at, cx.e)) product({ pick, at, e: cx.e }); for (const q of Object.values(target)) if (q.kind === 'solid') for (let k = alive(q.label).length; k < countOf(q); k++) spawn(q.label, lumpPos(k), 'solid'); if (!marks.length || marks[marks.length - 1].type !== 'rx' || time - marks[marks.length - 1].t > 0.25) marks.push({ t: time, type: 'rx', text: 'Các hạt gặp nhau' }); }
   function dissolve(cx) { cxs = cxs.filter((c) => c !== cx); cx.host.cx = null; if (cx.host.state !== 'free') cx.host.claim = false; for (const p of cx.members) { p.state = 'free'; p.host = null; p.cxm = null; p.claim = false; p.offTo = null; } }
   function chemistry(dt) { cxs.filter((c) => c.host.state === 'fade' || c.host.state === 'gone').forEach(dissolve); if (!queue.length) { if (cxs.length) cxs.slice().forEach(dissolve); return; } queue[0].wait += dt;
     { const e = queue[0].e, nd = needOf(e); if (queue[0].wait > 0.6 && Object.keys(nd).some((k) => parts.filter((p) => p.label === k && p.state !== 'fade' && p.state !== 'gone' && (p.state !== 'bound' || p.cxm || (p.host && p.host.cx))).length < nd[k])) { queue = queue.filter((q) => q.e.key !== e.key); cxs.filter((c) => c.e.key === e.key).forEach(dissolve); if (!queue.length) return; } }
@@ -104,8 +114,8 @@ export function mountLens(host, { onStats, onTime, tintEl } = {}) {
   function stats() { if (!onStats || mode !== 'live') return; onStats(Object.values(target).map((q) => ({ label: q.label, kind: q.kind, color: colorOf(q.label), mmol: q.mmol, n: alive(q.label).length, note: q.note, form: q.form })), U, queue.length, false, time - scaled < 5); }
   let statT = 0;
   function sim(dt) { time += dt;
-    chemistry(dt);
-    const busy = queue.length || parts.some((p) => p.state === 'enter'); idle = busy ? 0 : idle + dt; if (idle > 0.7) { const u0 = U; fitU(); if (U !== u0) { acc.enter = {}; acc.evt = {}; scaled = time; } reconcile(); idle = -1.2; }
+    chemistry(dt); stepE(dt);
+    const busy = queue.length || pendE.length || parts.some((p) => p.state === 'enter'); idle = busy ? 0 : idle + dt; if (idle > 0.7) { const u0 = U; fitU(); if (U !== u0) { acc.enter = {}; acc.evt = {}; scaled = time; } reconcile(); idle = -1.2; }
     for (const p of parts) { if (p.state === 'gone') continue; const P = p.o.position;
       if (p.state === 'bound') { if (p.host.state === 'gone') { kill(p); continue; } if (p.offTo) p.off.lerp(p.offTo, Math.min(1, dt * 6)); P.copy(p.host.o.position).add(p.off); p.s = p.host.s; p.o.scale.setScalar(Math.max(0.01, p.s)); continue; }
       if (p.kind !== 'ppt') { p.g.rotation.x += p.spin.x * dt * 0.6; p.g.rotation.y += p.spin.y * dt * 0.6; }
