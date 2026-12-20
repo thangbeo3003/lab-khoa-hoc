@@ -1,0 +1,11 @@
+/* Khuôn K2 · ôn tập đạt mục tiêu trên bàn bài gốc (DEFINE_ON_TAP mục 2g). Dùng chung biến màu, font IBM Plex của khung bài. */
+.k2-dich { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #f3efff; border: 1px solid #ddd3fb; }
+.k2-dich b { display: block; font-size: 12px; letter-spacing: .02em; color: #5b3cc4; margin-bottom: 4px; }
+.k2-dich p { margin: 0; font-weight: 600; }
+.k2-chon { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.k2-chon button { flex: 1 1 auto; min-width: 0; }
+.k2-chon button.is-on { outline: 2px solid #5b3cc4; outline-offset: -2px; }
+.k2-so { margin: 10px 0; padding: 9px 12px; border-radius: 10px; font-size: 14px; }
+.k2-so.is-ok { background: #e8f6ee; color: #17663a; }
+.k2-so.is-miss { background: #fdecec; color: #9b2121; }
+.k2-cau { margin-top: 12px; }

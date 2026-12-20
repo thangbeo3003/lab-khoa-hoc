@@ -13,6 +13,7 @@ const ds = readdirSync(LES).filter((d) => d.includes('_on_tap_') && existsSync(j
 let loi = 0; const bad = (m) => { loi++; console.log('  SAI: ' + m); };
 for (const d of ds) {
   const { DE } = await import(join(LES, d, 'de.js'));
+  if (DE.nv) continue; /* bài khuôn K2 (mượn bàn bài gốc) kiểm ở k2_de.test.mjs */
   for (const id of [...DE.mau, ...DE.thuoc.filter((x) => !['quy', 'lua'].includes(x))]) if (!BY_ID[id]) bad(`${d}: kho Lab 2 chưa có ${id}`);
   // T17 (19/12): bài đoán rồi kiểm: mọi ca có dữ liệu thật của máy, câu 'dau' có từ hai lựa chọn, ca Sát hạch chưa từng có ở Tiến hành (CH6), thẻ tách có đáp án trong danh sách cách
   if (DE.kieu === 'ro') {

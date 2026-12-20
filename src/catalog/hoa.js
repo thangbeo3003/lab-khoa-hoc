@@ -86,7 +86,7 @@ export const LESSONS = [
 // DANG_DUNG (04/12, đợt Antigravity): bài đang dựng theo đợt. Bài học chạy như bài trong READY (nút mode, &buoc=N) nhưng KHÔNG hiện trên menu chọn bài.
 // Chủ duyệt bài thì Lead chuyển dòng sang READY. QUY_TRINH_DOT_ANTIGRAVITY.md mục 3 (M6).
 export const DANG_DUNG = {
-  /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM10-31': { modes: ['2d', '3d'] }, 'CHEM12-52': { modes: ['2d', '3d'] }, 'CHEM12-57': { modes: ['2d', '3d'] }, 'CHEM12-58': { modes: ['2d', '3d'] }, 'CHEM11-50': { modes: ['2d', '3d'] }, 'CHEM11-52': { modes: ['2d', '3d'] }, 'CHEM11-53': { modes: ['2d', '3d'] }, 'CHEM12-54': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 
+  /* đợt 08 (06/12): */ 'CHEM10-34': { modes: ['2d', '3d'] }, 'CHEM10-31': { modes: ['2d', '3d'] }, 'CHEM12-52': { modes: ['2d', '3d'] }, 'CHEM12-57': { modes: ['2d', '3d'] }, 'CHEM12-56': { modes: ['2d', '3d'] }, 'CHEM12-58': { modes: ['2d', '3d'] }, 'CHEM11-50': { modes: ['2d', '3d'] }, 'CHEM11-52': { modes: ['2d', '3d'] }, 'CHEM11-53': { modes: ['2d', '3d'] }, 'CHEM12-54': { modes: ['2d', '3d'] }, 'CHEM12-59': { modes: ['2d', '3d'] }, 'CHEM12-53': { modes: ['2d', '3d'] }, 'CHEM11-54': { modes: ['2d', '3d'] }, 
 };
 export const READY = {
   'CHEM12-22': { href:'./index.html?bai=CHEM12-22', modes:['2d','3d'], title:'Amino acid và điện di', label:'Thử nghiệm' },
