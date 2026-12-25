@@ -102,6 +102,9 @@ export function taoHoatDong(vat) {
   const dauBugi = cong(tamVom, nhan(truBugi, 27));
   const gocDanhLua = 360 - K.bugi.danh_lua_truoc_dct_do;
   const cacKy = vat.hoat_dong.giai_doan;
+  const muot = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  /* ống xả ấm dần từ lúc xu-páp xả mở, nguội dần sang kỳ hút sau; hết vòng thì về đúng mức đầu */
+  const amOng = (u) => { const d = gocChuan(u - xa.k.mo_do); return muot(0, 140, d) * (1 - muot(200, 320, d)); };
 
   function trangThai(uVao) {
     const u = gocChuan(uVao), a = u * RAD;
@@ -125,6 +128,7 @@ export function taoHoatDong(vat) {
         xu_pap_hut: { dich: nhan(hut.d, -sHut) }, xu_pap_xa: { dich: nhan(xa.d, -sXa) },
         lo_xo_hut: { co: (caoLo - sHut) / caoLo }, lo_xo_xa: { co: (caoLo - sXa) / caoLo },
         co_mo_hut: { quay: hut.gocCoMo(sHut) }, co_mo_xa: { quay: xa.gocCoMo(sXa) },
+        ong_xa: { am: amOng(u) }, /* am: độ nóng 0–1, bộ máy chung tô màu */
       },
       so: {
         goc: u, pit_tong_mm: x, hut_mm: sHut, xa_mm: sXa,
@@ -137,6 +141,9 @@ export function taoHoatDong(vat) {
         tia_lua: qua >= 0 && qua < 15 ? 1 - qua / 15 : 0,
         lua: u >= 540 || qua < 0 ? 0 : Math.min(1, qua / 45),
         ap: p / pNo,
+        /* lực khí đẩy pít-tông (phần áp suất hơn khí trời, so với lúc lớn nhất); chỉ kỳ nổ mới sinh công */
+        luc: u >= 360 && u < 540 ? Math.max(0, p - p0) / (pNo - p0) : 0,
+        goc_khuyu: a, lac,
         quet_hut: u < 210 ? theTich(Math.min(u, 180)) / Vmax : 1,
         quet_xa: Math.max(0, Math.min(1, (gocChuan(u - xa.k.mo_do)) / (xa.k.dong_do - xa.k.mo_do))),
       },

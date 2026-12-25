@@ -115,19 +115,49 @@ def oc_x(rr, cao, vai, x, y, z, lo=0., huong=1):
 
 
 # ================================================================== TRUYỀN ĐỘNG
+def ren(dau, cuoi, rr, buoc=2.2, sau=.75):
+    """Biên dạng ren (vòng khía) dọc trục từ dau tới cuoi, vát đầu trục."""
+    h, n = (1 if cuoi > dau else -1), int(abs(cuoi - dau) // buoc) - 1
+    p = [(rr - sau, dau)]
+    for i in range(n):
+        p += [(rr, dau + h * buoc * (i + .45)), (rr - sau, dau + h * buoc * (i + 1))]
+    return p + [(rr - .15, dau + h * buoc * (n + .4)), (rr - .15, cuoi - h * .9), (rr - 1.05, cuoi)]
+
+
+THEN = {'phai': (43.6, 51.6, 11.9, 4.), 'trai': (-75., -63.5, 11.2, 3.)}  # then: từ x, tới x, đỉnh cách tâm trục, bề rộng
+
+
+def ranh_then(ben, a, b):
+    """Khối khoét rãnh then trong lỗ bánh răng, bánh đà (hở hơn then 0,15 mm)."""
+    _, _, cao, w = THEN[ben]
+    return lang(np.array([(0, -w / 2 - .15), (cao + .15, -w / 2 - .15), (cao + .15, w / 2 + .15), (0, w / 2 + .15)]), a, b, 'thep_dia')
+
+
 def truc_khuyu():
-    g = np.radians(np.linspace(100, 260, 34))
-    doi = np.array([(46 * math.cos(a), 46 * math.sin(a)) for a in g])
-    ma = bao([(0, 0, 21), (r, 0, 17)], 44)
+    """Trục khuỷu ghép ba khối: hai má dạng đĩa, phía đối diện chốt khuỷu dày hơn làm đối trọng; chốt ép; cổ trục tới ổ bi, đĩa xích, bánh đà."""
+    RM = 47.                                     # vành má khuỷu; khoang vỏ máy 51
+    cung_ = lambda rr, a0, a1, n: [(rr * math.cos(a), rr * math.sin(a)) for a in np.radians(np.linspace(a0, a1, n))]
+    # đường bao má: vành tròn quanh tâm trục, hai vai vát phẳng chụm về tai ôm chốt khuỷu
+    tai = [(r + 18 * math.cos(a), 18 * math.sin(a)) for a in np.radians(np.linspace(-62, 62, 11))]
+    ma = np.array(tai + cung_(RM, 71, 289, 34))
+    # đối trọng: hình quạt đầy tới gần cổ trục, dày hơn phần má mang chốt
+    nang = np.array(cung_(RM, 97, 263, 26) + cung_(22.5, 252, 108, 10))
     khoi = []
     for s in (1, -1):
-        a, b = sorted((8.2 * s, 22.5 * s))
-        m = hop(lang(doi, a, b, 'thep_ren', 'x', 1.6, 2), lang(ma, a, b, 'thep_ren', 'x', 1.6, 2))
-        khoi.append(m)
-    phai = tien([(12.5, 15), (12.5, 39.5), (10, 40), (10, 54), (6, 55), (6, 62.2), (5.2, 63)], 'thep_sang', 'x', 36)
-    trai = tien([(12.5, -15), (12.5, -39.5), (10, -40), (10, -60), (8, -78), (6, -78.6), (6, -96), (5.2, -96.8)], 'thep_sang', 'x', 36)
-    chot = tx(12, -22.9, 22.9, 'thep_sang', y=r, n=36, vat=.5)
-    manh('truc_khuyu', hop(hop(khoi[0], phai), hop(khoi[1], trai), chot), uv=('tru', 'x'))
+        d = lambda a, b: sorted((a * s, b * s))
+        m = lang(ma, *d(8.2, 17.6), 'thep_ren', 'x', 1.3, 2)
+        m = hop(m, lang(nang, *d(9.6, 22.6), 'thep_ren', 'x', 1.2, 1), tru_tron(19.5, *d(12, 20.4), 'thep_ren', 'x', 40, .9))
+        # rãnh tròn quanh đầu chốt ép; hai lỗ khoan cân bằng ở đối trọng
+        lo = [tien([(12.1, a), (14.2, a), (14.2, b), (12.1, b)], 'thep_sang', 'x', 28, True).doi(y=r) for a, b in [d(16.4, 19)]]
+        lo += [tru_tron(4.2, *d(17.4, 26), 'thep_sang', 'x', 14, 0, (0, 37.5 * math.cos(g), 37.5 * math.sin(g))) for g in np.radians((152, 208))]
+        khoi.append(tru(m, *lo))
+    phai = tien([(12.5, 13), (15, 13), (15, 23.4), (14.4, 24), (12.5, 24), (12.5, 39), (11.9, 39.6), (10, 39.9), (10, 53.6), (9.6, 54), (6, 54.2)] + ren(55, 66.4, 6), 'thep_sang', 'x', 30)
+    trai = tien([(12.5, -13), (15, -13), (15, -23.4), (14.4, -24), (12.5, -24), (12.5, -38.6), (11.9, -39.2), (10, -39.4), (10, -60), (8, -78), (6, -78.6)] + ren(-79.5, -97.4, 6), 'thep_sang', 'x', 30)
+    chot = tru(tx(12, -18.1, 18.1, 'thep_sang', y=r, n=36, vat=.6), tx(5, -30, -13, 'thep_ren', y=r, n=16), tx(5, 13, 30, 'thep_ren', y=r, n=16))
+    then = []
+    for a, b, cao, w in THEN.values():  # then lắp trong rãnh, nửa trên nhô khỏi trục
+        then.append(lang(chu_nhat(4, cao, -w / 2, w / 2, .5, 1), a, b, 'dong', 'x', .5))
+    manh('truc_khuyu', hop(hop(khoi[0], phai), hop(khoi[1], trai), chot, *then), uv=('tru', 'x'))
 
 
 def thanh_truyen():
@@ -185,7 +215,7 @@ def banh_da():
         P = np.array([(37 * math.cos(a), 37 * math.sin(a)) for a in g] + [(26 * math.cos(a), 26 * math.sin(a)) for a in g[::-1]])
         khoet.append(lang(P, -95, -76, 'thep_dia'))
     dau = lang(np.array([(48.6, -.8), (52, -.8), (52, .8), (48.6, .8)]), -90, -74, 'thep_dia')
-    k = tru(k, *khoet, dau)
+    k = tru(k, *khoet, dau, ranh_then('trai', -92, -58))
     nc = []
     for i in range(4):
         g = np.linspace(-.62, .62, 9) + TAU * i / 4 + .3
@@ -201,7 +231,7 @@ def banh_rang():
         for rr, t in ((15.6, -.115), (18, -.088), (20, -.044), (20, .044), (18, .088), (15.6, .115)):
             P.append((rr * math.cos(g + t), rr * math.sin(g + t)))
     k = lang(np.array(P), 43, 53, 'thep_dia', 'x', .5)
-    k = tru(k, tx(10.05, 40, 60, 'thep_dia'), tien([(10.8, 52), (13.6, 52), (13.6, 56), (10.8, 56)], 'thep_dia', 'x', 40, True))
+    k = tru(k, tx(10.05, 40, 60, 'thep_dia'), ranh_then('phai', 40, 60), tien([(10.8, 52), (13.6, 52), (13.6, 56), (10.8, 56)], 'thep_dia', 'x', 40, True))
     v = tien([(6.05, 54.1), (13, 54.1), (13, 55.9), (6.05, 55.9)], 'thep_dia', 'x', 32, True)
     manh('banh_rang_so_cap', gop(k, v, oc_x(8.5, 5, 'kem', 55.9, 0, 0, 6.05)), (48, 0, 0), uv=('tru', 'x'))
 
@@ -590,7 +620,7 @@ CAP = [('pit_tong', 'xu_pap_hut'), ('pit_tong', 'xu_pap_xa'), ('pit_tong', 'nap_
        ('co_mo_hut', 'gia_truc_cam'), ('co_mo_xa', 'gia_truc_cam'), ('co_mo_hut', 'gu_dong'), ('co_mo_xa', 'gu_dong'), ('dia_xich_cam', 'nap_may'), ('dia_xich_cam', 'nap_chup'), ('xich_cam', 'nap_may'), ('xich_cam', 'nap_chup'),
        ('xich_cam', 'xi_lanh'), ('xich_cam', 'vo_may_trai'), ('xich_cam', 'nap_khoang_xich'), ('gia_truc_cam', 'nap_chup'), ('gia_truc_cam', 'gu_dong'), ('gia_truc_cam', 'xu_pap_hut'), ('gia_truc_cam', 'lo_xo_hut'), ('bugi', 'nap_chup'),
        ('gu_dong', 'nap_chup'), ('gu_dong', 'co_mo_hut'), ('co_hut', 'xi_lanh'), ('co_hut', 'vo_may_phai'), ('ong_xa', 'vo_may_phai'), ('ong_xa', 'vo_may_trai'), ('lo_xo_hut', 'gu_dong'), ('lo_xo_xa', 'gu_dong'), ('xu_pap_hut', 'gu_dong'),
-       ('truc_co_mo', 'nap_chup'), ('truc_co_mo', 'xu_pap_hut'), ('truc_co_mo', 'xu_pap_xa'), ('truc_khuyu', 'gu_dong')]
+       ('truc_co_mo', 'nap_chup'), ('truc_co_mo', 'xu_pap_hut'), ('truc_co_mo', 'xu_pap_xa'), ('truc_khuyu', 'gu_dong'), ('truc_khuyu', 'thanh_truyen'), ('truc_khuyu', 'chot_pit_tong')]
 
 
 def kiem_va_cham(buoc=20):

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { taoHoatDong } from './vat/dong_co_xe_may/hoat_dong.js';
 import { taoLapRap, capChong } from './lap_rap.js';
+import { taoTieuDiem, tronTuThe } from './tieu_diem.js';
 
 const GOC = new URL('../../assets/models/kham_pha/dong_co_xe_may/', import.meta.url);
 const vat = JSON.parse(readFileSync(new URL('vat.json', GOC), 'utf8'));
@@ -116,4 +117,70 @@ test('tách rời: 0 % về đúng chỗ, con đi theo cha, 100 % đủ quãng',
   }
   assert.equal(capChong(new Map([['a', { min: [0, 0, 0], max: [1, 1, 1] }], ['b', { min: [1.1, 0, 0], max: [2, 1, 1] }]])).length, 0);
   assert.equal(capChong(new Map([['a', { min: [0, 0, 0], max: [1, 1, 1] }], ['b', { min: [0.5, 0, 0], max: [2, 1, 1] }]])).length, 1);
+});
+
+/* ---- tiêu điểm (define mục 5a) ---- */
+const G = vat.hoat_dong.giai_doan, td = taoTieuDiem(G, 720);
+
+test('hồ sơ tiêu điểm: kỳ nào cũng có, mảnh và lớp có thật, khoảnh khắc nằm trong cảnh, mỗi cảnh 1–2 chú thích', () => {
+  const id = new Set(vat.manh.map((m) => m.id)), lop = new Set(vat.lop.map((l) => l.id));
+  assert.ok(td.co); assert.equal(td.canh.length, 5);
+  for (const c of td.canh) {
+    const ten = `${G[c.ky].ten} ${c.thu + 1}`;
+    assert.ok(c.manh.length && c.manh.every((m) => id.has(m)), ten); assert.ok(c.lop_mo.every((l) => lop.has(l)), ten);
+    assert.equal(c.huong.length, 3); assert.ok(c.khoang_cach >= 1, `${ten}: gần quá thì mảnh ra ngoài khung`);
+    assert.ok(c.khoanh_khac >= c.tu && c.khoanh_khac < c.den, `${ten}: ${c.khoanh_khac} ngoài ${c.tu}–${c.den}`);
+    assert.ok(c.chu_thich.length >= 1 && c.chu_thich.length <= 2 && c.chu_thich.every((n) => n.ten && id.has(n.manh) && n.moc.length === 3 && n.lech.length === 2), ten);
+  }
+});
+
+test('các cảnh nối kín chu kì; kỳ Nổ bắt đầu trước lúc đánh lửa', () => {
+  assert.equal(td.canh[0].tu, 0); assert.equal(td.canh.at(-1).den, 720);
+  for (let i = 1; i < td.canh.length; i++) assert.equal(td.canh[i].tu, td.canh[i - 1].den);
+  assert.ok(td.khoangPhat(2)[0] < hd.gocDanhLua); assert.equal(td.khoangPhat(2)[1], 540);
+  /* dừng xem lúc đánh lửa: tia lửa còn, mặt lửa đã lan; lúc truyền lực: có lực */
+  const a = hd.trangThai(td.cua(2)[0].khoanh_khac).khi, b = hd.trangThai(td.cua(2)[1].khoanh_khac).khi;
+  assert.ok(a.tia_lua > 0 && a.lua > 0 && a.lua < 1); assert.ok(b.luc > 0.2);
+});
+
+test('trộn cảnh: tổng bằng 1, liên tục theo u (cả chỗ nối vòng), cùng u cùng kết quả', () => {
+  const cd = (u, o) => { const k = Array(td.canh.length).fill(0); for (const x of td.tai(u, o)) k[td.canh.indexOf(x.canh)] += x.k; return k; };
+  for (const o of [{}, { rong: 34 }, { ky: 0 }, { ky: 2 }]) {
+    let truoc = cd(o.ky === undefined ? 719.75 : td.khoangPhat(o.ky)[0], o);
+    const [a, b] = o.ky === undefined ? [0, 720] : td.khoangPhat(o.ky);
+    for (let u = a; u < b; u += 0.25) { const k = cd(u, o); gan(k.reduce((x, y) => x + y, 0), 1, 1e-9); k.forEach((v, i) => gan(v, truoc[i], 0.03, `nhảy ở ${u}`)); truoc = k; }
+  }
+  for (const u of [5, 176, 341, 372, 540, 719]) { const a = cd(u, { rong: 34 }); cd(400, {}); assert.deepEqual(cd(u, { rong: 34 }), a); assert.deepEqual(cd(u + 720, { rong: 34 }), a); }
+});
+
+test('đang xem riêng một kỳ thì không lẫn cảnh của kỳ khác; giảm chuyển động thì không trộn', () => {
+  for (let ky = 0; ky < 4; ky++) { const [a, b] = td.khoangPhat(ky); for (let u = a; u < b; u += 1) assert.ok(td.tai(u, { ky }).every((x) => x.canh.ky === ky)); }
+  for (let u = 0; u < 720; u += 1) assert.equal(td.tai(u, { bac: true }).length, 1);
+});
+
+test('trộn tư thế máy quay: hai đầu đúng chỗ, hướng luôn dài 1, khoảng cách đi đều một chiều', () => {
+  const a = { huong: [0, 0, 1], tam: [0, 0, 0], kc: 9 }, b = { huong: [0.6, 0, 0.8], tam: [1, 2, 0], kc: 3 };
+  assert.deepEqual(tronTuThe(a, b, 0), a); assert.deepEqual(tronTuThe(a, b, 1), b);
+  let kc = 9.01; for (let k = 0; k <= 1; k += 0.05) { const t = tronTuThe(a, b, k); gan(Math.hypot(...t.huong), 1, 1e-9); assert.ok(t.kc < kc); kc = t.kc; }
+  gan(tronTuThe(a, a, 0.5).kc, 9, 1e-9);
+});
+
+test('"Xem từng kỳ": toàn cảnh → năm cảnh → toàn cảnh; vật chưa khai tiêu điểm vẫn chạy được', () => {
+  assert.deepEqual(td.buoc.map((b) => (b.toan ? 'toàn cảnh' : G[b.canh.ky].ten)), ['toàn cảnh', 'Hút', 'Nén', 'Nổ', 'Nổ', 'Xả', 'toàn cảnh']);
+  const t = taoTieuDiem([{ tu: 0, den: 1 }], 1); assert.equal(t.co, false); assert.deepEqual(t.tai(0.5), []); assert.deepEqual(t.khoangPhat(0), [0, 1]);
+  assert.equal(taoTieuDiem(undefined, 0).canh.length, 0);
+});
+
+test('hiệu ứng theo u: lực chỉ có ở kỳ nổ, ống xả ấm dần lúc xả và khép vòng', () => {
+  quet((u) => { const k = hd.trangThai(u).khi; assert.ok(k.luc >= 0 && k.luc <= 1); if (u < 360 || u >= 540) assert.equal(k.luc, 0); }, 1);
+  assert.ok(hd.trangThai(365).khi.luc > hd.trangThai(420).khi.luc);
+  const am = (u) => hd.trangThai(u).manh.ong_xa.am;
+  assert.ok(am(520) < am(580) && am(580) < am(640)); assert.equal(am(400), 0); gan(am(719.999), am(0), 1e-3);
+});
+
+test('chữ màu kỳ đủ tương phản trên nền trắng; mảnh nào cũng khai số đo liên quan', () => {
+  const sang = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const g of G) assert.ok(1.05 / (sang(g.mau_chu) + 0.05) >= 4.5, g.ten);
+  const so = new Set(vat.so_do.map((s) => s.id));
+  for (const m of vat.manh) assert.ok(Array.isArray(m.so_song) && m.so_song.every((s) => so.has(s)), m.id);
 });

@@ -1,5 +1,5 @@
 /* Hiệu ứng riêng của động cơ: khí trong buồng đốt, hạt khí theo đường hút, xả, tia lửa, xích chạy.
-   Mọi thứ tính từ trangThai(u): kéo tới cùng u là cùng một hình. */
+   Mọi thứ tính từ trangThai(u): kéo tới cùng u là cùng một hình. Chỉ hiện ở chỗ vỏ đã mờ hoặc bị cắt (mo.vo: lòng máy, mo.hut_xa: cổ hút, ống xả). */
 import * as THREE from 'three';
 
 const lan = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }; /* số giả ngẫu nhiên cố định theo thứ tự hạt */
@@ -32,7 +32,7 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
         float t = uR <= 0.0 ? 0.0 : 1.0 - smoothstep(uR * 0.72, uR, distance(vL, uTam));
         vec3 c = mix(uMau, uLua, t);
         float loi = exp(-distance(vL, uTam) * 3.2) * uSang * t;
-        gl_FragColor = vec4(c * (1.0 + 0.55 * uSang * t) + vec3(1.0, 0.72, 0.32) * loi, clamp(uDam + 0.28 * t * (0.4 + uSang) + loi * 0.4, 0.0, 0.92));
+        gl_FragColor = vec4(c * (1.0 + 0.55 * uSang * t) + vec3(1.0, 0.55, 0.16) * loi * 0.7, clamp(uDam + 0.34 * t * (0.4 + uSang) + loi * 0.4, 0.0, 0.92));
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   }));
@@ -66,7 +66,7 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
     };
   };
   const dHut = taoDuong(hd.duongHut), dXa = taoDuong(hd.duongXa);
-  const mXa = new THREE.Color('#c3cad6'), tam = new THREE.Color();
+  const mXa = new THREE.Color('#c3cad6'), tam = new THREE.Color(), mLua = new THREE.Color(), trang = new THREE.Color(1, 1, 1), lua = mau[2].clone().lerp(trang, 0.12);
   const datHat = (k, x, y, z, c, a) => { viTri[k * 3] = x / dv; viTri[k * 3 + 1] = y / dv; viTri[k * 3 + 2] = z / dv; mauHat.set([c.r, c.g, c.b, a], k * 4); };
 
   /* ---- tia lửa ---- */
@@ -79,7 +79,21 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2, r1 = i % 2 ? 34 : 56; g2.beginPath(); g2.moveTo(64, 64); g2.lineTo(64 + r1 * 0.5 * Math.cos(a + 0.12), 64 + r1 * 0.5 * Math.sin(a + 0.12)); g2.lineTo(64 + r1 * Math.cos(a), 64 + r1 * Math.sin(a)); g2.stroke(); }
   const tia = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c2), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, toneMapped: false }));
   tia.position.set(...mm(hd.dauBugi)); tia.renderOrder = 220; nhom.add(tia);
-  const den = new THREE.PointLight(0xff7a3c, 0, 1.6, 1.6); den.position.set(0, (hd.matXiLanh - 2) / dv, 0); nhom.add(den);
+  const den = new THREE.PointLight(0xff7a3c, 0, 1.6, 1.6); den.position.set(0, (hd.matXiLanh - 2) / dv, 0); goc.add(den); /* đèn luôn có mặt (cường độ 0 khi tắt): số đèn đổi thì mọi chất liệu phải dựng lại, gây khựng */
+
+  /* ---- mũi tên lực: thân + đầu nhọn dọc −Y, dài 1; độ dài theo áp suất mô hình ---- */
+  const matLuc = new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+  const DAU = 9, than = new THREE.CylinderGeometry(1, 1, 1, 14); than.translate(0, -0.5, 0);
+  const dauNhon = new THREE.ConeGeometry(1, 1, 18); dauNhon.rotateX(Math.PI); dauNhon.translate(0, -0.5, 0);
+  const taoTen = () => { const g = new THREE.Group(), a = new THREE.Mesh(than, matLuc), b = new THREE.Mesh(dauNhon, matLuc); a.renderOrder = b.renderOrder = 230; g.add(a, b); nhom.add(g); return { g, a, b }; };
+  const tenKhi = [-14, 0, 14].map((z) => ({ z, t: taoTen() })), tenBien = taoTen(), tenKhuyu = taoTen();
+  const doc = new THREE.Vector3(0, -1, 0), huongTen = new THREE.Vector3();
+  /* từ điểm (y, z) theo hướng (hy, hz), dài mm, nửa bề dày mm */
+  function datTen({ g, a, b }, y, z, hy, hz, dai, day) {
+    const dn = Math.min(DAU * day / 2.2, dai * 0.6);
+    g.position.set(0, y / dv, z / dv); g.quaternion.setFromUnitVectors(doc, huongTen.set(0, hy, hz).normalize());
+    a.scale.set(day / dv, Math.max(0.01, dai - dn) / dv, day / dv); b.position.y = -(dai - dn) / dv; b.scale.set(day * 2.3 / dv, dn / dv, day * 2.3 / dv);
+  }
 
   /* ---- xích: mỗi mắt là một khối cứng chạy trên đường xích ---- */
   const luoiXich = []; const X = vat.thong_so.xich;
@@ -120,13 +134,24 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
   for (const { o } of luoiXich) { o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }
 
   /* hien: 0 → 1 (tắt dần khi tách rời hoặc tắt lớp Dòng khí); coDiem: tỉ lệ điểm ảnh để hạt giữ cỡ */
-  function capNhat(tt, { hien, coDiem }) {
+  function capNhat(tt, { hien: lop, mo = {}, coDiem }) {
     chayXich(tt.xich_mm);
-    nhom.visible = hien > 0.01;
+    const hien = lop * (mo.vo ?? 1), ngoai = lop * (mo.hut_xa ?? 1);
+    nhom.visible = Math.max(hien, ngoai) > 0.01;
     den.intensity = 0;
     if (!nhom.visible) return;
     const K = tt.khi, u = tt.u, day = K.mat_pit_tong + 0.35, dinh = hd.matXiLanh;
-    const um = khi.material.uniforms;
+    const um = khi.material.uniforms; khi.visible = hien > 0.01;
+    /* lực đi pít-tông → thanh truyền → chốt khuỷu; càng nhạt dần khi áp suất về gần khí trời */
+    const luc = K.luc * 85, hienLuc = hien * muot(2, 6, luc); matLuc.opacity = 0.96 * hienLuc;
+    for (const t of [...tenKhi.map((x) => x.t), tenBien, tenKhuyu]) t.g.visible = hienLuc > 0.01;
+    if (hienLuc > 0.01) {
+      const g = K.goc_khuyu, l = K.lac, chot = [hd.r * Math.cos(g), -hd.r * Math.sin(g)], yp = K.mat_pit_tong - vat.thong_so.chot_den_dinh_pit_tong;
+      for (const { z, t } of tenKhi) datTen(t, K.mat_pit_tong + 3, z, -1, 0, luc * 0.62, 1.5);
+      /* dọc thanh truyền: F / cos(lắc); tiếp tuyến ở chốt khuỷu: phần lực làm trục quay */
+      datTen(tenBien, yp - 16 * Math.cos(l), -16 * Math.sin(l), -Math.cos(l), -Math.sin(l), luc / Math.cos(l), 2.2);
+      datTen(tenKhuyu, chot[0], chot[1], -Math.sin(g), -Math.cos(g), luc * Math.abs(Math.sin(g + l)) / Math.cos(l), 2.3);
+    }
     /* màu theo kỳ; ngọn lửa lan từ bugi: phần chưa cháy còn màu nén */
     const dangChay = K.lua > 0 && K.lua < 1;
     um.uMau.value.copy(mau[dangChay ? 1 : tt.ky]); um.uLua.value.copy(mau[2]);
@@ -141,15 +166,17 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
     const cao = dinh - day;
     /* hạt trong xi-lanh: chia đều theo thể tích nên bị ép sát lại khi nén */
     const coHat = tt.ky === 0 ? K.quet_hut : tt.ky === 3 ? 1 - 0.86 * muot(540, 716, u) : 1;
-    tam.copy(mau[tt.ky]).lerp(new THREE.Color(1, 1, 1), 0.42);
+    tam.copy(mau[dangChay ? 1 : tt.ky]).lerp(trang, 0.42); /* phần chưa cháy còn màu nén; hạt lọt vào mặt lửa thì đổi màu lửa */
+    const rLua = um.uR.value * dv, [bx, by, bz] = hd.dauBugi;
     for (let i = 0; i < SO.trong; i++, k++) {
       const rr = 23.2 * Math.sqrt(lan(i, 1)), a = lan(i, 2) * 6.2832 + Math.sin(u * 0.0174533 * 2 + i) * 0.05, w = lan(i, 3);
       const vom = Math.sqrt(Math.max(0, hd.Rs ** 2 - rr * rr)) + hd.tamVom[1] - dinh - 1.2;
-      datHat(k, rr * Math.cos(a), day + 1 + w * Math.max(0.4, cao + vom - 1), rr * Math.sin(a), tam, i / SO.trong < coHat ? 0.85 * hien : 0);
+      const x = rr * Math.cos(a), y = day + 1 + w * Math.max(0.4, cao + vom - 1), z = rr * Math.sin(a), chay = dangChay ? 1 - muot(0.75, 1, Math.hypot(x - bx, y - by, z - bz) / rLua) : 0;
+      datHat(k, x, y, z, chay ? mLua.copy(tam).lerp(lua, chay) : tam, i / SO.trong < coHat ? 0.85 * hien : 0);
     }
     /* hạt hút: chạy theo thể tích đã hút, chỉ hiện khi xu-páp hút mở */
-    const mHut = tt.so.hut_mm, aHut = muot(0.05, 1.4, mHut) * hien, fHut = K.quet_hut * 1.5 + (u < 180 ? 0 : (u - 180) / 260);
-    tam.copy(mau[0]).lerp(new THREE.Color(1, 1, 1), 0.35);
+    const mHut = tt.so.hut_mm, aHut = muot(0.05, 1.4, mHut), fHut = K.quet_hut * 1.5 + (u < 180 ? 0 : (u - 180) / 260);
+    tam.copy(mau[0]).lerp(trang, 0.35);
     for (let i = 0; i < SO.hut; i++, k++) {
       const w = (lan(i, 4) + fHut) % 1, t = w / 0.86, g = lan(i, 5) * 6.2832, rr = 8 * Math.sqrt(lan(i, 6));
       const q = dHut(Math.min(1, t));
@@ -158,17 +185,17 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
         const v = hd.hut, e = (t - 1) / 0.163, b = (v.k.ban_kinh + 1) * Math.min(1, 0.7 + e), c0 = hd.tamVom[1] + v.d[1] * (v.Df + 2), z0 = v.d[2] * (v.Df + 2);
         x = b * Math.cos(g); z = z0 + b * Math.sin(g) * v.d[1] - e * z0 * 0.5; y = c0 - b * Math.sin(g) * v.d[2] - e * Math.min(20, Math.max(2, cao));
       }
-      datHat(k, x, y, z, tam, aHut * Math.min(1, w * 9) * 0.95);
+      datHat(k, x, y, z, tam, (z > 54 ? aHut * ngoai : aHut * hien) * Math.min(1, w * 9) * 0.95);
     }
-    const mXaMm = tt.so.xa_mm, aXa = muot(0.05, 1.4, mXaMm) * hien, fXa = K.quet_xa * 2.1;
+    const mXaMm = tt.so.xa_mm, aXa = muot(0.05, 1.4, mXaMm), fXa = K.quet_xa * 2.1;
     tam.copy(mXa);
     for (let i = 0; i < SO.xa; i++, k++) {
       const w = (lan(i, 7) + fXa) % 1, g = lan(i, 8) * 6.2832, rr = 8 * Math.sqrt(lan(i, 9));
       const q = dXa(w);
-      datHat(k, rr * Math.cos(g), q.p[1] + rr * Math.sin(g) * q.ngang[0], q.p[2] + rr * Math.sin(g) * q.ngang[1], tam, aXa * Math.min(1, (1 - w) * 7) * 0.9);
+      datHat(k, rr * Math.cos(g), q.p[1] + rr * Math.sin(g) * q.ngang[0], q.p[2] + rr * Math.sin(g) * q.ngang[1], tam, aXa * (q.p[2] < -54 ? ngoai : hien) * Math.min(1, (1 - w) * 7) * 0.9);
     }
     hatHinh.attributes.position.needsUpdate = hatHinh.attributes.aMau.needsUpdate = true;
     hat.material.uniforms.uCo.value = coDiem;
   }
-  return { nhom, capNhat };
+  return { nhom, den, capNhat };
 }

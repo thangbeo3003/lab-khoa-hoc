@@ -30,6 +30,18 @@ export function vatLieuSoi(mau = 0x8fb6ff) {
   });
 }
 
+/* Lớp sáng phủ lên mảnh đang được trỏ trong danh sách: vẽ đè qua vỏ, nên mảnh nằm trong lòng máy cũng thấy ở mọi chặng */
+export function vatLieuTro(mau = 0xb4a8ff) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uMau: { value: new THREE.Color(mau) }, uDo: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vP; void main() { vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vP = -p.xyz; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `
+      uniform vec3 uMau; uniform float uDo; varying vec3 vN; varying vec3 vP;
+      void main() { float c = abs(dot(normalize(vN), normalize(vP))); gl_FragColor = vec4(uMau * (0.62 + 0.5 * (1.0 - c)), (0.34 + 0.5 * pow(1.0 - c, 2.0)) * uDo); }`,
+    transparent: true, depthWrite: false, depthTest: false, toneMapped: false,
+  });
+}
+
 /* Nền sân khấu: xanh than có vầng sáng sau vật; uToi 0 → 1 chuyển sang nền phim X-quang */
 export function taoNen() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({

@@ -20,6 +20,8 @@
 | Số | Giá trị | Nguồn |
 |---|---|---|
 | Đường kính × hành trình | 50,0 × 55,6 mm (109,2 cm³) | `bai_tu_dat` |
+| Tay quay của trục khuỷu | 27,8 mm (nửa hành trình) | `khoa_hoc` |
+| Hình má khuỷu, đối trọng, then, ren | dáng điển hình, không theo bản vẽ của hãng | `bai_tu_dat` |
 | Thanh truyền, tỉ số nén | 100 mm; 9,0 | `bai_tu_dat` |
 | Xu-páp hút | mở 5° trước điểm chết trên, đóng 30° sau điểm chết dưới, nâng 6 mm | `bai_tu_dat` |
 | Xu-páp xả | mở 30° trước điểm chết dưới, đóng 5° sau điểm chết trên, nâng 6 mm | `bai_tu_dat` |
