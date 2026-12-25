@@ -8,6 +8,7 @@ const V2 = /[?&]v=2(?!\d)/.test(location.search); // chấp nhận cả khi link
 const V3 = /[?&]v=3(?!\d)/.test(location.search);
 // ?bai=<mã bài>: mở bài theo mã của danh mục (src/catalog/hoa.js). Không có ?bai= thì mọi thứ như cũ.
 const BAI = {
+  'BIO11-23': './lessons/s11_tuan_hoan/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
   'CHEM12-22': './lessons/h12_dien_di/lesson.js',
   'CHEM12-14': './lessons/h12_saccharose/lesson.js',
   'CHEM11-13': './lessons/h11_nitrogen/lesson.js',
