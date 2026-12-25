@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab khám phá 3D</title>
+  <!-- Bài thử 25/12/2026. Mở: kham_pha.html?vat=dong_co_xe_may (thêm &chang=soi_xuyen&u=385&cat=100&tach=50&chon=pit_tong để tới thẳng một trạng thái) -->
+  <link rel="stylesheet" href="./src/kham_pha/kham_pha.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="kp" class="kp"></div>
+  <script type="module">
+    import { moTrang } from './src/kham_pha/giao_dien.js';
+    moTrang(document.getElementById('kp'));
+  </script>
+</body>
+</html>

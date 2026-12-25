@@ -8,6 +8,10 @@ Một vai một bộ ảnh vân cho mọi sa bàn, dựng bằng mã (`src/kit/c
 | `be_tong` | `be_tong_van.jpg`, `be_tong_nham.jpg`, `be_tong_phap.jpg` | Bê tông: bệ, sân, móng, nền nhà máy, mép sân, bó vỉa | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva (chụp), Rico Cilliers (xử lý) | CC0 | 3 × 3 m |
 | `gach_chiu_lua` | `gach_chiu_lua_van.jpg`, `_nham.jpg`, `_phap.jpg` | Gạch chịu lửa: ống khói gạch, lót lò | [Factory Brick](https://polyhaven.com/a/factory_brick) | Rob Tuytel | CC0 | 1,5 × 1,5 m |
 | `thep_tran` | `thep_tran_van.jpg`, `_nham.jpg`, `_phap.jpg` | Thép trần: ống nhánh, mặt bích, trục, bu lông, giá đỡ, rào và cột đèn không sơn | [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) (chuyển xám) | Rob Tuytel | CC0 | 1 × 1 m |
+| `nhom_duc` | `nhom_duc_van.jpg`, `_nham.jpg`, `_phap.jpg` | Nhôm đúc cát: vỏ máy, thân xi-lanh, nắp máy (Lab khám phá 3D) | Sinh bằng công thức, `tools/kham_pha_chat_lieu.py` | Lab | Của Lab | 0,04 × 0,04 m |
+| `kim_loai_tien` | `kim_loai_tien_van.jpg`, `_nham.jpg`, `_phap.jpg` | Kim loại tiện, mài: pít-tông, trục, đĩa xích, xu-páp (Lab khám phá 3D) | Sinh bằng công thức, `tools/kham_pha_chat_lieu.py` | Lab | Của Lab | 0,03 × 0,03 m, vết dao chạy theo u |
+
+Hai bộ cuối thêm 25/12/2026, cỡ 512 px, không dùng ảnh nào. `lam_thu_vien_chat_lieu.py` ghi lại cả `thu_vien.json`; chạy lại nó thì chạy tiếp `kham_pha_chat_lieu.py` để hai khoá này không mất.
 
 Ba bộ CC0 tải bản 2K JPG ngày 03/12/2026 (chủ: "Tải đi"); ảnh gốc ở SSD `DINO_render/lab_khoa_hoc/goc_chat_lieu_polyhaven/` (có `NGUON.md`). Không tải thêm gì. Poly Haven không có bộ thép trần sạch; các bộ "rusty metal" gỉ quá nặng cho ống nhà máy, nên chọn `green_metal_rust` (vân xước nhẹ, ít gỉ) rồi bỏ màu xanh.
 

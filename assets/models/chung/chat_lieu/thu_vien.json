@@ -65,5 +65,45 @@
    "nham.jpg": 34,
    "phap.jpg": 33
   }
+ },
+ "nhom_duc": {
+  "van": "nhom_duc_van.jpg",
+  "nham": "nhom_duc_nham.jpg",
+  "phap": "nhom_duc_phap.jpg",
+  "vai": "Nhôm đúc cát (vỏ máy, thân xi-lanh, nắp máy)",
+  "nguon": "Sinh bằng công thức · tools/kham_pha_chat_lieu.py (của Lab)",
+  "co_m": 0.04,
+  "phap_manh": 0.55,
+  "nham_tb": 0.9,
+  "sang_tb": 0.9,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.7876,
+  "lech_chuan": 0.008,
+  "kb": {
+   "van.jpg": 15,
+   "nham.jpg": 32,
+   "phap.jpg": 146
+  },
+  "ghi_chu": "hạt cát 0,4–1 mm; UV chiếu hộp"
+ },
+ "kim_loai_tien": {
+  "van": "kim_loai_tien_van.jpg",
+  "nham": "kim_loai_tien_nham.jpg",
+  "phap": "kim_loai_tien_phap.jpg",
+  "vai": "Kim loại tiện, mài (pít-tông, trục, đĩa xích, xu-páp)",
+  "nguon": "Sinh bằng công thức · tools/kham_pha_chat_lieu.py (của Lab)",
+  "co_m": 0.03,
+  "phap_manh": 0.5,
+  "nham_tb": 0.88,
+  "sang_tb": 0.92,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.828,
+  "lech_chuan": 0.01,
+  "kb": {
+   "van.jpg": 13,
+   "nham.jpg": 55,
+   "phap.jpg": 34
+  },
+  "ghi_chu": "vết dao chạy theo u; UV quấn quanh trục của chi tiết"
  }
 }
