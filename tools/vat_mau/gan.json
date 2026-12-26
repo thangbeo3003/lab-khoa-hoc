@@ -1,0 +1,6 @@
+{"ma": "S09", "vat": "gan", "manh": [
+ {"tu": "liver", "id": "gan", "ten": "Gan", "nhom": "tieu_hoa", "chuc_nang": "Tiết mật, dự trữ glycogen"},
+ {"tu": "gallbladder", "id": "tui_mat", "ten": "Túi mật", "nhom": "tieu_hoa", "chuc_nang": "Chứa và cô đặc mật"},
+ {"tu": "inferior vena cava", "id": "tinh_mach_chu_duoi", "ten": "Tĩnh mạch chủ dưới", "nhom": "tuan_hoan"},
+ {"tu": "hepatic artery", "id": "dong_mach_gan", "ten": "Động mạch gan", "nhom": "tuan_hoan"},
+ {"tu": "portal vein", "id": "tinh_mach_cua", "ten": "Tĩnh mạch cửa gan", "nhom": "tuan_hoan"}]}

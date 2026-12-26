@@ -2,17 +2,7 @@
 // Mỗi tuyến chia ba chặng bằng hai van: tĩnh mạch + tâm nhĩ | tâm thất | động mạch. Hạt chỉ qua van nhĩ thất khi van này mở, chỉ qua van động mạch khi tâm thất co;
 // trong lúc chờ, mỗi hạt dừng ở một chỗ riêng trong ngăn nên ngăn đầy lên rồi vơi đi như thật.
 import { CHU_KI, hinhThe, pha } from './chu_ki.js';
-function trai(diem) { /* đường cong mượt qua các điểm (Catmull-Rom), chia đều theo độ dài */
-  const P = [], N = 14, at = (i) => diem[Math.max(0, Math.min(diem.length - 1, i))], moc = [];
-  for (let i = 0; i < diem.length - 1; i++) { moc.push(P.length); for (let j = 0; j < N; j++) {
-    const t = j / N, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
-    P.push({ p: [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)), a: b[3], b: c[3], f: t });
-  } }
-  const z = at(diem.length - 1); moc.push(P.length); P.push({ p: z.slice(0, 3), a: z[3], b: z[3], f: 0 });
-  let s = 0; P.forEach((q, i) => { if (i) s += Math.hypot(...q.p.map((x, k) => x - P[i - 1].p[k])); q.s = s; });
-  return { P, dai: s, tai: (i) => P[moc[Math.floor(i)]].s + (i % 1 ? (P[moc[Math.floor(i) + 1]].s - P[moc[Math.floor(i)]].s) * (i % 1) : 0) }; /* tai(chỉ số điểm, có thể lẻ) → độ dài */
-}
-function tai({ P }, s) { let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].s <= s) a = m; else b = m; } const A = P[a], B = P[b], t = (s - A.s) / Math.max(1e-6, B.s - A.s); return [A.p.map((x, k) => x + (B.p[k] - x) * t), A.a, A.b, A.f + ((B.f || 1) - A.f) * t]; }
+import { trai, tai } from '../../kit/vat_mau/duong.js'; /* đường cong qua các điểm khai, dùng chung của bộ máy Vật mẫu */
 export function taoHat(tuyen, toiDa, tong) {
   const nang = tuyen.reduce((s, x) => s + x.nang, 0); let seed = 7; const ng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const lech = () => { const g = ng() * 6.283, r = Math.sqrt(ng()) * 0.026; return [Math.cos(g) * r, Math.sin(g) * r, (ng() - 0.5) * 0.04]; };

@@ -10,6 +10,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tim_chung as T  # noqa: E402
+import vat_mau_luoi as VL  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=str(T.KHO / 'goc/S01.glb')); s.frame_set(0)
@@ -70,5 +71,6 @@ for i, c in enumerate(C):  # mặt cắt phẳng phía trước: xét theo hình
         if c.z > 8.2 and L[i] != 'thanh_co': L[i] = 'tam_nhi_phai' if c.x < 0 else 'tam_nhi_trai'; continue
         ph = c.x < .6 + (6 - c.z) * .4; tam = Vector((-2, -1, 6)) if ph else Vector((3, -1, 6.5))
         L[i] = ('tam_that_phai' if ph else 'tam_that_trai') if L[i] != 'thanh_co' and N[i].dot(tam - c) > 0 else 'thanh_co'
+L = VL.don(me, L, giu=('mat_cat', 'vach_lien_that'))  # 26/12: bỏ đảo vụn, làm trơn ranh giới giữa các mảnh (mặt cắt và vách giữ theo hình)
 T.tach_theo_nhan(q, L)
 ra = T.xuat('tim_nguoi', 'S01 · Beating-heart · jalmer · CC BY 4.0 · bản sửa của "Beating Heart" (Dreamwasabducted, CC BY 4.0, https://skfb.ly/owVVo) · đã đổi: bỏ vân, hàn đỉnh, tách và đặt tên mảnh', .12)

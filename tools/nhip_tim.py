@@ -39,7 +39,8 @@ if vat == 'tim_nguoi':
     kd = kdtree.KDTree(len(q)); [kd.insert(v, i) for i, v in enumerate(q)]; kd.balance()
     bop('nhi', ['tam_nhi_phai', 'tam_nhi_trai'], .20); bop('that', ['tam_that_phai', 'tam_that_trai'], .17, 1.15); bop('that', ['mat_cat'], .07, 1.6)
     for i, p in P.items():
-        r = [kd.find(v) for v in p]; assert max(x[2] for x in r) < 1e-3, i; e = d5[[x[1] for x in r]]
+        r = [kd.find(v) for v in p]; assert max(x[2] for x in r) < 3e-2, i;  # đỉnh ranh giới đã trượt nhẹ (vat_mau_luoi.muot_ranh): lấy độ dời của đỉnh gốc gần nhất
+        e = d5[[x[1] for x in r]]
         if i == 'van_dong_mach': D[i]['van'] += e * 1.4
         elif i in ('van_ba_la', 'van_hai_la'): D[i]['van'] += e * PHONG
         else: D[i]['that'] += e * PHONG

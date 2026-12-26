@@ -1,4 +1,4 @@
-"""Dùng chung cho bốn quả tim bài 11-23: bảng mảnh, vật liệu, xuất GLB + chỉ mục, ảnh xem thử. Chạy trong Blender."""
+"""BẢN KHAI của bài tim 11-23 cho các công cụ Vật mẫu (tools/vat_mau_*.py --bai=tim_chung) + phần dùng chung của các tập lệnh tim: bảng mảnh, vật liệu, xuất GLB + chỉ mục, ảnh xem thử."""
 import json
 import struct
 from pathlib import Path
@@ -24,8 +24,11 @@ MANH = {
     'ong_tim': ('Ống tim', 'ngan', (.55, .62, .36)), 'dong_mach_dau': ('Động mạch', 'mach', (.62, .68, .40)), 'lo_tim': ('Lỗ tim', 'van', VAN),
 }
 
+TEP_MAT_NA = 'src/lessons/s11_tuan_hoan/mat_na.js'
+THU_MUC_APP, TEN_SAO_LUU, VAT = 's11_tuan_hoan', 'tim_11-23', ['tim_nguoi', 'tim_ca', 'tim_ech', 'tim_con_trung']
+VO = {'vat': 'tim_nguoi', 'tep': 'tim_nguoi_ngoai', 'gamma': .95, 'dam': 1.25, 'ong': {'mach_dong': (.17, .012, .03), 'mach_tinh': (.055, .022, .10)}}  # quả tim nguyên: nâng vùng tối và độ đậm màu cho hợp nền tối
 RIENG = {}  # ghi đè tên, màu theo từng quả tim: {id: (tên, màu)}
-# Loại mô của từng mảnh và số chất liệu: nhám, mức tô màu chức năng lên nền mô, độ sáng chuẩn của nền. PHẢI trùng LOAI_MO, MO_SO trong src/lessons/s11_tuan_hoan/san_3d.js.
+# Loại mô của từng mảnh và số chất liệu: nhám, mức tô màu chức năng lên nền mô, độ sáng chuẩn của nền. PHẢI trùng loaiMo, MO_SO trong src/lessons/s11_tuan_hoan/khai_san.js (phép thử dev/vat_mau_loai_mo.test.py).
 MO_SO = {'co': (.44, 0, .10), 'cat': (.5, 0, .22), 'ngan': (.3, .8, .11), 'mach': (.36, .82, .36), 'van': (.3, 0, .7), 'con_trung': (.4, 0, .5)}
 
 
@@ -35,6 +38,29 @@ def loai_mo(vat, id_):
     if vat == 'tim_con_trung': return 'con_trung'
     return MANH[id_][1] if MANH[id_][1] in ('ngan', 'mach') else 'co'
 
+
+
+# Chất liệu nướng: loại mô → (kiểu chất liệu, màu chính, màu phụ, vệt sáng, nhám, nổi). Kiểu có sẵn trong tools/vat_mau_chat_lieu.py: co, cat, ngan, mach, van; kiểu khác chỉ có nhiễu nền.
+MO = {
+    'co':   ('co', '#8a2a22', '#5e1614', '#b4574a', .42, .55),   # mặt ngoài cơ tim
+    'cat':  ('cat', '#a03a35', '#7a2422', '#c9766a', .46, .35),   # mặt cắt: thớ cơ, đỏ thịt (23/12 tối: bản hồng nhạt trông như vải trên nền tối)
+    'ngan': ('ngan', '#a03a34', '#7c2220', '#c26a5e', .30, .45),   # lòng ngăn
+    'mach': ('mach', '#d6a093', '#b97468', '#ecc9bd', .36, .30),   # thành mạch
+    'van':  ('van', '#eee0cb', '#dcbfa2', '#fbf3e6', .30, .22),   # van, dây chằng
+    'con_trung': ('tron', '#b9c06a', '#8f9a44', '#dfe2a8', .40, .40),
+}
+# Một nhịp tim: 12 mốc ảnh và hình thế, trùng MOC, hinhThe của src/lessons/s11_tuan_hoan/chu_ki.js
+MOC = [0, .03, .06, .10, .125, .15, .18, .22, .37, .41, .44, .48]
+_muot = lambda t, a, b: (lambda x: x * x * (3 - 2 * x))(max(0, min(1, (t - a) / (b - a))))
+hinh_the = lambda t: {k: _muot(t, a, b) * (1 - _muot(t, c, d)) for k, (a, b, c, d) in {'nhi': (0, .05, .1, .17), 'that': (.1, .22, .36, .48), 'dong': (.1, .13, .41, .46), 'mo': (.13, .17, .38, .41)}.items()}
+
+
+def the_manh(vat, id_, h):  # hình đích của từng mảnh ở hình thế h; trùng K.the của khai_san.js
+    return {'nhi': h['nhi'], 'that': h['that'], 'van': h['mo'] if id_ == 'van_dong_mach' else h['dong'] if id_ in ('van_ba_la', 'van_hai_la') else 1 - h['dong'] if id_ == 'van_nhi_that' else 0}
+
+
+def trong_khi_chay(vat, id_):  # mạch trong mờ khi máu chạy; trùng K.trongKhiChay
+    return 'mach' in id_ and not id_.startswith('van') and vat != 'tim_con_trung'
 
 
 def vat_lieu(id_):

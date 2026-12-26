@@ -21,7 +21,7 @@ for vat in ('tim_con_trung', 'tim_ca', 'tim_ech', 'tim_nguoi'):
         m = bpy.data.materials.new('na_%d' % i); m.use_nodes = True; n = m.node_tree; n.nodes.clear()
         e = n.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = ((i + 1) * 12 / 255, 0, 0, 1); r = n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(e.outputs[0], r.inputs[0])
         o.data.materials.clear(); o.data.materials.append(m); bang[(i + 1) * 12] = o.name.split('.')[0]
-    s.cycles.samples = 1; s.cycles.use_denoising = False; s.cycles.filter_width = .01; s.view_settings.view_transform = 'Raw'
+    s.cycles.samples = 1; s.cycles.use_denoising = False; s.cycles.filter_width = .01; s.view_settings.view_transform = 'Raw'; s.render.dither_intensity = 0  # không rung màu: mức đỏ phải đúng từng đơn vị
     s.render.filepath = str(ra / 'mat_na.png'); bpy.ops.render.render(write_still=True)
     lo, hi = T.hop(ds); (ra / 'mat_na.json').write_text(json.dumps({'cao': round(hi.z - lo.z, 4), 'manh': bang}))
     print('KQ', vat, len(ds), 'mảnh', '%.1f giây' % (time.time() - t), flush=True)

@@ -77,13 +77,15 @@ for i, (id_, day, P) in enumerate(K['bo']):
 G = ngoai[0]
 for f in ngoai[1:]: G = hop_muot(G, f, .22)
 for a, b, r in K['ong']: G = hop_muot(G, bau([(*a, r + .16), (*b, r + .16)], X, Y, Z), .12)  # cổ nối luôn có thành, không hở
+if 'vach' in K:  # 26/12: khe giữa đáy nhĩ trái và thất ở sát vách là khoảng HỞ bên ngoài (không thuộc bộ phận nào), nhìn trên mặt cắt như một cái hốc: đắp kín bằng khối cơ bo tròn
+    G = hop_muot(G, np.maximum(np.maximum(np.abs(X - .5) - .45, np.abs(Z - .42) - .56), np.abs(Y + .2) - .5), .2)
 H = trong[0]
 for f in trong[1:]: H = np.minimum(H, f)
 if 'chen' in K:  # mạch đi xuyên giữa hai nhĩ: chiếm chỗ lòng nhĩ, giữ lòng của chính nó
     k = [b[0] for b in K['bo']].index(K['chen']); H = np.minimum(np.maximum(H, -ngoai[k]), trong[k])
 if 'vach' in K:  # vách liên nhĩ: tấm mỏng ở x = c, chỉ trong khoảng z
     _, day, c, (z0, z1) = K['vach']; tam = np.maximum(np.abs(X - c) - day / 2, np.maximum(z0 - Z, Z - z1)); H = np.maximum(H, -tam)
-    H = np.maximum(H, -np.maximum(np.abs(X - .5) - .45, np.abs(Z - .3) - .42))  # chân vách liền với thành thất, không để khe
+    H = np.maximum(H, -np.maximum(np.abs(X - .5) - .45, np.abs(Z - .42) - .56))  # chân vách liền với thành thất, không để khe (26/12: nâng trần khối lấp, còn sót một khe ngang)
 for a, b, r in K['ong']: H = hop_muot(H, bau([(*a, r), (*b, r)], X, Y, Z), .10)
 dem = {}  # đầu mạch tự do = điểm đầu/cuối chuỗi nằm ngoài mọi bộ phận khác
 for i, (id_, day, P) in enumerate(K['bo']):
@@ -132,13 +134,13 @@ for k, (id_, p, d, r) in enumerate(K['van']):  # van: hai lá mỏng cong theo c
         b0 = len(vs); nu, nw = 9, 13
         for i in range(nu):
             t = i / (nu - 1)
-            for j in range(nw):
-                a = np.pi * j / (nw - 1); rr = r * (1.04 - .80 * t ** 1.4); w = np.array(p) + u * sg * np.sin(a) * rr + np.array((0, 1, 0)) * (-np.cos(a) * r * (1 - .25 * t)) + d * t * r * 1.05
+            for j in range(nw):  # 26/12: mỗi lá chỉ ôm một cung phía sau mặt cắt, giữa hai lá hở khe cho máu qua (bản cũ ôm kín nửa vòng nên nhìn như khối nêm đặc)
+                a = np.pi * (.5 + .30 * j / (nw - 1)); rr = r * (1.04 - .80 * t ** 1.4); w = np.array(p) + u * sg * np.sin(a) * rr + np.array((0, 1, 0)) * (-np.cos(a) * r * (1 - .25 * t)) + d * t * r * 1.05
                 vs.append((w[0], max(w[1], K['cat'] + .01), w[2]))
         for i in range(nu - 1):
             for j in range(nw - 1): fs.append((b0 + i * nw + j, b0 + i * nw + j + 1, b0 + (i + 1) * nw + j + 1, b0 + (i + 1) * nw + j))
     m = bpy.data.meshes.new(id_); m.from_pydata(vs, [], fs); m.update(); q = bpy.data.objects.new('_v%d' % k, m); s.collection.objects.link(q)
-    md = q.modifiers.new('d', 'SOLIDIFY'); md.thickness = .05; q.data.materials.append(T.vat_lieu(id_)); q['id'] = id_
+    md = q.modifiers.new('d', 'SOLIDIFY'); md.thickness = .07; q.data.materials.append(T.vat_lieu(id_)); q['id'] = id_
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
 for q in [x for x in s.objects if 'id' in x]: q.data = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); q.modifiers.clear()
 for id_ in {x['id'] for x in s.objects if 'id' in x}:

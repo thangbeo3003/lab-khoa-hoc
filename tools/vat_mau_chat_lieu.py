@@ -1,6 +1,8 @@
-"""Chất liệu mô thật cho bốn quả tim bài 11-23: trải UV mới, dựng chất liệu mô bằng nút (cơ, mặt cắt, lòng ngăn, mạch, van), nướng thành vân màu + vân nổi.
+"""BỘ MÁY VẬT MẪU · chất liệu mô thật cho một vật: trải UV mới, dựng chất liệu mô bằng nút theo KIỂU (co, cat, ngan, mach, van, tron), nướng thành vân màu + vân nổi.
+Bảng T.MO của bài: loại mô → (kiểu, màu chính, màu phụ, vệt sáng, nhám, nổi). Bài mốc: tim 11-23 (tools/tim_chung.py).
 Màu chức năng (đỏ giàu O₂, xanh nghèo O₂) KHÔNG nướng vào vân: web tô thêm lên nền mô.
-bash tools/chay_blender.sh tools/tim_chat_lieu.py tim_nguoi [--px=2048] [--anh]   → SSD vat_mau/<vật>/<vật>_mo.glb, mau.png, noi.png, ao.png (+ xem_mo.png)"""
+bash tools/chay_blender.sh tools/vat_mau_chat_lieu.py --bai=tim_chung tim_nguoi [--px=2048]   → SSD vat_mau/<vật>/<vật>_mo.glb, mau.png, noi.png, ao.png (+ xem_mo.png)"""
+import importlib
 import sys
 import time
 from pathlib import Path
@@ -8,9 +10,11 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import tim_chung as T  # noqa: E402
+THAM = sys.argv[sys.argv.index('--') + 1:]; BAI = next((a[6:] for a in THAM if a.startswith('--bai=')), None)
+assert BAI, 'thiếu --bai=<mô-đun khai của bài, ví dụ tim_chung>'
+T = importlib.import_module(BAI)  # bản khai của bài: KHO, MANH, MO, MO_SO, loai_mo, MOC, hinh_the, the_manh, trong_khi_chay…
 
-t0 = time.time(); vat = sys.argv[sys.argv.index('--') + 1]; ra = T.KHO / 'vat_mau' / vat
+t0 = time.time(); vat = next(a for a in THAM if not a.startswith('--')); ra = T.KHO / 'vat_mau' / vat
 PX = int(next((a[5:] for a in sys.argv if a.startswith('--px=')), 2048))
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(ra / (vat + '_nhip.glb')))
 s = bpy.context.scene; ds = [o for o in s.objects if o.type == 'MESH']
@@ -37,22 +41,14 @@ bpy.ops.object.mode_set(mode='OBJECT')
 
 # ---------- chất liệu mô ----------
 lin = lambda h: tuple(((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)) + (1,)
-#        màu chính   màu phụ    vệt sáng   nhám  nổi
-MO = {
-    'co':   ('#8a2a22', '#5e1614', '#b4574a', .42, .55),   # mặt ngoài cơ tim
-    'cat':  ('#a03a35', '#7a2422', '#c9766a', .46, .35),   # mặt cắt: thớ cơ, đỏ thịt (23/12 tối: bản hồng nhạt trông như vải trên nền tối)
-    'ngan': ('#a03a34', '#7c2220', '#c26a5e', .30, .45),   # lòng ngăn
-    'mach': ('#d6a093', '#b97468', '#ecc9bd', .36, .30),   # thành mạch
-    'van':  ('#eee0cb', '#dcbfa2', '#fbf3e6', .30, .22),   # van, dây chằng
-    'con_trung': ('#b9c06a', '#8f9a44', '#dfe2a8', .40, .40),
-}
+MO = T.MO  # loại mô → (kiểu, màu chính, màu phụ, vệt sáng, nhám, nổi)
 LOAI = lambda id_: T.loai_mo(vat, id_)
 anh = {k: bpy.data.images.new(k, PX, PX, alpha=False, float_buffer=(k == 'noi')) for k in ('mau', 'ao', 'noi')}
 anh['noi'].colorspace_settings.name = 'Non-Color'
 
 
-def vat_lieu(id_):
-    L = LOAI(id_); a, b, c, nham, noi = MO[L]; m = bpy.data.materials.new('mo_' + id_); m.use_nodes = True; N = m.node_tree; n = N.nodes; n.clear(); lk = N.links.new
+def vat_lieu(id_):  # L: kiểu chất liệu của loại mô (cột đầu của T.MO)
+    L, a, b, c, nham, noi = MO[LOAI(id_)]; m = bpy.data.materials.new('mo_' + id_); m.use_nodes = True; N = m.node_tree; n = N.nodes; n.clear(); lk = N.links.new
     ra_ = n.new('ShaderNodeOutputMaterial'); B = n.new('ShaderNodeBsdfPrincipled'); lk(B.outputs[0], ra_.inputs[0]); B.inputs['Roughness'].default_value = nham
     g = n.new('ShaderNodeNewGeometry')
 
