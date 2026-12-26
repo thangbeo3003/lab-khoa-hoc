@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Thử thao tác thật (chuột, phím) trên trang Lab khám phá bằng Chrome ẩn, hai cỡ khung cùng lúc.
-  /usr/bin/python3 tools/kham_pha_thao_tac.py <thư mục ra> [phần]   → in từng bước ĐẠT / HỎNG, ghi thao_tac_<phần>.json
+  /usr/bin/python3 tools/kham_pha_thao_tac.py <thư mục ra> [phần] [--vat hop_so_vi_sai]   → in từng bước ĐẠT / HỎNG, ghi thao_tac_<phần>.json
 Phần: chung (bốn chặng, tách, cắt, mắt nhóm, dải, ngăn) · tieu_diem (danh sách bộ phận, máy quay theo kỳ) · vong ("Xem từng kỳ" trọn vòng, giảm chuyển động) · nut (lọc cây, phím, mắt nhóm, bấm và kéo dải kỳ, cụm Xem, đổi cỡ khung) · nhip (hình/giây, chạy một mình).
 Bốn phần đầu không phụ thuộc nhau, chạy cùng lúc được.
+Vật chạy theo cảnh (hoat_dong.loai = "canh") đi kịch bản riêng ở kham_pha_thao_tac_canh.py: chung · canh · vong · nhip.
 """
 import asyncio
 import json
@@ -14,7 +15,14 @@ TT = '() => { const m = window.__khamPha, t = m.trangThai; return { u: t.u, chay
 
 
 async def main():
-    ra, phan = sys.argv[1], (sys.argv[2:] or ['chung'])[0]
+    doi = sys.argv[1:]
+    vat = 'dong_co_xe_may'
+    if '--vat' in doi:
+        i = doi.index('--vat')
+        vat = doi[i + 1]
+        del doi[i:i + 2]
+    ra, phan = doi[0], (doi[1:] or ['chung'])[0]
+    theo_canh = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../assets/models/kham_pha/{vat}/vat.json')))['hoat_dong'].get('loai') == 'canh'
     os.makedirs(ra, exist_ok=True)
     from khe_may import giu_khe
     _khe = giu_khe(f'kham_pha thao tác {phan}')
@@ -639,7 +647,10 @@ async def main():
                 ghi(k, hz >= 30 and lau < 250, f'{hz} hình/giây, khung chậm nhất {lau} ms')
             kq[w] = ds
             await pg.close()
-        if phan == 'chung':
+        if theo_canh:
+            import kham_pha_thao_tac_canh
+            kq = await kham_pha_thao_tac_canh.chay(b, vat, phan, ra)
+        elif phan == 'chung':
             await asyncio.gather(mot_co(1440, 900), mot_co(850, 800))
         elif phan == 'tieu_diem':
             await asyncio.gather(tieu_diem(1440, 900), tieu_diem(850, 800))
@@ -651,10 +662,10 @@ async def main():
             await nhip(1440, 900)
             await nhip(850, 800)
         await b.close()
-    with open(f'{ra}/thao_tac_{phan}.json', 'w') as f:
+    with open(f'{ra}/thao_tac_{phan if vat == "dong_co_xe_may" else vat + "_" + phan}.json', 'w') as f:
         json.dump(kq, f, ensure_ascii=False, indent=1)
     hong = sum(not d['dat'] for v in kq.values() for d in v)
-    print('KQ thao tác', phan, {w: f"{sum(d['dat'] for d in v)}/{len(v)}" for w, v in kq.items()})
+    print('KQ thao tác', vat, phan, {w: f"{sum(d['dat'] for d in v)}/{len(v)}" for w, v in kq.items()})
     sys.exit(1 if hong else 0)
 
 asyncio.run(main())

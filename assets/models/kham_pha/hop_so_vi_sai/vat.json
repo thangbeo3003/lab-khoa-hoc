@@ -1,0 +1,2391 @@
+{
+ "id": "hop_so_vi_sai",
+ "ten": "Hộp số và bộ vi sai ô tô",
+ "phu_de": "Hệ thống truyền lực, xe cầu sau",
+ "cau_mot_dong": "Đưa lực quay từ động cơ tới hai bánh xe sau. Đổi số để xe khoẻ hoặc nhanh.",
+ "loai": "trang_thai",
+ "dai_that_m": 0.88,
+ "don_vi_mm": 250,
+ "glb": "hop_so_vi_sai.glb",
+ "ghi_chu_mau": "Hộp số mẫu, không theo hãng xe nào. Trục các đăng, cầu sau và bánh xe vẽ ngắn lại. Bỏ qua ma sát.",
+ "goi_nguon": {
+  "bai_tu_dat": "số của hộp số mẫu"
+ },
+ "thong_so_chinh": [
+  {
+   "ten": "Mô-men đưa vào",
+   "gia_tri": "150 N·m",
+   "nguon": "stemlabs"
+  },
+  {
+   "ten": "Tỉ số truyền số 1, số 5",
+   "gia_tri": "3,50; 0,80",
+   "nguon": "stemlabs"
+  },
+  {
+   "ten": "Truyền lực chính",
+   "gia_tri": "3,73",
+   "nguon": "bai_tu_dat"
+  }
+ ],
+ "tu_the": {
+  "truc": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "nguon": "bai_tu_dat"
+ },
+ "goc_nhin": {
+  "tong_quan": [
+   -0.5,
+   0.42,
+   1
+  ],
+  "soi_xuyen": [
+   -0.34,
+   0.34,
+   1
+  ],
+  "boc_tach": [
+   -0.3,
+   0.4,
+   1
+  ],
+  "chi_tiet": [
+   -0.55,
+   0.34,
+   1
+  ]
+ },
+ "tran": {
+  "mb": 3,
+  "tam_giac": 110000
+ },
+ "thong_so": {
+  "rang": {
+   "vao": [
+    20,
+    30
+   ],
+   "so_1": [
+    35,
+    15
+   ],
+   "so_2": [
+    29,
+    21
+   ],
+   "so_3": [
+    24,
+    26
+   ],
+   "so_5": [
+    16,
+    30
+   ],
+   "so_lui": [
+    30,
+    17,
+    14
+   ],
+   "truyen_luc_chinh": [
+    11,
+    41
+   ],
+   "vi_sai": {
+    "ban_truc": 16,
+    "ve_tinh": 10
+   }
+  },
+  "mo_dun": 2.7,
+  "khoang_cach_truc": 67.5,
+  "nghieng_do": 22,
+  "goc_ep_do": 20,
+  "x": {
+   "vao": [
+    60,
+    78
+   ],
+   "so_3": [
+    116,
+    134
+   ],
+   "so_2": [
+    138,
+    156
+   ],
+   "so_1": [
+    194,
+    214
+   ],
+   "so_lui": [
+    220,
+    238
+   ],
+   "so_5": [
+    276,
+    294
+   ],
+   "dong_toc_34": 97,
+   "dong_toc_12": 175,
+   "dong_toc_5r": 257
+  },
+  "then_hoa": 30,
+  "hanh_trinh_ong_truot": 9,
+  "li_hop_nha": 1.4,
+  "can_so": {
+   "truc_xoay": [
+    175,
+    110,
+    0
+   ],
+   "tay_don": 40,
+   "khe": 14
+  },
+  "tam_cau": [
+   720,
+   0,
+   0
+  ],
+  "ban_kinh_vanh_chau": 75,
+  "mo_dun_vi_sai": 3.3,
+  "momen_vao": 150,
+  "vet_banh_m": 1.5,
+  "ban_kinh_cua_nho_nhat_m": 4,
+  "ban_kinh_banh_m": 0.3
+ },
+ "nguon_thong_so": {
+  "stemlabs": [
+   "TECH11-10: tỉ số truyền số 1 bằng 3,5",
+   "TECH11-10: tỉ số truyền số 5 bằng 0,8",
+   "TECH11-10: mô-men đầu vào 150 N·m"
+  ],
+  "khoa_hoc": [
+   "tỉ số truyền bằng tích số răng bị dẫn chia số răng chủ động",
+   "mô-men ra bằng mô-men vào nhân tỉ số truyền khi bỏ qua ma sát",
+   "tổng tốc độ hai bán trục bằng hai lần tốc độ vỏ vi sai"
+  ],
+  "bai_tu_dat": [
+   "số răng, mô-đun, mọi kích thước chi tiết",
+   "tỉ số truyền số 2, 3, lùi và truyền lực chính",
+   "vết bánh xe 1,5 m, bán kính bánh 0,3 m, bán kính cua nhỏ nhất 4 m",
+   "vòng tua 800 đến 3.000 vòng/phút"
+  ]
+ },
+ "lop": [
+  {
+   "id": "li_hop",
+   "ten": "Li hợp"
+  },
+  {
+   "id": "vo_hop",
+   "ten": "Hộp số: vỏ",
+   "soi": true
+  },
+  {
+   "id": "truc_rang",
+   "ten": "Trục và bánh răng"
+  },
+  {
+   "id": "sang_so",
+   "ten": "Cơ cấu sang số"
+  },
+  {
+   "id": "cac_dang",
+   "ten": "Truyền lực các đăng"
+  },
+  {
+   "id": "vo_cau",
+   "ten": "Cầu sau: vỏ",
+   "soi": true
+  },
+  {
+   "id": "vi_sai",
+   "ten": "Cầu sau: vi sai"
+  }
+ ],
+ "lop_hieu_ung": {
+  "id": "duong_luc",
+  "ten": "Đường lực"
+ },
+ "mau_luc": "#ff7a1c",
+ "mat_cat": {
+  "truc": "z",
+  "tu": 180,
+  "den": 0.4,
+  "nhom": [
+   "vo_hop",
+   "vo_cau"
+  ],
+  "ten": "Mặt cắt"
+ },
+ "so_bac": 4,
+ "manh_dau": "ong_truot_12",
+ "nhan_tong_quan": [
+  {
+   "manh": "vo_li_hop",
+   "ten": "Li hợp",
+   "phu": "nối, ngắt lực",
+   "moc": [
+    -50,
+    112,
+    0
+   ],
+   "ben": "tren"
+  },
+  {
+   "manh": "nap_hop_so",
+   "ten": "Hộp số",
+   "phu": "đổi tốc độ, mô-men",
+   "moc": [
+    250,
+    84,
+    0
+   ],
+   "ben": "tren"
+  },
+  {
+   "manh": "vo_cau",
+   "ten": "Cầu sau",
+   "phu": "có bộ vi sai",
+   "moc": [
+    720,
+    94,
+    0
+   ],
+   "ben": "tren"
+  },
+  {
+   "manh": "truc_cac_dang",
+   "ten": "Trục các đăng",
+   "phu": "đưa lực ra sau",
+   "moc": [
+    466,
+    -17,
+    0
+   ],
+   "ben": "duoi"
+  },
+  {
+   "manh": "banh_xe_trai",
+   "ten": "Bánh xe",
+   "phu": "bên trái",
+   "moc": [
+    720,
+    -66,
+    220
+   ],
+   "ben": "duoi"
+  }
+ ],
+ "tham_so": [
+  {
+   "id": "so",
+   "ten": "Tay số",
+   "kieu": "chon",
+   "muc": [
+    "N",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "R"
+   ],
+   "mac_dinh": "1",
+   "chon_o": "giai_doan",
+   "chuyen_giay": 2.2
+  },
+  {
+   "id": "vong",
+   "ten": "Vòng tua",
+   "kieu": "keo",
+   "tu": 800,
+   "den": 3000,
+   "buoc": 100,
+   "mac_dinh": 1500,
+   "don_vi": "v/ph",
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "lai",
+   "ten": "Hướng lái",
+   "kieu": "keo",
+   "tu": -100,
+   "den": 100,
+   "buoc": 10,
+   "mac_dinh": 0,
+   "nguon": "bai_tu_dat"
+  }
+ ],
+ "hoat_dong": {
+  "loai": "canh",
+  "u": "Góc quay trục sơ cấp",
+  "goi_giai_doan": "số",
+  "don_vi": "°",
+  "mo_dun": "vat/hop_so_vi_sai/hoat_dong.js",
+  "hieu_ung": "vat/hop_so_vi_sai/hieu_ung.js",
+  "u_theo": {
+   "tham": "vong",
+   "he_so": 6
+  },
+  "nghi": {
+   "so": "N",
+   "lai": 0
+  },
+  "toc_do": [
+   {
+    "ten": "1/10",
+    "ti_le": 0.1
+   },
+   {
+    "ten": "1/60",
+    "ti_le": 0.016666666666666666,
+    "mac_dinh": true
+   },
+   {
+    "ten": "1/200",
+    "ti_le": 0.005
+   }
+  ],
+  "dung_xem_giay": 5,
+  "giai_doan": [
+   {
+    "id": "mo",
+    "ten": "Số 0",
+    "ky_hieu": "0",
+    "dat": {
+     "so": "N",
+     "lai": 0
+    },
+    "mau": "#8d93a8",
+    "mau_chu": "#565d70",
+    "cau": [
+     "Ba ống trượt đều ở giữa, không bánh răng nào bị khoá.",
+     "Các bánh răng vẫn quay nhưng trục thứ cấp đứng yên."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.12,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "ong_truot_12",
+      "ong_truot_34",
+      "ong_truot_5r",
+      "br_so_1",
+      "br_so_2",
+      "br_so_3"
+     ],
+     "bo_qua_luot": true,
+     "chu_thich": [
+      {
+       "ten": "Ống trượt ở giữa",
+       "manh": "ong_truot_12",
+       "moc": [
+        175,
+        38,
+        0
+       ],
+       "lech": [
+        0,
+        -17
+       ]
+      },
+      {
+       "ten": "Trục thứ cấp đứng yên",
+       "manh": "truc_thu_cap",
+       "moc": [
+        310,
+        0,
+        0
+       ],
+       "lech": [
+        -3,
+        20
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "so_1",
+    "ten": "Số 1",
+    "ky_hieu": "1",
+    "dat": {
+     "so": "1",
+     "lai": 0
+    },
+    "mau": "#e06a1b",
+    "mau_chu": "#a8480a",
+    "cau": [
+     "Bánh nhỏ kéo bánh lớn nhất: trục ra chậm đi 3,50 lần, mô-men tăng 3,50 lần.",
+     "Dùng khi xe bắt đầu chạy hoặc leo dốc."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.12,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "br_so_1",
+      "ong_truot_12"
+     ],
+     "diem_khung": [
+      [
+       150,
+       -92,
+       0
+      ],
+      [
+       214,
+       -92,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Ống trượt khoá bánh răng số 1",
+       "manh": "ong_truot_12",
+       "moc": [
+        184,
+        38,
+        0
+       ],
+       "lech": [
+        -20,
+        -13
+       ]
+      },
+      {
+       "ten": "Bánh 15 răng kéo bánh 35 răng",
+       "manh": "truc_trung_gian",
+       "moc": [
+        204,
+        -67.5,
+        14
+       ],
+       "lech": [
+        16,
+        15
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "so_2",
+    "ten": "Số 2",
+    "ky_hieu": "2",
+    "dat": {
+     "so": "2",
+     "lai": 0
+    },
+    "mau": "#d8902a",
+    "mau_chu": "#8a560c",
+    "cau": [
+     "Ống trượt 1–2 chạy sang bên kia, khoá bánh răng số 2.",
+     "Trục ra chậm hơn trục vào 2,07 lần."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.12,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "br_so_2",
+      "ong_truot_12"
+     ],
+     "diem_khung": [
+      [
+       138,
+       -98,
+       0
+      ],
+      [
+       196,
+       -98,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Ống trượt khoá bánh răng số 2",
+       "manh": "ong_truot_12",
+       "moc": [
+        166,
+        38,
+        0
+       ],
+       "lech": [
+        20,
+        -13
+       ]
+      },
+      {
+       "ten": "Bánh 21 răng kéo bánh 29 răng",
+       "manh": "truc_trung_gian",
+       "moc": [
+        147,
+        -67.5,
+        24
+       ],
+       "lech": [
+        -17,
+        14
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "so_3",
+    "ten": "Số 3",
+    "ky_hieu": "3",
+    "dat": {
+     "so": "3",
+     "lai": 0
+    },
+    "mau": "#c8a62c",
+    "mau_chu": "#77600a",
+    "cau": [
+     "Hai bánh răng gần bằng nhau.",
+     "Trục ra chậm hơn trục vào 1,38 lần."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.06,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "br_so_3",
+      "ong_truot_34"
+     ],
+     "diem_khung": [
+      [
+       80,
+       -102,
+       0
+      ],
+      [
+       140,
+       -102,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Ống trượt khoá bánh răng số 3",
+       "manh": "ong_truot_34",
+       "moc": [
+        106,
+        38,
+        0
+       ],
+       "lech": [
+        -18,
+        -13
+       ]
+      },
+      {
+       "ten": "Bánh 26 răng kéo bánh 24 răng",
+       "manh": "truc_trung_gian",
+       "moc": [
+        125,
+        -67.5,
+        30
+       ],
+       "lech": [
+        17,
+        13
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "so_4",
+    "ten": "Số 4",
+    "ky_hieu": "4",
+    "dat": {
+     "so": "4",
+     "lai": 0
+    },
+    "mau": "#4f9d69",
+    "mau_chu": "#2c6e43",
+    "cau": [
+     "Số truyền thẳng: ống trượt nối luôn trục sơ cấp với trục thứ cấp.",
+     "Hai trục quay bằng nhau, trục trung gian quay không tải."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.12,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "ong_truot_34",
+      "dong_toc_34"
+     ],
+     "diem_khung": [
+      [
+       52,
+       -32,
+       0
+      ],
+      [
+       52,
+       40,
+       0
+      ],
+      [
+       118,
+       36,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Ống trượt nối thẳng hai trục",
+       "manh": "ong_truot_34",
+       "moc": [
+        88,
+        38,
+        0
+       ],
+       "lech": [
+        16,
+        -15
+       ]
+      },
+      {
+       "ten": "Bánh răng này quay không tải",
+       "manh": "truc_trung_gian",
+       "moc": [
+        69,
+        -32,
+        0
+       ],
+       "lech": [
+        17,
+        13
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "so_5",
+    "ten": "Số 5",
+    "ky_hieu": "5",
+    "dat": {
+     "so": "5",
+     "lai": 0
+    },
+    "mau": "#3f8cff",
+    "mau_chu": "#1c5fc4",
+    "cau": [
+     "Bánh lớn kéo bánh nhỏ: trục ra quay nhanh hơn trục vào.",
+     "Tỉ số 0,80 nên mô-men giảm. Dùng khi chạy nhanh trên đường dài."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.34,
+      0.2,
+      1
+     ],
+     "khoang_cach": 1.02,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "br_so_5",
+      "ong_truot_5r"
+     ],
+     "diem_khung": [
+      [
+       236,
+       -112,
+       0
+      ],
+      [
+       294,
+       -112,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Ống trượt khoá bánh răng số 5",
+       "manh": "ong_truot_5r",
+       "moc": [
+        266,
+        38,
+        0
+       ],
+       "lech": [
+        -19,
+        -13
+       ]
+      },
+      {
+       "ten": "Bánh 30 răng kéo bánh 16 răng",
+       "manh": "truc_trung_gian",
+       "moc": [
+        285,
+        -80,
+        36
+       ],
+       "lech": [
+        -20,
+        13
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "lui",
+    "ten": "Số lùi",
+    "ky_hieu": "R",
+    "dat": {
+     "so": "R",
+     "lai": 0
+    },
+    "mau": "#d64a7f",
+    "mau_chu": "#a82458",
+    "cau": [
+     "Lực đi vòng qua thêm một bánh răng trung gian.",
+     "Nhờ đó trục ra đổi chiều quay và xe chạy lùi."
+    ],
+    "tieu_diem": {
+     "huong": [
+      -0.55,
+      0.22,
+      1
+     ],
+     "khoang_cach": 1.12,
+     "lop_mo": [
+      "vo_hop"
+     ],
+     "mat_cat": 1,
+     "manh": [
+      "br_lui_trung_gian",
+      "br_so_lui",
+      "ong_truot_5r"
+     ],
+     "diem_khung": [
+      [
+       229,
+       -88,
+       0
+      ]
+     ],
+     "chu_thich": [
+      {
+       "ten": "Bánh răng trung gian",
+       "manh": "br_lui_trung_gian",
+       "moc": [
+        238,
+        -52,
+        58
+       ],
+       "lech": [
+        20,
+        11
+       ]
+      },
+      {
+       "ten": "Trục ra quay ngược lại",
+       "manh": "br_so_lui",
+       "moc": [
+        229,
+        40,
+        0
+       ],
+       "lech": [
+        -15,
+        -13
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "cua",
+    "ten": "Vào cua",
+    "ky_hieu": "",
+    "dat": {
+     "so": "2",
+     "lai": -70
+    },
+    "mau": "#7a6cf5",
+    "mau_chu": "#4d3fdc",
+    "cau": [
+     "Bánh phía ngoài phải đi quãng dài hơn nên quay nhanh hơn.",
+     "Bánh răng vệ tinh tự quay để hai bánh xe quay khác tốc độ."
+    ],
+    "tieu_diem": {
+     "manh": [
+      "ve_tinh_1",
+      "ve_tinh_2",
+      "br_ban_truc_trai",
+      "br_ban_truc_phai"
+     ],
+     "huong": [
+      1,
+      0.3,
+      -0.34
+     ],
+     "khoang_cach": 1,
+     "diem_khung": [
+      [
+       720,
+       60,
+       0
+      ],
+      [
+       720,
+       30,
+       90
+      ],
+      [
+       720,
+       -30,
+       90
+      ],
+      [
+       720,
+       30,
+       -90
+      ],
+      [
+       720,
+       -30,
+       -90
+      ]
+     ],
+     "luc_to": 0,
+     "manh_noi": [
+      "ve_tinh_1",
+      "ve_tinh_2"
+     ],
+     "lop_mo": [
+      "vo_cau"
+     ],
+     "manh_mo": [
+      "vo_vi_sai"
+     ],
+     "giu_sang": [
+      "vanh_chau",
+      "qua_dua",
+      "truc_ve_tinh",
+      "ban_truc_trai",
+      "ban_truc_phai"
+     ],
+     "mat_cat": 0,
+     "toc_do": 0.1,
+     "vi_sai": true,
+     "chu_thich": [
+      {
+       "ten": "Bánh răng vệ tinh tự quay",
+       "manh": "vo_vi_sai",
+       "moc": [
+        720,
+        40,
+        0
+       ],
+       "lech": [
+        33,
+        -4
+       ],
+       "chu": "ct_ve_tinh"
+      },
+      {
+       "ten": "Bên trái quay chậm hơn",
+       "manh": "ban_truc_trai",
+       "moc": [
+        720,
+        -9,
+        74
+       ],
+       "lech": [
+        -9,
+        23
+       ],
+       "chu": "ct_trai"
+      },
+      {
+       "ten": "Bên phải quay nhanh hơn",
+       "manh": "ban_truc_phai",
+       "moc": [
+        720,
+        9,
+        -74
+       ],
+       "lech": [
+        14,
+        -20
+       ],
+       "chu": "ct_phai"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "so_do": [
+  {
+   "id": "tay_so",
+   "ten": "Tay số",
+   "don_vi": "",
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ti_so_hop",
+   "ten": "Tỉ số truyền hộp số",
+   "don_vi": "",
+   "le": 2,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "ti_so_chung",
+   "ten": "Tỉ số truyền chung",
+   "don_vi": "",
+   "le": 2,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "vong_thu_cap",
+   "ten": "Trục thứ cấp",
+   "don_vi": "v/ph",
+   "le": 0,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "momen_thu_cap",
+   "ten": "Mô-men thứ cấp",
+   "don_vi": "N·m",
+   "le": 0,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "banh_trai",
+   "ten": "Bánh trái",
+   "don_vi": "v/ph",
+   "le": 0,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "banh_phai",
+   "ten": "Bánh phải",
+   "don_vi": "v/ph",
+   "le": 0,
+   "nguon": "khoa_hoc"
+  },
+  {
+   "id": "vong_vao",
+   "ten": "Trục sơ cấp",
+   "don_vi": "v/ph",
+   "le": 0,
+   "nguon": "bai_tu_dat",
+   "chi_manh": true
+  },
+  {
+   "id": "vong_ve_tinh",
+   "ten": "Vệ tinh tự quay",
+   "don_vi": "v/ph",
+   "le": 0,
+   "nguon": "khoa_hoc",
+   "chi_manh": true
+  },
+  {
+   "id": "huong_xe",
+   "ten": "Xe đang",
+   "don_vi": "",
+   "nguon": "khoa_hoc",
+   "chi_manh": true
+  }
+ ],
+ "do_thi": {
+  "ten": "Trục thứ cấp ở từng tay số",
+  "loai": "thanh_doi",
+  "theo": "tay_so_id",
+  "hang": [
+   {
+    "id": "1",
+    "ten": "Số 1",
+    "mau": "#e06a1b"
+   },
+   {
+    "id": "2",
+    "ten": "Số 2",
+    "mau": "#d8902a"
+   },
+   {
+    "id": "3",
+    "ten": "Số 3",
+    "mau": "#c8a62c"
+   },
+   {
+    "id": "4",
+    "ten": "Số 4",
+    "mau": "#4f9d69"
+   },
+   {
+    "id": "5",
+    "ten": "Số 5",
+    "mau": "#3f8cff"
+   },
+   {
+    "id": "R",
+    "ten": "Lùi",
+    "mau": "#d64a7f"
+   }
+  ],
+  "cot": [
+   {
+    "id": "momen",
+    "ten": "Mô-men",
+    "don_vi": "N·m"
+   },
+   {
+    "id": "vong",
+    "ten": "Tốc độ",
+    "don_vi": "v/ph"
+   }
+  ],
+  "nguon": "khoa_hoc"
+ },
+ "manh": [
+  {
+   "id": "banh_da",
+   "ten": "Bánh đà",
+   "nhom": "li_hop",
+   "cha": "vo_li_hop",
+   "bac": 1,
+   "huong_tach": [
+    -0.711046,
+    -0.703145,
+    0
+   ],
+   "khoang_tach": 253.1482,
+   "viec": "Khối nặng gắn vào trục khuỷu động cơ. Mặt sau phẳng để đĩa ma sát ép vào nhận lực.",
+   "noi_voi": [
+    "dia_ma_sat",
+    "nap_li_hop"
+   ],
+   "so_song": [
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "dia_ma_sat",
+   "ten": "Đĩa ma sát",
+   "nhom": "li_hop",
+   "cha": "banh_da",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 24,
+   "viec": "Bị kẹp giữa bánh đà và đĩa ép nên quay theo, kéo trục sơ cấp quay cùng. Nhả ra thì lực bị cắt.",
+   "noi_voi": [
+    "banh_da",
+    "dia_ep",
+    "truc_so_cap"
+   ],
+   "so_song": [
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "dia_ep",
+   "ten": "Đĩa ép",
+   "nhom": "li_hop",
+   "cha": "dia_ma_sat",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 20,
+   "viec": "Ép đĩa ma sát vào bánh đà. Đạp bàn đạp li hợp thì đĩa ép lùi ra.",
+   "noi_voi": [
+    "dia_ma_sat",
+    "nap_li_hop"
+   ],
+   "so_song": [
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "nap_li_hop",
+   "ten": "Vỏ li hợp và lò xo màng",
+   "nhom": "li_hop",
+   "cha": "dia_ep",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 32,
+   "viec": "Bắt chặt vào bánh đà. Lò xo màng hình nan quạt luôn đẩy đĩa ép về phía trước.",
+   "noi_voi": [
+    "banh_da",
+    "dia_ep",
+    "o_bi_ti"
+   ],
+   "so_song": [
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "o_bi_ti",
+   "ten": "Ổ bi tì",
+   "nhom": "li_hop",
+   "cha": "nap_li_hop",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 26,
+   "viec": "Đẩy vào đầu lò xo màng khi người lái đạp li hợp, nhờ đó đĩa ép nhả ra.",
+   "noi_voi": [
+    "nap_li_hop",
+    "truc_so_cap"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "vo_li_hop",
+   "ten": "Vỏ bao li hợp",
+   "nhom": "vo_hop",
+   "cha": "vo_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    -0.274721,
+    0.961524,
+    0
+   ],
+   "khoang_tach": 407.6862,
+   "viec": "Hình chuông, che bộ li hợp và nối hộp số với động cơ.",
+   "noi_voi": [
+    "vo_hop_so",
+    "banh_da"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "vo_hop_so",
+   "ten": "Vỏ hộp số",
+   "nhom": "vo_hop",
+   "cha": "truc_thu_cap",
+   "bac": 4,
+   "huong_tach": [
+    0,
+    -1,
+    0
+   ],
+   "khoang_tach": 214,
+   "viec": "Hộp nhôm đúc giữ các trục đúng khoảng cách và chứa dầu bôi trơn bánh răng.",
+   "noi_voi": [
+    "nap_hop_so",
+    "duoi_hop_so",
+    "o_bi_truoc",
+    "o_bi_sau"
+   ],
+   "so_do": [
+    [
+     "Hai trục cách nhau",
+     "67,5 mm"
+    ]
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "nap_hop_so",
+   "ten": "Nắp hộp số",
+   "nhom": "vo_hop",
+   "cha": "vo_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    1,
+    0
+   ],
+   "khoang_tach": 386,
+   "viec": "Đậy mặt trên hộp số, giữ cần số và ba thanh trượt.",
+   "noi_voi": [
+    "vo_hop_so",
+    "can_so"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "duoi_hop_so",
+   "ten": "Đuôi hộp số",
+   "nhom": "vo_hop",
+   "cha": "vo_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0.365383,
+    0.930857,
+    0
+   ],
+   "khoang_tach": 229.8956,
+   "viec": "Đỡ phần cuối trục thứ cấp và chặn dầu ở chỗ nối với trục các đăng.",
+   "noi_voi": [
+    "vo_hop_so",
+    "truc_thu_cap",
+    "khop_truoc"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "truc_so_cap",
+   "ten": "Trục sơ cấp",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -1,
+    0,
+    0
+   ],
+   "khoang_tach": 122,
+   "huong_xem": [
+    -0.7,
+    0.4,
+    0.8
+   ],
+   "viec": "Nhận lực từ li hợp. Bánh răng liền trục luôn kéo trục trung gian quay.",
+   "noi_voi": [
+    "dia_ma_sat",
+    "truc_trung_gian",
+    "ong_truot_34",
+    "o_bi_truoc"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "20"
+    ]
+   ],
+   "so_song": [
+    "vong_vao",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "truc_trung_gian",
+   "ten": "Trục trung gian",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 3,
+   "huong_tach": [
+    0,
+    -1,
+    0
+   ],
+   "khoang_tach": 16,
+   "viec": "Mang sáu bánh răng liền khối, luôn quay khi trục sơ cấp quay. Chia lực cho từng số.",
+   "noi_voi": [
+    "truc_so_cap",
+    "br_so_1",
+    "br_so_2",
+    "br_so_3",
+    "br_so_5",
+    "br_lui_trung_gian"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "30 · 26 · 21 · 15 · 14 · 30"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "truc_thu_cap",
+   "ten": "Trục thứ cấp",
+   "nhom": "truc_rang",
+   "cha": null,
+   "bac": 0,
+   "viec": "Trục ra của hộp số. Các bánh răng số quay trơn trên nó, chỉ bánh bị ống trượt khoá mới kéo nó quay.",
+   "noi_voi": [
+    "dong_toc_12",
+    "dong_toc_34",
+    "dong_toc_5r",
+    "br_so_1",
+    "khop_truoc"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_so_1",
+   "ten": "Bánh răng số 1",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.008333,
+    0.999965,
+    0
+   ],
+   "khoang_tach": 72.0025,
+   "viec": "Bánh lớn nhất trên trục thứ cấp, quay chậm nhất nên cho mô-men lớn nhất.",
+   "noi_voi": [
+    "truc_trung_gian",
+    "ong_truot_12",
+    "truc_thu_cap"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "35, ăn khớp 15"
+    ],
+    [
+     "Tỉ số truyền",
+     "3,50"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_so_2",
+   "ten": "Bánh răng số 2",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.652523,
+    0.757769,
+    0
+   ],
+   "khoang_tach": 95.0158,
+   "viec": "Quay trơn trên trục thứ cấp cho tới khi ống trượt 1–2 khoá nó lại.",
+   "noi_voi": [
+    "truc_trung_gian",
+    "ong_truot_12",
+    "truc_thu_cap"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "29, ăn khớp 21"
+    ],
+    [
+     "Tỉ số truyền",
+     "2,07"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_so_3",
+   "ten": "Bánh răng số 3",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.662035,
+    0.749473,
+    0
+   ],
+   "khoang_tach": 96.0675,
+   "viec": "Gần bằng bánh răng ăn khớp với nó, nên trục ra quay chậm hơn trục vào một chút.",
+   "noi_voi": [
+    "truc_trung_gian",
+    "ong_truot_34",
+    "truc_thu_cap"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "24, ăn khớp 26"
+    ],
+    [
+     "Tỉ số truyền",
+     "1,38"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_so_5",
+   "ten": "Bánh răng số 5",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    0.648875,
+    0.760895,
+    0
+   ],
+   "khoang_tach": 94.6254,
+   "viec": "Nhỏ hơn bánh răng kéo nó, nên trục ra quay nhanh hơn trục vào. Dùng khi chạy đường dài.",
+   "noi_voi": [
+    "truc_trung_gian",
+    "ong_truot_5r",
+    "truc_thu_cap"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "16, ăn khớp 30"
+    ],
+    [
+     "Tỉ số truyền",
+     "0,80"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_so_lui",
+   "ten": "Bánh răng số lùi",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.013888,
+    0.999904,
+    0
+   ],
+   "khoang_tach": 72.0069,
+   "viec": "Được kéo qua bánh răng trung gian số lùi nên quay ngược chiều các bánh răng khác.",
+   "noi_voi": [
+    "br_lui_trung_gian",
+    "ong_truot_5r",
+    "truc_thu_cap"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "30"
+    ],
+    [
+     "Tỉ số truyền",
+     "3,21"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_lui_trung_gian",
+   "ten": "Bánh răng trung gian số lùi",
+   "nhom": "truc_rang",
+   "cha": "truc_trung_gian",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    0,
+    1
+   ],
+   "khoang_tach": 84,
+   "viec": "Chen giữa trục trung gian và bánh răng số lùi. Thêm một lần ăn khớp thì chiều quay đảo lại.",
+   "noi_voi": [
+    "truc_trung_gian",
+    "br_so_lui"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "17"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "o_bi_truoc",
+   "ten": "Ổ bi trước",
+   "nhom": "truc_rang",
+   "cha": "truc_so_cap",
+   "bac": 2,
+   "huong_tach": [
+    0.297384,
+    -0.954758,
+    0
+   ],
+   "khoang_tach": 127.7811,
+   "viec": "Hai ổ bi đỡ đầu trước của trục sơ cấp và trục trung gian, cho trục quay nhẹ.",
+   "noi_voi": [
+    "truc_so_cap",
+    "truc_trung_gian",
+    "vo_hop_so"
+   ],
+   "so_song": [
+    "vong_vao"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "o_bi_sau",
+   "ten": "Ổ bi sau",
+   "nhom": "truc_rang",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    0.528748,
+    -0.848779,
+    0
+   ],
+   "khoang_tach": 143.7359,
+   "viec": "Hai ổ bi đỡ đầu sau của trục thứ cấp và trục trung gian.",
+   "noi_voi": [
+    "truc_thu_cap",
+    "truc_trung_gian",
+    "vo_hop_so"
+   ],
+   "so_song": [
+    "vong_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "dong_toc_12",
+   "ten": "Bộ đồng tốc 1–2",
+   "nhom": "sang_so",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.588439,
+    0.808542,
+    0
+   ],
+   "khoang_tach": 89.0492,
+   "viec": "Moay ơ gắn chặt vào trục thứ cấp, hai vành đồng ở hai bên. Vành cọ vào bánh răng để hai bên quay bằng nhau trước khi khoá.",
+   "noi_voi": [
+    "truc_thu_cap",
+    "ong_truot_12",
+    "br_so_1",
+    "br_so_2"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ong_truot_12",
+   "ten": "Ống trượt 1–2",
+   "nhom": "sang_so",
+   "cha": "dong_toc_12",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 36.9,
+   "huong_xem": [
+    -0.75,
+    0.35,
+    0.75
+   ],
+   "viec": "Trượt dọc moay ơ sang trái hoặc phải để khoá một bánh răng vào trục thứ cấp. Ở giữa thì không khoá bánh nào.",
+   "noi_voi": [
+    "dong_toc_12",
+    "cang_gat_12",
+    "br_so_1",
+    "br_so_2"
+   ],
+   "so_do": [
+    [
+     "Trượt mỗi bên",
+     "9 mm"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "cang_gat_12",
+   "ten": "Càng gạt 1–2",
+   "nhom": "sang_so",
+   "cha": "nap_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    -0.333847,
+    -0.942627
+   ],
+   "khoang_tach": 101.843,
+   "viec": "Ôm vào rãnh ống trượt. Cần số đẩy thanh trượt, càng gạt kéo ống trượt đi theo.",
+   "noi_voi": [
+    "ong_truot_12",
+    "can_so"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "dong_toc_34",
+   "ten": "Bộ đồng tốc 3–4",
+   "nhom": "sang_so",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    -0.846332,
+    0.532656,
+    0
+   ],
+   "khoang_tach": 135.1716,
+   "viec": "Moay ơ gắn chặt vào trục thứ cấp, hai vành đồng ở hai bên. Vành cọ vào bánh răng để hai bên quay bằng nhau trước khi khoá.",
+   "noi_voi": [
+    "truc_thu_cap",
+    "ong_truot_34",
+    "br_so_3",
+    "truc_so_cap"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ong_truot_34",
+   "ten": "Ống trượt 3–4",
+   "nhom": "sang_so",
+   "cha": "dong_toc_34",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 35.9,
+   "huong_xem": [
+    -0.75,
+    0.35,
+    0.75
+   ],
+   "viec": "Trượt dọc moay ơ sang trái hoặc phải để khoá một bánh răng vào trục thứ cấp. Ở giữa thì không khoá bánh nào.",
+   "noi_voi": [
+    "dong_toc_34",
+    "cang_gat_34",
+    "br_so_3",
+    "truc_so_cap"
+   ],
+   "so_do": [
+    [
+     "Trượt mỗi bên",
+     "9 mm"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "cang_gat_34",
+   "ten": "Càng gạt 3–4",
+   "nhom": "sang_so",
+   "cha": "nap_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    -1,
+    0
+   ],
+   "khoang_tach": 34,
+   "viec": "Ôm vào rãnh ống trượt. Cần số đẩy thanh trượt, càng gạt kéo ống trượt đi theo.",
+   "noi_voi": [
+    "ong_truot_34",
+    "can_so"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "dong_toc_5r",
+   "ten": "Bộ đồng tốc 5–lùi",
+   "nhom": "sang_so",
+   "cha": "truc_thu_cap",
+   "bac": 2,
+   "huong_tach": [
+    0.118601,
+    0.992942,
+    0
+   ],
+   "khoang_tach": 72.5118,
+   "viec": "Moay ơ gắn chặt vào trục thứ cấp, hai vành đồng ở hai bên. Vành cọ vào bánh răng để hai bên quay bằng nhau trước khi khoá.",
+   "noi_voi": [
+    "truc_thu_cap",
+    "ong_truot_5r",
+    "br_so_5",
+    "br_so_lui"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ong_truot_5r",
+   "ten": "Ống trượt 5–lùi",
+   "nhom": "sang_so",
+   "cha": "dong_toc_5r",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 36.9,
+   "huong_xem": [
+    -0.75,
+    0.35,
+    0.75
+   ],
+   "viec": "Trượt dọc moay ơ sang trái hoặc phải để khoá một bánh răng vào trục thứ cấp. Ở giữa thì không khoá bánh nào.",
+   "noi_voi": [
+    "dong_toc_5r",
+    "cang_gat_5r",
+    "br_so_5",
+    "br_so_lui"
+   ],
+   "so_do": [
+    [
+     "Trượt mỗi bên",
+     "9 mm"
+    ]
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "cang_gat_5r",
+   "ten": "Càng gạt 5–lùi",
+   "nhom": "sang_so",
+   "cha": "nap_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    -0.333847,
+    0.942627
+   ],
+   "khoang_tach": 101.843,
+   "viec": "Ôm vào rãnh ống trượt. Cần số đẩy thanh trượt, càng gạt kéo ống trượt đi theo.",
+   "noi_voi": [
+    "ong_truot_5r",
+    "can_so"
+   ],
+   "so_song": [
+    "tay_so"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "can_so",
+   "ten": "Cần số",
+   "nhom": "sang_so",
+   "cha": "nap_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    1,
+    0
+   ],
+   "khoang_tach": 56,
+   "viec": "Người lái gạt cần số để chọn thanh trượt rồi đẩy nó tới hoặc lui. Trên xe, đầu dưới cần số nằm trong nắp hộp.",
+   "noi_voi": [
+    "nap_hop_so",
+    "cang_gat_12",
+    "cang_gat_34",
+    "cang_gat_5r"
+   ],
+   "so_song": [
+    "tay_so",
+    "ti_so_hop"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "khop_truoc",
+   "ten": "Khớp các đăng trước",
+   "nhom": "cac_dang",
+   "cha": "duoi_hop_so",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 28,
+   "viec": "Khớp chữ thập. Cho trục truyền lực nghiêng đi khi cầu xe nhún mà vẫn quay được.",
+   "noi_voi": [
+    "truc_thu_cap",
+    "truc_cac_dang"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "truc_cac_dang",
+   "ten": "Trục các đăng",
+   "nhom": "cac_dang",
+   "cha": "khop_truoc",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 34,
+   "viec": "Ống thép rỗng đưa lực quay từ hộp số ra cầu sau.",
+   "noi_voi": [
+    "khop_truoc",
+    "khop_sau"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "khop_sau",
+   "ten": "Khớp các đăng sau",
+   "nhom": "cac_dang",
+   "cha": "truc_cac_dang",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 32,
+   "viec": "Nối trục các đăng với trục của bánh răng quả dứa.",
+   "noi_voi": [
+    "truc_cac_dang",
+    "qua_dua"
+   ],
+   "so_song": [
+    "tay_so",
+    "vong_thu_cap",
+    "momen_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "vo_cau",
+   "ten": "Vỏ cầu sau",
+   "nhom": "vo_cau",
+   "cha": "qua_dua",
+   "bac": 3,
+   "huong_tach": [
+    0.121236,
+    0.992624,
+    0
+   ],
+   "khoang_tach": 263.947,
+   "viec": "Vỏ thép che truyền lực chính, bộ vi sai và hai bán trục, đồng thời đỡ thân xe.",
+   "noi_voi": [
+    "nap_cau",
+    "qua_dua",
+    "vo_vi_sai"
+   ],
+   "so_song": [
+    "banh_trai",
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "nap_cau",
+   "ten": "Nắp cầu sau",
+   "nhom": "vo_cau",
+   "cha": "vo_cau",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 108,
+   "viec": "Tháo ra để xem và lắp bộ vi sai. Giữ dầu ở trong cầu.",
+   "noi_voi": [
+    "vo_cau"
+   ],
+   "so_song": [
+    "banh_trai",
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "qua_dua",
+   "ten": "Bánh răng quả dứa",
+   "nhom": "vi_sai",
+   "cha": "khop_sau",
+   "bac": 2,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 28,
+   "viec": "Bánh răng chủ động của truyền lực chính. Nhỏ, răng xoắn, đổi hướng quay một góc vuông.",
+   "noi_voi": [
+    "khop_sau",
+    "vanh_chau"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "11"
+    ]
+   ],
+   "so_song": [
+    "ti_so_chung",
+    "vong_thu_cap"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "vanh_chau",
+   "ten": "Vành chậu",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 2,
+   "huong_tach": [
+    0,
+    0,
+    1
+   ],
+   "khoang_tach": 74,
+   "viec": "Bánh răng lớn của truyền lực chính, bắt chặt vào vỏ vi sai. Giảm tốc lần cuối và tăng mô-men.",
+   "noi_voi": [
+    "qua_dua",
+    "vo_vi_sai"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "41"
+    ],
+    [
+     "Tỉ số truyền lực chính",
+     "3,73"
+    ]
+   ],
+   "so_song": [
+    "ti_so_chung",
+    "banh_trai",
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "vo_vi_sai",
+   "ten": "Vỏ vi sai",
+   "nhom": "vi_sai",
+   "cha": "qua_dua",
+   "bac": 2,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 62,
+   "viec": "Quay cùng vành chậu, mang theo trục vệ tinh. Hai cửa sổ cho dầu vào.",
+   "noi_voi": [
+    "vanh_chau",
+    "truc_ve_tinh",
+    "br_ban_truc_trai",
+    "br_ban_truc_phai"
+   ],
+   "so_song": [
+    "banh_trai",
+    "banh_phai",
+    "vong_ve_tinh"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "truc_ve_tinh",
+   "ten": "Trục vệ tinh",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 1,
+   "huong_tach": [
+    1,
+    0,
+    0
+   ],
+   "khoang_tach": 118,
+   "viec": "Cắm xuyên vỏ vi sai. Hai bánh răng vệ tinh quay quanh nó.",
+   "noi_voi": [
+    "vo_vi_sai",
+    "ve_tinh_1",
+    "ve_tinh_2"
+   ],
+   "so_song": [
+    "vong_ve_tinh"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ve_tinh_1",
+   "ten": "Bánh răng vệ tinh 1",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    1,
+    0
+   ],
+   "khoang_tach": 110,
+   "huong_xem": [
+    0.7,
+    0.2,
+    0.75
+   ],
+   "vua": 0.9,
+   "viec": "Đi thẳng thì đứng yên so với vỏ vi sai. Vào cua thì tự quay quanh trục vệ tinh, để hai bánh xe quay khác tốc độ.",
+   "noi_voi": [
+    "truc_ve_tinh",
+    "br_ban_truc_trai",
+    "br_ban_truc_phai"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "10"
+    ]
+   ],
+   "so_song": [
+    "vong_ve_tinh",
+    "banh_trai",
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ve_tinh_2",
+   "ten": "Bánh răng vệ tinh 2",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    -1,
+    0
+   ],
+   "khoang_tach": 110,
+   "huong_xem": [
+    0.7,
+    0.2,
+    0.75
+   ],
+   "vua": 0.9,
+   "viec": "Đi thẳng thì đứng yên so với vỏ vi sai. Vào cua thì tự quay quanh trục vệ tinh, để hai bánh xe quay khác tốc độ.",
+   "noi_voi": [
+    "truc_ve_tinh",
+    "br_ban_truc_trai",
+    "br_ban_truc_phai"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "10"
+    ]
+   ],
+   "so_song": [
+    "vong_ve_tinh",
+    "banh_trai",
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_ban_truc_trai",
+   "ten": "Bánh răng bán trục trái",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 2,
+   "huong_tach": [
+    0,
+    0,
+    1
+   ],
+   "khoang_tach": 122,
+   "huong_xem": [
+    -0.6,
+    0.3,
+    -1
+   ],
+   "viec": "Ăn khớp với cả hai vệ tinh và nối vào bán trục trái.",
+   "noi_voi": [
+    "ve_tinh_1",
+    "ve_tinh_2",
+    "ban_truc_trai"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "16"
+    ]
+   ],
+   "so_song": [
+    "banh_trai",
+    "vong_ve_tinh"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ban_truc_trai",
+   "ten": "Bán trục trái",
+   "nhom": "vi_sai",
+   "cha": "br_ban_truc_trai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    0,
+    1
+   ],
+   "khoang_tach": 36,
+   "viec": "Đưa lực từ bộ vi sai ra bánh xe trái.",
+   "noi_voi": [
+    "br_ban_truc_trai",
+    "banh_xe_trai"
+   ],
+   "so_song": [
+    "banh_trai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "banh_xe_trai",
+   "ten": "Bánh xe trái",
+   "nhom": "vi_sai",
+   "cha": "ban_truc_trai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    0,
+    1
+   ],
+   "khoang_tach": 24,
+   "viec": "Nhận lực cuối cùng và đẩy xe đi. Vẽ nhỏ lại cho vừa khung. Vạch trắng giúp thấy bánh quay nhanh hay chậm.",
+   "noi_voi": [
+    "ban_truc_trai"
+   ],
+   "so_song": [
+    "banh_trai",
+    "huong_xe"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "br_ban_truc_phai",
+   "ten": "Bánh răng bán trục phải",
+   "nhom": "vi_sai",
+   "cha": "vo_vi_sai",
+   "bac": 2,
+   "huong_tach": [
+    0,
+    0,
+    -1
+   ],
+   "khoang_tach": 74,
+   "huong_xem": [
+    -0.6,
+    0.3,
+    1
+   ],
+   "viec": "Ăn khớp với cả hai vệ tinh và nối vào bán trục phải.",
+   "noi_voi": [
+    "ve_tinh_1",
+    "ve_tinh_2",
+    "ban_truc_phai"
+   ],
+   "so_do": [
+    [
+     "Số răng",
+     "16"
+    ]
+   ],
+   "so_song": [
+    "banh_phai",
+    "vong_ve_tinh"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "ban_truc_phai",
+   "ten": "Bán trục phải",
+   "nhom": "vi_sai",
+   "cha": "br_ban_truc_phai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    0,
+    -1
+   ],
+   "khoang_tach": 36,
+   "viec": "Đưa lực từ bộ vi sai ra bánh xe phải.",
+   "noi_voi": [
+    "br_ban_truc_phai",
+    "banh_xe_phai"
+   ],
+   "so_song": [
+    "banh_phai"
+   ],
+   "nguon": "bai_tu_dat"
+  },
+  {
+   "id": "banh_xe_phai",
+   "ten": "Bánh xe phải",
+   "nhom": "vi_sai",
+   "cha": "ban_truc_phai",
+   "bac": 1,
+   "huong_tach": [
+    0,
+    0,
+    -1
+   ],
+   "khoang_tach": 24,
+   "viec": "Nhận lực cuối cùng và đẩy xe đi. Vẽ nhỏ lại cho vừa khung. Vạch trắng giúp thấy bánh quay nhanh hay chậm.",
+   "noi_voi": [
+    "ban_truc_phai"
+   ],
+   "so_song": [
+    "banh_phai",
+    "huong_xe"
+   ],
+   "nguon": "bai_tu_dat"
+  }
+ ]
+}

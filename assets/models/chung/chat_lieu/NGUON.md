@@ -10,8 +10,9 @@ Một vai một bộ ảnh vân cho mọi sa bàn, dựng bằng mã (`src/kit/c
 | `thep_tran` | `thep_tran_van.jpg`, `_nham.jpg`, `_phap.jpg` | Thép trần: ống nhánh, mặt bích, trục, bu lông, giá đỡ, rào và cột đèn không sơn | [Green Metal Rust](https://polyhaven.com/a/green_metal_rust) (chuyển xám) | Rob Tuytel | CC0 | 1 × 1 m |
 | `nhom_duc` | `nhom_duc_van.jpg`, `_nham.jpg`, `_phap.jpg` | Nhôm đúc cát: vỏ máy, thân xi-lanh, nắp máy (Lab khám phá 3D) | Sinh bằng công thức, `tools/kham_pha_chat_lieu.py` | Lab | Của Lab | 0,04 × 0,04 m |
 | `kim_loai_tien` | `kim_loai_tien_van.jpg`, `_nham.jpg`, `_phap.jpg` | Kim loại tiện, mài: pít-tông, trục, đĩa xích, xu-páp (Lab khám phá 3D) | Sinh bằng công thức, `tools/kham_pha_chat_lieu.py` | Lab | Của Lab | 0,03 × 0,03 m, vết dao chạy theo u |
+| `bo_ma_sat` | `bo_ma_sat_van.jpg`, `_nham.jpg`, `_phap.jpg` | Bố ma sát, cao su: đĩa li hợp, lốp (Lab khám phá 3D) | Sinh bằng công thức, `tools/kham_pha_chat_lieu.py --bo-ma-sat` | Lab | Của Lab | 0,03 × 0,03 m |
 
-Hai bộ cuối thêm 25/12/2026, cỡ 512 px, không dùng ảnh nào. `lam_thu_vien_chat_lieu.py` ghi lại cả `thu_vien.json`; chạy lại nó thì chạy tiếp `kham_pha_chat_lieu.py` để hai khoá này không mất.
+`nhom_duc`, `kim_loai_tien` thêm 25/12/2026, `bo_ma_sat` thêm 26/12/2026; cỡ 512 px, không dùng ảnh nào. `lam_thu_vien_chat_lieu.py` ghi lại cả `thu_vien.json`; chạy lại nó thì chạy tiếp `kham_pha_chat_lieu.py` rồi `kham_pha_chat_lieu.py --bo-ma-sat` để ba khoá này không mất.
 
 Ba bộ CC0 tải bản 2K JPG ngày 03/12/2026 (chủ: "Tải đi"); ảnh gốc ở SSD `DINO_render/lab_khoa_hoc/goc_chat_lieu_polyhaven/` (có `NGUON.md`). Không tải thêm gì. Poly Haven không có bộ thép trần sạch; các bộ "rusty metal" gỉ quá nặng cho ống nhà máy, nên chọn `green_metal_rust` (vân xước nhẹ, ít gỉ) rồi bỏ màu xanh.
 

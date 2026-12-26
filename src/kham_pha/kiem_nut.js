@@ -79,6 +79,15 @@ export function taoKiemNut({ may, vat, goc0, san, giaoDien, sai, ghi }) {
         for (const s of ['.the h2', '.the .noi', '.so-do', '.dt svg', ':scope > .nguon']) { const e = phai.querySelector(s); if (!e || !hien(e)) sai('G6', `${m.ten}: không thấy ${s}`); else if (e.getBoundingClientRect().bottom > k.bottom + 1) sai('G6', `${m.ten}: ${s} khuất dưới mép bảng`); }
       }
       ghi.bangPhaiConThua = thua; may.datChang('tong_quan');
+      if (phai.scrollHeight > phai.clientHeight + 1) sai('G6', `Tổng quan: bảng phải phải cuộn ${phai.scrollHeight - phai.clientHeight} px`);
+    } else if (hep && H >= 768) {
+      /* khung hẹp: ở Chi tiết, mở ngăn Thông tin là thấy trọn đồ thị, không phải cuộn */
+      const phai = goc0.querySelector('.phai'); let thua = 1e9;
+      for (const m of vat.manh) {
+        may.chon(m.id); giaoDien.moNgan('phai'); const e = phai.querySelector('.dt svg'); if (!e) break; phai.scrollTop = 0;
+        const con = Math.round(phai.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom); thua = Math.min(thua, con); if (con < 0) sai('G6', `${m.ten}: đồ thị khuất ${-con} px dưới mép ngăn Thông tin`);
+      }
+      ghi.bangPhaiConThua = thua; may.datChang('tong_quan'); giaoDien.moNgan(null);
     }
   }
 

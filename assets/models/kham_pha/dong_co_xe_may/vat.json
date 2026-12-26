@@ -8,6 +8,7 @@
   "don_vi_mm": 100,
   "glb": "dong_co_xe_may.glb",
   "ghi_chu_mau": "Động cơ mẫu 110 cm³ điển hình, số đo do bài đặt.",
+  "goi_nguon": { "bai_tu_dat": "số của động cơ mẫu" },
   "thong_so_chinh": [
     { "ten": "Đường kính xi-lanh", "gia_tri": "50 mm", "nguon": "bai_tu_dat" },
     { "ten": "Hành trình pít-tông", "gia_tri": "55,6 mm", "nguon": "bai_tu_dat" },
@@ -102,7 +103,7 @@
     { "id": "pit_tong_mm", "ten": "Pít-tông cách đỉnh", "don_vi": "mm", "le": 1, "nguon": "khoa_hoc" },
     { "id": "hut_mm", "ten": "Xu-páp hút mở", "don_vi": "mm", "le": 1, "nguon": "bai_tu_dat" },
     { "id": "xa_mm", "ten": "Xu-páp xả mở", "don_vi": "mm", "le": 1, "nguon": "bai_tu_dat" },
-    { "id": "bugi", "ten": "Bugi", "don_vi": "", "nguon": "bai_tu_dat" },
+    { "id": "bugi", "ten": "Bugi", "don_vi": "", "nguon": "bai_tu_dat", "loe": "Đánh lửa" },
     { "id": "ap_suat_bar", "ten": "Áp suất mô hình", "don_vi": "bar", "le": 1, "nguon": "khoa_hoc" },
     { "id": "vong_phut", "ten": "Tốc độ quay thật", "don_vi": "vòng/phút", "le": 0, "nguon": "bai_tu_dat" }
   ],

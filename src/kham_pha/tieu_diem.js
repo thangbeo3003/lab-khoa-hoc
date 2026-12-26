@@ -1,6 +1,7 @@
 /* Tiêu điểm của từng giai đoạn (DEFINE_LAB_KHAM_PHA_3D mục 5a). Thuần, không phụ thuộc Three.js, không biết vật là gì: chỉ đọc giai_doan[].tieu_diem trong vat.json.
    Một giai đoạn có một hoặc nhiều cảnh nối tiếp. Mỗi cảnh: manh[], huong[3], khoang_cach, lop_mo[], mat_cat?, khoanh_khac, chu_thich[]; cảnh sau khai thêm `tu`;
    cảnh đầu có thể khai `phat_tu` (bắt đầu sớm hơn giai đoạn, ví dụ bugi đánh lửa trước điểm chết trên).
+   Vật chạy theo cảnh (giai_doan[] có `dat` thay cho `tu`, `den`): mỗi giai đoạn một cảnh, không phụ thuộc u; `bo_qua_luot` để cảnh không nằm trong lượt "Xem từng …".
    Cùng u và cùng chế độ thì luôn ra cùng một cách trộn cảnh, nên máy quay ở cùng một góc. */
 
 const muot = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -24,6 +25,7 @@ export function taoTieuDiem(giaiDoan = [], chuKy = 0) {
      rong: nửa bề rộng đoạn lướt; bac = true (giảm chuyển động): đổi hẳn tại mốc, không lướt */
   function tai(u, { ky = null, rong = 14, bac = false } = {}) {
     const ds = ky === null ? canh : cua(ky); if (!ds.length) return [];
+    if (ds[0].tu === undefined) return ky === null ? [] : [{ canh: ds[0], k: 1 }];
     const vong = ky === null && ds.length > 1, w = chuan(u);
     let i = ds.findIndex((c) => w >= c.tu && w < c.den);
     if (i < 0) i = w < ds[0].tu ? 0 : ds.length - 1;
@@ -38,7 +40,7 @@ export function taoTieuDiem(giaiDoan = [], chuKy = 0) {
   const chinh = (tron) => tron.reduce((a, b) => (b.k > a.k ? b : a), { k: -1, canh: null }).canh;
 
   /* các bước của "Xem từng giai đoạn": toàn cảnh → từng cảnh → toàn cảnh */
-  const buoc = [{ toan: true }, ...canh.map((c) => ({ canh: c })), { toan: true, cuoi: true }];
+  const buoc = [{ toan: true }, ...canh.filter((c) => !c.bo_qua_luot).map((c) => ({ canh: c })), { toan: true, cuoi: true }];
   return { canh, cua, co, khoangPhat, tai, chinh, buoc };
 }
 

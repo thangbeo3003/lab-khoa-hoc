@@ -26,9 +26,12 @@ VAI = {
     'gang': ('#777a7c', .80, .42, 'kim_loai_tien', .5), 'dong': ('#b98f48', .90, .34, None, 0), 'su': ('#f4f1e8', 0, .14, None, 0),
     'nhua_den': ('#1d1f23', 0, .62, None, 0), 'nam_cham': ('#3a3d43', .35, .55, None, 0), 'son_nap': ('#4b525c', .45, .46, 'thep_son', 0),
     'thep_nhiet': ('#ffffff', .95, .27, 'kim_loai_tien', .4), 'thep_xich': ('#a3a49f', .92, .33, None, 0),
+    # truyền lực: mặt răng mài sáng trên thân thép tôi, đồng thau, bố ma sát, vỏ cầu sơn tối, cao su
+    'rang_sang': ('#ccd1d6', .96, .24, 'kim_loai_tien', .3), 'thep_toi': ('#70767d', .90, .42, 'kim_loai_tien', .5), 'dong_thau': ('#cf9d3f', .94, .29, 'kim_loai_tien', .35),
+    'bo_ma_sat': ('#75604a', .10, .86, 'bo_ma_sat', .7), 'cau_son': ('#39424a', .30, .46, 'nhom_duc', .55), 'cao_su': ('#25272b', 0, .82, 'bo_ma_sat', .5), 'phan': ('#f2f1ea', 0, .7, None, 0),
 }
 DS_VAI = list(VAI)
-CO_MM = {'nhom_duc': 40, 'kim_loai_tien': 30, 'thep_son': 260}
+CO_MM = {'nhom_duc': 40, 'kim_loai_tien': 30, 'thep_son': 260, 'bo_ma_sat': 30}
 
 
 def tuyen(h):

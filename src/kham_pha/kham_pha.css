@@ -82,6 +82,9 @@ h1, h2, h3 { margin:0; font-weight:600; }
 .keo input::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:#fff; border:2px solid var(--accent); }
 .keo input:hover::-webkit-slider-runnable-track { background:#8386a3; } .keo input:active::-webkit-slider-thumb { background:var(--accent-soft); box-shadow:0 0 0 5px rgba(141,130,255,.35); }
 .keo input:focus-visible { outline-offset:4px; }
+/* thanh kéo tham số nằm trên nền sáng ở dải dưới: cùng hình, chỉ đổi màu rãnh */
+.tham { display:flex; align-items:center; gap:18px; flex:none; } .tham .keo { width:158px; } .tham .keo b { color:var(--accent-hover); } .tham .keo b small { font-size:12px; color:var(--text2); }
+.tham .keo input::-webkit-slider-runnable-track { background:#c9c6da; } .tham .keo input::-moz-range-track { background:#c9c6da; } .tham .keo input:hover::-webkit-slider-runnable-track { background:var(--vien); }
 /* D1 dòng bộ phận. Nhóm (menu chính): nút bo 10 có viền, bấm để mở hoặc gập. Dòng: ô tròn chọn, đang chọn có khung tím nhạt, viền tím và dấu ✓ (DESIGN_SYSTEM "Chất đang chọn") */
 .nhom { display:flex; align-items:center; gap:6px; height:var(--cao-nhom); padding:0 4px 0 8px; border:1px solid var(--border); border-radius:10px; background:var(--canvas); font-weight:600; font-size:14px; cursor:pointer; transition:border-color .12s, background .12s; }
 .nhom small { min-width:24px; height:20px; padding:0 6px; border-radius:999px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--border); font:500 12px/20px var(--mono); color:var(--text2); text-align:center; margin-left:auto; }
@@ -159,6 +162,7 @@ button:disabled { opacity:.42; cursor:not-allowed; } button:disabled:hover i { b
 .dt svg { display:block; width:100%; height:auto; overflow:visible; }
 .dt text { font:400 11px var(--sans); fill:var(--text2); }
 .dt text.so-truc { font-family:var(--mono); }
+.dt text.ten-hang { font-size:12px; fill:var(--text); } .dt .dang text { font-weight:600; fill:var(--text); }
 .dt text.ten-ky { font-weight:600; font-size:12px; fill:var(--text); }
 .dt-meo { position:absolute; pointer-events:none; background:var(--text); color:#fff; font:500 12px/16px var(--mono); padding:4px 7px; border-radius:6px; white-space:nowrap; transform:translate(-50%,-130%); }
 .phai .nguon { color:var(--text2); font-size:12px; line-height:16px; margin:6px 0 0; }
@@ -188,6 +192,7 @@ button:disabled { opacity:.42; cursor:not-allowed; } button:disabled:hover i { b
 .nhan button { position:absolute; pointer-events:auto; border:0; background:none; color:#fff; min-height:44px; padding:4px 0; font-weight:600; font-size:16px; line-height:20px; max-width:150px; white-space:normal; text-align:left; }
 .nhan button.mot { padding:12px 0; }
 .nhan button.ben-trai { text-align:right; transform:translateX(-100%); }
+.nhan button.ben-tren, .nhan button.ben-duoi { text-align:center; max-width:170px; }
 .nhan button small { display:block; font-weight:400; font-size:13px; line-height:17px; color:#c9cee6; }
 .nhan button:hover { color:#c9c2ff; } .nhan button:active { color:#a79cff; }
 .re { position:absolute; pointer-events:none; background:#fff; color:var(--text); font-weight:500; font-size:13px; line-height:18px; padding:5px 10px; border-radius:8px; transform:translate(14px,16px); white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,.3); z-index:4; }
@@ -224,6 +229,9 @@ button:disabled { opacity:.42; cursor:not-allowed; } button:disabled:hover i { b
   .kp { grid-template-columns:248px minmax(0,1fr) 280px; }
   .ten { width:230px; } .phai { padding-left:14px; padding-right:14px; }
 }
+/* có thanh kéo tham số thì dải mốc lên hàng riêng, đủ chỗ cho mọi tên */
+@media (max-width:1380px) { .chay:has(.tham) { flex-wrap:wrap; justify-content:center; gap:8px 22px; } .chay:has(.tham) .dai { flex-basis:100%; order:-1; } }
+.kp[data-canh] .moc { justify-content:center; padding:0 6px; }
 /* vùng bấm 44 ở khung hẹp và màn chạm */
 @media (max-width:1100px), (pointer:coarse) {
   :root { --cao-n2:44px; --cao-n3:44px; --cao-c1:44px; --cao-c2:44px; --cao-c3:44px; --cao-c4:44px; --cao-nhom:44px; --cao-dong:44px; --cao-d2:44px; --cao-t1:44px; --cao-tim:44px; }
@@ -241,7 +249,7 @@ button:disabled { opacity:.42; cursor:not-allowed; } button:disabled:hover i { b
   .dau-bang { padding:0 0 0 6px; } .tim { margin:0 0 4px; } .tim input { padding-right:46px; } .tim .n3 { right:0; }
   .kp:not([data-ngan="trai"]) .trai, .kp:not([data-ngan="phai"]) .phai { display:none; }
   .duoi { display:contents; }
-  .loi { grid-area:loi; gap:10px; padding:5px 14px; min-height:51px; border-top:1px solid var(--border); background:var(--surface); align-items:center; } .loi span { font-size:14px; } .loi b { font-size:24px; } .loi strong { width:42px; }
+  .loi { grid-area:loi; gap:10px; padding:5px 14px; min-height:51px; border-top:1px solid var(--border); background:var(--surface); align-items:center; } .loi span { font-size:14px; } .loi b { font-size:24px; } .loi strong { width:42px; } .kp[data-canh] .loi strong { width:68px; }
   .chay { grid-area:duoi; gap:12px; padding:9px 12px 6px; border-top:1px solid var(--border); background:var(--surface); min-width:0; }
   .ranh button { padding:0 7px; font-size:13px; } .ranh span { padding:0 2px 0 6px; }
   .moc { padding:0 8px; gap:7px; }
@@ -252,6 +260,20 @@ button:disabled { opacity:.42; cursor:not-allowed; } button:disabled:hover i { b
   .trai { width:240px; } .phai { width:252px; }
   .buoc { padding-right:12px; font-size:14px; }
   .chay { flex-wrap:wrap; justify-content:center; gap:8px 16px; } .dai { flex-basis:100%; order:-1; }
+  .chay:has(.tham) { gap:8px 12px; } .chay:has(.tham) .ranh span { display:none; } .tham { gap:12px; } .tham .keo { width:148px; } .tham .keo:has(small) { width:112px; } .tham .keo b small { display:none; }
+  .kp[data-canh] .moc { padding:0 3px; font-size:14px; }
+}
+/* khung hẹp: ngăn Thông tin xếp số đo và đồ thị trước, "Nối với" (nút cao 44, dễ xuống nhiều hàng) sau cùng, để ở Chi tiết thấy trọn đồ thị mà không phải cuộn */
+@media (max-width:1100px) {
+  .kp[data-ngan="phai"] .phai { display:flex; flex-direction:column; } .phai > *, .phai .the > * { flex:none; } .phai .the { display:contents; }
+  .phai .so-do { order:1; } .phai .dt { order:2; } .phai .noi-ten { order:3; } .phai .noi-ds { order:4; } .phai > .nguon { order:5; margin:10px 0 0; } .phai .dong-nguon { order:0; }
+  .kp:has(.tham) .xem { gap:14px; }
+}
+/* dải mốc đã chiếm một hàng: ô tìm và nút thu gọn chung hàng để cây vẫn đủ 12 dòng (G5) */
+@media (min-width:701px) and (max-width:1100px) {
+  .kp[data-ngan="trai"]:has(.tham) .trai { display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr) auto; column-gap:4px; }
+  .kp:has(.tham) .dau-bang { display:contents; } .kp:has(.tham) .dau-bang :is(h2,small) { display:none; } .kp:has(.tham) .dau-bang .n3 { grid-area:1 / 2; } .kp:has(.tham) .tim { grid-area:1 / 1; }
+  .kp:has(.tham) .cay { grid-area:2 / 1 / 3 / 3; } .kp:has(.tham) .khong-co { grid-area:3 / 1 / 4 / 3; }
 }
 /* sân khấu rất hẹp (khung 640 đang mở ngăn) */
 @media (max-width:1100px) {

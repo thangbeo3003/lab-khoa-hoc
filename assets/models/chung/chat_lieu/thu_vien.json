@@ -105,5 +105,25 @@
    "phap.jpg": 34
   },
   "ghi_chu": "vết dao chạy theo u; UV quấn quanh trục của chi tiết"
+ },
+ "bo_ma_sat": {
+  "van": "bo_ma_sat_van.jpg",
+  "nham": "bo_ma_sat_nham.jpg",
+  "phap": "bo_ma_sat_phap.jpg",
+  "vai": "Bố ma sát, cao su",
+  "nguon": "Sinh bằng công thức · tools/kham_pha_chat_lieu.py (của Lab)",
+  "co_m": 0.03,
+  "phap_manh": 0.7,
+  "nham_tb": 0.892,
+  "sang_tb": 0.621,
+  "bao_hoa_tb": 0.0,
+  "sang_tuyen_tb": 0.353,
+  "lech_chuan": 0.086,
+  "kb": {
+   "van.jpg": 93,
+   "nham.jpg": 89,
+   "phap.jpg": 140
+  },
+  "ghi_chu": "sợi ép lẫn vụn kim loại; ô ảnh 30 mm"
  }
 }

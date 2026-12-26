@@ -73,5 +73,24 @@ def main():
         print('KQ', t['van'], t['sang_tb'], t['lech_chuan'], t['nham_tb'], t['kb'])
 
 
+def bo_ma_sat():
+    """Bố ma sát (đĩa li hợp, má phanh): sợi ép lẫn vụn kim loại, lỗ rỗ li ti. Chỉ thêm khoá `bo_ma_sat`, không đụng hai bộ trên."""
+    global rng
+    rng = np.random.default_rng(326)
+    hat, soi, vun = nhieu(5, 5, .35), nhieu(26, 4, .35) + nhieu(4, 26, .35), nhieu(9, 9, .22)
+    dom = np.clip((vun - 1.55) * 1.6, 0, 1)  # vụn kim loại sáng, thưa
+    ro = np.clip((-hat - 1.2) * .9, 0, 1)
+    van = np.clip(.62 + np.tanh(soi * .5) * .07 + hat * .025 + dom * .34 - ro * .22, 0, 1)
+    nham = np.clip(.9 - dom * .35 + ro * .08 + soi * .01, 0, 1)
+    cao = hat * .35 + soi * .22 - ro * 1.2
+    b = ghi('bo_ma_sat', cao, nham, van, .03, .7, 'Bố ma sát, cao su', 'sợi ép lẫn vụn kim loại; ô ảnh 30 mm')
+    p = RA / 'thu_vien.json'
+    tv = json.loads(p.read_text(encoding='utf-8'))
+    tv['bo_ma_sat'] = b
+    p.write_text(json.dumps(tv, ensure_ascii=False, indent=1), encoding='utf-8')
+    print('KQ', b['van'], b['sang_tb'], b['nham_tb'], b['kb'])
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    bo_ma_sat() if '--bo-ma-sat' in sys.argv else main()
