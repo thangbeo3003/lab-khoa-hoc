@@ -81,17 +81,18 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
   tia.position.set(...mm(hd.dauBugi)); tia.renderOrder = 220; nhom.add(tia);
   const den = new THREE.PointLight(0xff7a3c, 0, 1.6, 1.6); den.position.set(0, (hd.matXiLanh - 2) / dv, 0); goc.add(den); /* đèn luôn có mặt (cường độ 0 khi tắt): số đèn đổi thì mọi chất liệu phải dựng lại, gây khựng */
 
-  /* ---- mũi tên lực: thân + đầu nhọn dọc −Y, dài 1; độ dài theo áp suất mô hình ---- */
+  /* ---- mũi tên lực: thân + đầu nhọn dọc −Y, dài 1; độ dài theo áp suất mô hình. Chỉ hiện ở cảnh có khai `luc` trong vat.json ---- */
+  const nhomLuc = new THREE.Group(); nhom.add(nhomLuc);
   const matLuc = new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
   const DAU = 9, than = new THREE.CylinderGeometry(1, 1, 1, 14); than.translate(0, -0.5, 0);
   const dauNhon = new THREE.ConeGeometry(1, 1, 18); dauNhon.rotateX(Math.PI); dauNhon.translate(0, -0.5, 0);
-  const taoTen = () => { const g = new THREE.Group(), a = new THREE.Mesh(than, matLuc), b = new THREE.Mesh(dauNhon, matLuc); a.renderOrder = b.renderOrder = 230; g.add(a, b); nhom.add(g); return { g, a, b }; };
-  const tenKhi = [-14, 0, 14].map((z) => ({ z, t: taoTen() })), tenBien = taoTen(), tenKhuyu = taoTen();
+  const taoTen = () => { const g = new THREE.Group(), a = new THREE.Mesh(than, matLuc), b = new THREE.Mesh(dauNhon, matLuc); a.renderOrder = b.renderOrder = 230; g.add(a, b); nhomLuc.add(g); return { g, a, b }; };
+  const tenKhi = [-13, 0, 13].map((z) => ({ z, t: taoTen() })), tenBien = taoTen(), tenKhuyu = taoTen();
   const doc = new THREE.Vector3(0, -1, 0), huongTen = new THREE.Vector3();
   /* từ điểm (y, z) theo hướng (hy, hz), dài mm, nửa bề dày mm */
-  function datTen({ g, a, b }, y, z, hy, hz, dai, day) {
+  function datTen({ g, a, b }, y, z, hy, hz, dai, day, x = 0) {
     const dn = Math.min(DAU * day / 2.2, dai * 0.6);
-    g.position.set(0, y / dv, z / dv); g.quaternion.setFromUnitVectors(doc, huongTen.set(0, hy, hz).normalize());
+    g.position.set(x / dv, y / dv, z / dv); g.quaternion.setFromUnitVectors(doc, huongTen.set(0, hy, hz).normalize());
     a.scale.set(day / dv, Math.max(0.01, dai - dn) / dv, day / dv); b.position.y = -(dai - dn) / dv; b.scale.set(day * 2.3 / dv, dn / dv, day * 2.3 / dv);
   }
 
@@ -133,8 +134,8 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
   chayXich(0);
   for (const { o } of luoiXich) { o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); }
 
-  /* hien: 0 → 1 (tắt dần khi tách rời hoặc tắt lớp Dòng khí); coDiem: tỉ lệ điểm ảnh để hạt giữ cỡ */
-  function capNhat(tt, { hien: lop, mo = {}, coDiem }) {
+  /* hien: 0 → 1 (tắt dần khi tách rời hoặc tắt lớp Dòng khí); coDiem: tỉ lệ điểm ảnh để hạt giữ cỡ; canh: các cảnh đang góp vào góc máy; toiNoi: máy quay đã tới cảnh chưa */
+  function capNhat(tt, { hien: lop, mo = {}, coDiem, canh = null, toiNoi = 1 }) {
     chayXich(tt.xich_mm);
     const hien = lop * (mo.vo ?? 1), ngoai = lop * (mo.hut_xa ?? 1);
     nhom.visible = Math.max(hien, ngoai) > 0.01;
@@ -143,14 +144,17 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
     const K = tt.khi, u = tt.u, day = K.mat_pit_tong + 0.35, dinh = hd.matXiLanh;
     const um = khi.material.uniforms; khi.visible = hien > 0.01;
     /* lực đi pít-tông → thanh truyền → chốt khuỷu; càng nhạt dần khi áp suất về gần khí trời */
-    const luc = K.luc * 85, hienLuc = hien * muot(2, 6, luc); matLuc.opacity = 0.96 * hienLuc;
-    for (const t of [...tenKhi.map((x) => x.t), tenBien, tenKhuyu]) t.g.visible = hienLuc > 0.01;
-    if (hienLuc > 0.01) {
+    const luc = K.luc * 55, oCanh = (canh ?? []).reduce((t, c) => t + (c.canh.luc ? c.k : 0), 0);
+    const hienLuc = hien * toiNoi * muot(0.6, 1, oCanh) * muot(1.5, 4, luc); matLuc.opacity = 0.96 * hienLuc;
+    nhomLuc.visible = hienLuc > 0.01;
+    if (nhomLuc.visible) {
       const g = K.goc_khuyu, l = K.lac, chot = [hd.r * Math.cos(g), -hd.r * Math.sin(g)], yp = K.mat_pit_tong - vat.thong_so.chot_den_dinh_pit_tong;
-      for (const { z, t } of tenKhi) datTen(t, K.mat_pit_tong + 3, z, -1, 0, luc * 0.62, 1.5);
-      /* dọc thanh truyền: F / cos(lắc); tiếp tuyến ở chốt khuỷu: phần lực làm trục quay */
-      datTen(tenBien, yp - 16 * Math.cos(l), -16 * Math.sin(l), -Math.cos(l), -Math.sin(l), luc / Math.cos(l), 2.2);
-      datTen(tenKhuyu, chot[0], chot[1], -Math.sin(g), -Math.cos(g), luc * Math.abs(Math.sin(g + l)) / Math.cos(l), 2.3);
+      /* khí đẩy: mũi tên nằm trong lòng khí, ở mép gần người xem, đầu nhọn chạm vành mặt pít-tông nên không che pít-tông */
+      for (const { z, t } of tenKhi) { const dai = Math.min(luc * 0.62, Math.sqrt(hd.Rs ** 2 - z * z) + hd.tamVom[1] - K.mat_pit_tong - 2); datTen(t, K.mat_pit_tong + 0.6 + dai, z, -1, 0, dai, 1.05, Math.sqrt(hd.R ** 2 - z * z)); }
+      /* dọc thanh truyền: F / cos(lắc), bắt đầu dưới chân pít-tông; tiếp tuyến ở chốt khuỷu: phần lực làm trục quay */
+      const duoi = vat.thong_so.chot_den_day_pit_tong + 5;
+      datTen(tenBien, yp - duoi * Math.cos(l), -duoi * Math.sin(l), -Math.cos(l), -Math.sin(l), luc / Math.cos(l), 1.5);
+      datTen(tenKhuyu, chot[0], chot[1], -Math.sin(g), -Math.cos(g), luc * Math.abs(Math.sin(g + l)) / Math.cos(l), 1.6);
     }
     /* màu theo kỳ; ngọn lửa lan từ bugi: phần chưa cháy còn màu nén */
     const dangChay = K.lua > 0 && K.lua < 1;
@@ -197,5 +201,5 @@ export function taoHieuUng({ goc, vat, hd, manh, dv }) {
     hatHinh.attributes.position.needsUpdate = hatHinh.attributes.aMau.needsUpdate = true;
     hat.material.uniforms.uCo.value = coDiem;
   }
-  return { nhom, den, capNhat };
+  return { nhom, den, capNhat, get coLuc() { return nhom.visible && nhomLuc.visible; } };
 }

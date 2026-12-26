@@ -457,7 +457,8 @@ export async function taoMay({ khung, goc, vat, taiHoatDong, taiHieuUng, khiDoi 
     capNhatMay(dt, bayGio);
     if (hieuUng) {
       const lopKhi = tt.lop[vat.lop_hieu_ung.id] !== false && tt.chang !== 'chi_tiet';
-      hieuUng.capNhat(song, { hien: lopKhi ? kep(1 - tt.tach * 14) : 0, mo: doMo(), coDiem: H * renderer.getPixelRatio() });
+      /* cảnh đang quay và máy đã tới nơi chưa (0–1): hiệu ứng chỉ dành cho một cảnh thì chờ máy quay tới mới hiện */
+      hieuUng.capNhat(song, { hien: lopKhi ? kep(1 - tt.tach * 14) : 0, mo: doMo(), coDiem: H * renderer.getPixelRatio(), canh: cacCanh(), toiNoi: bay ? nhip((bay.t - 0.7) / 0.3) : 1 });
     }
     nen.material.uniforms.uTi.value = W / H;
     renderer.render(canh, may);
@@ -596,7 +597,7 @@ export async function taoMay({ khung, goc, vat, taiHoatDong, taiHieuUng, khiDoi 
         renderer.render(canh, may);
       }
     }
-    if (hieuUng) for (const g of vat.hoat_dong.giai_doan) { hieuUng.capNhat(datManh((g.tu + g.den) / 2 - (g.den - g.tu) / 3, 0), { hien: 1, mo, coDiem: H * 2 }); renderer.render(canh, may); }
+    if (hieuUng) vat.hoat_dong.giai_doan.forEach((g, i) => { hieuUng.capNhat(datManh((g.tu + g.den) / 2 - (g.den - g.tu) / 3, 0), { hien: 1, mo, coDiem: H * 2, canh: td.cua(i).slice(-1).map((c) => ({ canh: c, k: 1 })) }); renderer.render(canh, may); });
     for (const t of M0.tro) t.visible = false;
   }
   dungSan();

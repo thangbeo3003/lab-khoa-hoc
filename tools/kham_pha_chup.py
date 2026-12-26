@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Chụp và tự kiểm trang Lab khám phá bằng Chrome ẩn (Playwright). Không mở cửa sổ, không đụng Chrome của chủ. Cần app chạy ở 127.0.0.1:5183.
 
-  /usr/bin/python3 tools/kham_pha_chup.py <thư mục ra> [--o tong_quan,soi_no] [--co 1440x900,850x800] [--ghep] [--ti 1]
-Ra: <ô>_<rộng>.png, kiem.json; --ghep thêm KHAM_PHA_LUOT_2.jpg (1440) và KHAM_PHA_LUOT_2_850.jpg. Hai cỡ khung chụp cùng lúc.
+  /usr/bin/python3 tools/kham_pha_chup.py <thư mục ra> [--o tong_quan,soi_no] [--co 1440x900,850x800] [--khong-kiem] [--ten kiem]
+  /usr/bin/python3 tools/kham_pha_chup.py <thư mục ra> --mau       chụp trang thật và tệp mẫu cùng trạng thái, ghép cạnh nhau
+  /usr/bin/python3 tools/kham_pha_chup.py <thư mục ra> --ghep      chỉ ghép ảnh đã có thành KHAM_PHA_LUOT_3_<rộng>.jpg
+Ra: <ô>_<rộng>.png, <ten>.json. Các cỡ khung chụp cùng lúc; muốn nhanh thì chia --o thành hai lệnh chạy cùng lúc rồi --ghep.
 """
 import argparse
 import asyncio
@@ -11,90 +13,143 @@ import os
 import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../../tools')))
+TRANG = 'http://127.0.0.1:5183/kham_pha.html?vat=dong_co_xe_may'
+SAN_SANG = '() => window.__kiemKhamPha && window.__khamPha && !document.querySelector(".nap")'
+NGAN = 'ngan:'
+# ô: tên, tham số địa chỉ, việc bấm thêm (bộ chọn CSS, hoặc ngan:<bên> cho khung hẹp)
 O = {
-    'tong_quan': ('Tổng quan, danh sách bộ phận', 'u=60'),
-    'td_hut': ('Tiêu điểm Hút', 'ky=hut&u=100'),
-    'td_nen': ('Tiêu điểm Nén', 'ky=nen&u=318'),
-    'td_no_lua': ('Nổ: lúc đánh lửa', 'ky=no&u=356'),
-    'td_no_luc': ('Nổ: lúc truyền lực', 'ky=no&u=398'),
-    'td_xa': ('Tiêu điểm Xả', 'ky=xa&u=632'),
-    'truc_khuyu': ('Chi tiết: trục khuỷu', 'chang=chi_tiet&chon=truc_khuyu&u=235'),
-    'pit_tong': ('Chi tiết: pít-tông', 'chang=chi_tiet&chon=pit_tong&u=60'),
+    'tong_quan': ('Tổng quan', 'u=60', []),
+    'td_no': ('Tổng quan, vào gần kỳ Nổ', 'ky=no&u=398', []),
+    'soi': ('Soi xuyên', 'chang=soi_xuyen&u=100', []),
+    'tach_100': ('Bóc tách 100 %', 'chang=boc_tach&u=60&tach=100', []),
+    'pit_tong': ('Chi tiết: pít-tông', 'chang=chi_tiet&chon=pit_tong&u=398', []),
+    'truc_khuyu': ('Chi tiết: trục khuỷu', 'chang=chi_tiet&chon=truc_khuyu&u=235', []),
+    'nhom_an': ('Đang ẩn nhóm Vỏ máy', 'u=60', [NGAN + 'trai', '[data-lop="vo"]']),
+    'tung_ky': ('"Xem từng kỳ" đang chạy', 'u=60', ['[data-xem="tung"]', '[data-xem="tiep"]', '[data-xem="tiep"]']),
+    # chỉ ở khung có ngăn
+    'ngan_trai': ('Mở ngăn Bộ phận', 'u=60', [NGAN + 'trai']),
+    'ngan_phai': ('Mở ngăn Thông tin', 'u=60', [NGAN + 'phai']),
     # ô phụ để soi lúc làm
-    'soi_no': ('Soi xuyên, kỳ Nổ', 'chang=soi_xuyen&u=392'),
-    'soi_cat': ('Soi xuyên có mặt cắt', 'chang=soi_xuyen&u=100&cat=100'),
-    'tach_50': ('Bóc tách 50 %', 'chang=boc_tach&u=60&tach=50'),
-    'tach_100': ('Bóc tách 100 %', 'chang=boc_tach&u=60&tach=100'),
-    'truc_cam': ('Chi tiết: trục cam', 'chang=chi_tiet&chon=truc_cam&u=60'),
-    'cat_dac': ('Mặt cắt đặc', 'chang=boc_tach&u=100&tach=0&cat=100'),
-    'soi_hut': ('Soi hút', 'chang=soi_xuyen&u=95'), 'soi_nen': ('Soi nén', 'chang=soi_xuyen&u=348'), 'soi_xa': ('Soi xả', 'chang=soi_xuyen&u=620'),
+    'td_no_lua': ('Nổ: lúc đánh lửa', 'ky=no&u=356', []), 'td_hut': ('Tiêu điểm Hút', 'ky=hut&u=100', []), 'td_nen': ('Tiêu điểm Nén', 'ky=nen&u=318', []), 'td_xa': ('Tiêu điểm Xả', 'ky=xa&u=632', []),
+    'bang_xem': ('Bảng Xem đang mở', 'u=60', ['.mo-xem']), 'tim': ('Đang tìm', 'u=60', [NGAN + 'trai', 'gõ:xu pap']),
 }
 CHINH = list(O)[:8]
-KHUNG_850 = {'tong_quan': 'trai'}  # ngăn mở sẵn ở khung hẹp để thấy danh sách
+CO = '1440x900,1024x768,850x800,640x800'
+cac_o = lambda w: CHINH + (['ngan_trai', 'ngan_phai'] if w <= 850 else [])
+
+
+async def lam(pg, viec):
+    for v in viec:
+        if v.startswith(NGAN):
+            if pg.viewport_size['width'] <= 1100:
+                await pg.click(f'.tren [data-ngan="{v[len(NGAN):]}"]')
+        elif v.startswith('gõ:'):
+            await pg.click('.tim input')
+            await pg.keyboard.type(v[3:])
+        else:
+            await pg.click(v)
+        await pg.wait_for_timeout(120)
+
+
+def ghep(ra):
+    from PIL import Image, ImageDraw, ImageFont
+    chu = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 30)
+    for co in CO.split(','):
+        w, h = (int(v) for v in co.split('x'))
+        ds, cot, rw = cac_o(w), 2 if w >= 1000 else 5, 1200 if w >= 1440 else w
+        rh, hang = round(h * rw / w), -(-len(cac_o(w)) // (2 if w >= 1000 else 5))
+        to = Image.new('RGB', (cot * (rw + 20) + 20, hang * (rh + 66) + 20), '#ffffff')
+        d = ImageDraw.Draw(to)
+        for i, o in enumerate(ds):
+            x, y = 20 + i % cot * (rw + 20), 14 + i // cot * (rh + 66)
+            d.text((x, y), f'{i + 1}. {O[o][0]}', fill='#090a2b', font=chu)
+            to.paste(Image.open(f'{ra}/{o}_{w}.png').convert('RGB').resize((rw, rh), Image.LANCZOS), (x, y + 44))
+        to.save(f'{ra}/KHAM_PHA_LUOT_3_{w}.jpg', quality=88)
+        print('KQ ghép', f'KHAM_PHA_LUOT_3_{w}.jpg', to.size)
+
+
+async def so_mau(b, ra):
+    """trang thật và tệp mẫu ở 1440 × 900, cùng trạng thái: Chi tiết, pít-tông, kỳ Nổ, nhóm Hút xả đang ẩn"""
+    from PIL import Image, ImageDraw, ImageFont
+    pg = await b.new_page(viewport={'width': 1440, 'height': 900})
+    await pg.goto(TRANG + '&u=406')
+    await pg.wait_for_function(SAN_SANG, timeout=15000)
+    await lam(pg, ['[data-chang="soi_xuyen"]', '[data-lop="hut_xa"]', '[data-manh="pit_tong"]', '[data-nhom="hut_xa"] .nhom span', '[data-nhom="phoi_khi"] .nhom span', '[data-nhom="danh_lua"] .nhom span'])
+    await pg.evaluate('() => { document.querySelector(".cay").scrollTop = 0; document.activeElement.blur(); window.__khamPha.datCat(1); window.__khamPha.phat(true); window.__khamPha.toiDich(); }')
+    await pg.mouse.move(1200, 20)
+    await pg.wait_for_timeout(100)
+    await pg.screenshot(path=f'{ra}/so_mau_that.png')
+    p2 = await b.new_page(viewport={'width': 1440, 'height': 1000})
+    await p2.goto('file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../KHAM_PHA_3D/MAU_BO_CUC_NUT.html')))
+    await p2.wait_for_timeout(300)
+    await p2.locator('.kp').screenshot(path=f'{ra}/so_mau_mau.png')
+    to = Image.new('RGB', (2 * 1440 + 60, 980), '#ffffff')
+    d = ImageDraw.Draw(to)
+    chu = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 30)
+    for i, (t, f) in enumerate((('Tệp mẫu', 'so_mau_mau'), ('Trang thật', 'so_mau_that'))):
+        d.text((20 + i * 1460, 14), t, fill='#090a2b', font=chu)
+        to.paste(Image.open(f'{ra}/{f}.png').convert('RGB'), (20 + i * 1460, 60))
+    to.save(f'{ra}/SO_VOI_MAU_1440.jpg', quality=90)
+    print('KQ so mẫu', to.size)
 
 
 async def main():
     p = argparse.ArgumentParser()
-    p.add_argument('ra'), p.add_argument('--o', default=','.join(CHINH)), p.add_argument('--co', default='1440x900,850x800')
-    p.add_argument('--ghep', action='store_true'), p.add_argument('--ti', type=float, default=1), p.add_argument('--js', default=''), p.add_argument('--khong-kiem', action='store_true')
+    p.add_argument('ra'), p.add_argument('--o', default=''), p.add_argument('--co', default=CO), p.add_argument('--ten', default='kiem')
+    p.add_argument('--ghep', action='store_true'), p.add_argument('--mau', action='store_true'), p.add_argument('--khong-kiem', action='store_true')
     a = p.parse_args()
     os.makedirs(a.ra, exist_ok=True)
+    if a.ghep:
+        ghep(a.ra)
+        return
     from khe_may import giu_khe
     _khe = giu_khe('kham_pha chụp')
     from playwright.async_api import async_playwright
     kq = {}
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel='chrome', headless=True, args=['--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist'])
+        if a.mau:
+            await so_mau(b, a.ra)
+            await b.close()
+            return
 
         async def mot_co(co):
             w, h = (int(v) for v in co.split('x'))
-            pg = await b.new_page(viewport={'width': w, 'height': h}, device_scale_factor=a.ti)
+            pg = await b.new_page(viewport={'width': w, 'height': h})
             loi = []
             pg.on('pageerror', lambda e: loi.append('TRANG ' + str(e)[:300]))
             pg.on('console', lambda m: loi.append(m.type + ' ' + m.text[:300]) if m.type in ('error', 'warning') else None)
-            for o in a.o.split(','):
+            for i, o in enumerate(a.o.split(',') if a.o else cac_o(w)):
+                if o.startswith('ngan_') and w > 1100:
+                    continue
                 loi.clear()
-                await pg.goto(f'http://127.0.0.1:5183/kham_pha.html?vat=dong_co_xe_may&{O[o][1]}')
+                await pg.goto(f'{TRANG}&{O[o][1]}')
                 try:
-                    await pg.wait_for_function('() => window.__kiemKhamPha && !document.querySelector(".nap")', timeout=25000)
+                    await pg.wait_for_function(SAN_SANG, timeout=15000)
                 except Exception:
                     print('CẦN SỬA', o, w, 'không mở được', loi[:4])
-                    await pg.screenshot(path=f'{a.ra}/{o}_{w}.png')
+                    kq[f'{o}_{w}'] = {'loi': ['không mở được'], 'console': list(loi)}
                     continue
-                if a.js:
-                    print(o, w, json.dumps(await pg.evaluate(a.js), ensure_ascii=False)[:1500])
-                if w <= 1100 and o in KHUNG_850:
-                    await pg.click(f'.nut-ngan[data-ngan="{KHUNG_850[o]}"]')
-                    await pg.wait_for_timeout(200)
+                await lam(pg, O[o][2])
                 await pg.evaluate('() => window.__khamPha.toiDich()')
-                await pg.wait_for_timeout(200)
+                await pg.wait_for_timeout(450)
                 await pg.screenshot(path=f'{a.ra}/{o}_{w}.png')
                 if a.khong_kiem:
                     print('CHỤP', o, w, loi[:3] or '')
                     continue
-                k = await pg.evaluate('() => window.__kiemKhamPha({ chiTiet: true })')
+                # đổi cỡ khung (G8) không phụ thuộc trạng thái đang mở: chạy ở ô đầu của mỗi cỡ
+                k = await pg.evaluate(f'() => window.__kiemKhamPha({{ chiTiet: true, doiCo: {json.dumps(i == 0)} }})')
                 kq[f'{o}_{w}'] = {**k, 'console': list(loi)}
-                print('ĐẠT' if not k['loi'] and not loi else 'CẦN SỬA', o, w, json.dumps(k['ghi'], ensure_ascii=False), '; '.join(k['loi'][:12]), loi[:3] or '')
+                g = k['ghi']
+                print('ĐẠT' if not k['loi'] and not loi else 'CẦN SỬA', o, w, f"dòng {g['dongThay']}, tiêu điểm {list(g['tieuDiem'].values())}", '; '.join(k['loi'][:8]), loi[:3] or '')
             await pg.close()
         await asyncio.gather(*[mot_co(c) for c in a.co.split(',')])
         await b.close()
-    with open(f'{a.ra}/kiem.json', 'w') as f:
-        json.dump(kq, f, ensure_ascii=False, indent=1)
-    if a.ghep:
-        from PIL import Image, ImageDraw, ImageFont
-        chu = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 30)
-        for co, ten, cot in (('1440x900', 'KHAM_PHA_LUOT_2.jpg', 2), ('850x800', 'KHAM_PHA_LUOT_2_850.jpg', 3)):
-            w, h = (int(v) for v in co.split('x'))
-            rw = 1200 if cot == 2 else 850
-            rh = round(h * rw / w)
-            hang = -(-len(CHINH) // cot)
-            to = Image.new('RGB', (cot * (rw + 20) + 20, hang * (rh + 66) + 20), '#ffffff')
-            d = ImageDraw.Draw(to)
-            for i, o in enumerate(CHINH):
-                x, y = 20 + i % cot * (rw + 20), 14 + i // cot * (rh + 66)
-                d.text((x, y), f'{i + 1}. {O[o][0]}', fill='#090a2b', font=chu)
-                to.paste(Image.open(f'{a.ra}/{o}_{w}.png').convert('RGB').resize((rw, rh), Image.LANCZOS), (x, y + 44))
-            to.save(f'{a.ra}/{ten}', quality=88)
-            print('KQ ghép', ten, to.size)
+    if kq:
+        with open(f'{a.ra}/{a.ten}.json', 'w') as f:
+            json.dump(kq, f, ensure_ascii=False, indent=1)
+        hong = [k for k, v in kq.items() if v['loi'] or v['console']]
+        print(f'KQ kiểm {len(kq) - len(hong)}/{len(kq)} ô đạt', hong or '')
+        sys.exit(1 if hong else 0)
 
 asyncio.run(main())

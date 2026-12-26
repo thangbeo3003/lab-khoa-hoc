@@ -8,6 +8,11 @@
   "don_vi_mm": 100,
   "glb": "dong_co_xe_may.glb",
   "ghi_chu_mau": "Động cơ mẫu 110 cm³ điển hình, số đo do bài đặt.",
+  "thong_so_chinh": [
+    { "ten": "Đường kính xi-lanh", "gia_tri": "50 mm", "nguon": "bai_tu_dat" },
+    { "ten": "Hành trình pít-tông", "gia_tri": "55,6 mm", "nguon": "bai_tu_dat" },
+    { "ten": "Tỉ số nén", "gia_tri": "9,0", "nguon": "bai_tu_dat" }
+  ],
   "tu_the": { "nghieng_do": 25, "nguon": "bai_tu_dat" },
   "thong_so": {
     "duong_kinh": 50,
@@ -79,8 +84,8 @@
         "tieu_diem": [
           { "manh": ["bugi", "pit_tong"], "phat_tu": 341, "huong": [-0.2, 0.12, 1], "khoang_cach": 1, "lop_mo": ["vo", "hut_xa"], "mat_cat": 1, "khoanh_khac": 356,
             "chu_thich": [ { "ten": "Bugi đánh lửa", "manh": "bugi", "moc": [18, 156, 0], "lech": [6, -26] }, { "ten": "Lửa lan ra từ bugi", "manh": "pit_tong", "moc": [0, 155, -14], "theo": true, "lech": [-4, 25] } ] },
-          { "manh": ["pit_tong", "thanh_truyen", "truc_khuyu"], "tu": 374, "huong": [-0.2, 0.12, 1], "khoang_cach": 1, "lop_mo": ["vo", "hut_xa"], "mat_cat": 1, "khoanh_khac": 398,
-            "chu_thich": [ { "ten": "Khí nóng đẩy pít-tông", "manh": "pit_tong", "moc": [0, 153, 20], "theo": true, "lech": [-8, -16] }, { "ten": "Trục khuỷu bị đẩy quay", "manh": "truc_khuyu", "moc": [0, 27.8, 0], "theo": true, "lech": [10, 26] } ] } ] },
+          { "manh": ["pit_tong", "thanh_truyen", "truc_khuyu"], "tu": 374, "luc": true, "huong": [-0.2, 0.12, 1], "khoang_cach": 1, "lop_mo": ["vo", "hut_xa"], "mat_cat": 1, "khoanh_khac": 398,
+            "chu_thich": [ { "ten": "Khí nóng đẩy pít-tông", "manh": "pit_tong", "moc": [0, 153, 20], "theo": true, "lech": [-24, -14] }, { "ten": "Trục khuỷu bị đẩy quay", "manh": "truc_khuyu", "moc": [0, 27.8, 0], "theo": true, "lech": [10, 26] } ] } ] },
       { "id": "xa", "ten": "Xả", "tu": 540, "den": 720, "mau": "#9aa3b2", "mau_chu": "#565d70", "cau": ["Xu-páp xả mở, pít-tông đi lên.", "Khí cháy bị đẩy ra ống xả."],
         "tieu_diem": { "manh": ["xu_pap_xa", "co_mo_xa", "ong_xa"], "huong": [-0.2, 0.12, 1], "khoang_cach": 1, "lop_mo": ["vo", "hut_xa"], "mat_cat": 1, "khoanh_khac": 632,
           "chu_thich": [ { "ten": "Xu-páp xả mở ra", "manh": "xu_pap_xa", "moc": [0, 162, -20], "theo": true, "lech": [-12, -22] }, { "ten": "Khí cháy bị đẩy ra", "manh": "ong_xa", "moc": [0, 100, -103], "lech": [-14, 6] } ] } }

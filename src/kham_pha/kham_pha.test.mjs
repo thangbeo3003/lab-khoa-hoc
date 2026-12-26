@@ -184,3 +184,9 @@ test('chữ màu kỳ đủ tương phản trên nền trắng; mảnh nào cũn
   const so = new Set(vat.so_do.map((s) => s.id));
   for (const m of vat.manh) assert.ok(Array.isArray(m.so_song) && m.so_song.every((s) => so.has(s)), m.id);
 });
+
+test('thông số ở thẻ vật khớp số dùng để dựng; mũi tên lực chỉ khai ở cảnh truyền lực của kỳ Nổ', () => {
+  const so = (ten) => { const s = vat.thong_so_chinh.find((x) => x.ten === ten); assert.ok(s?.nguon, ten); return parseFloat(s.gia_tri.replace(',', '.')); };
+  assert.equal(so('Đường kính xi-lanh'), K.duong_kinh); assert.equal(so('Hành trình pít-tông'), K.hanh_trinh); assert.equal(so('Tỉ số nén'), K.ti_so_nen);
+  const luc = td.canh.filter((c) => c.luc); assert.equal(luc.length, 1); assert.equal(G[luc[0].ky].id, 'no'); assert.ok(hd.trangThai(luc[0].khoanh_khac).khi.luc > 0);
+});

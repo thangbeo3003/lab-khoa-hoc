@@ -1,10 +1,13 @@
-/* Tự kiểm một vật: 8 phép thử ở DEFINE_LAB_KHAM_PHA_3D mục 13, thêm 9 (danh sách bộ phận, mục 5b), 10–11 (tiêu điểm, mục 5a), 12 (hiệu ứng không lộ qua vỏ đặc).
+/* Tự kiểm một vật: 8 phép thử ở DEFINE_LAB_KHAM_PHA_3D mục 13, thêm 9 (danh sách bộ phận, mục 5b), 10–11 (tiêu điểm, mục 5a), 12 (hiệu ứng không lộ qua vỏ đặc), 13 (mũi tên lực chỉ ở cảnh truyền lực), G1–G8 (bố cục và nút, mục 6b, ở kiem_nut.js).
    `await window.__kiemKhamPha()` đợi trang sẵn sàng rồi trả danh sách lỗi; rỗng là đạt. Kiểm xong trả nguyên trạng thái đang xem. */
-export function taoKiem({ may, vat, goc0, san }) {
-  return function kiem({ chiTiet = false } = {}) {
+import { taoKiemNut } from './kiem_nut.js';
+
+export function taoKiem({ may, vat, goc0, san, giaoDien }) {
+  return async function kiem({ chiTiet = false, doiCo = true } = {}) {
     const loi = [], ghi = {};
     const sai = (phep, noi) => loi.push(`${phep}. ${noi}`);
-    const tt = may.trangThai, giu = may.chup(), nganGiu = goc0.dataset.ngan;
+    const tt = may.trangThai, giu = may.chup(), giuGD = giaoDien.chup();
+    giaoDien.boLoc(); giaoDien.moXem(false);
     const id = vat.manh.map((m) => m.id);
 
     /* 1. mảnh khớp node hai chiều */
@@ -44,16 +47,16 @@ export function taoKiem({ may, vat, goc0, san }) {
     if (vat.do_thi && !vat.do_thi.nguon) sai(6, 'đồ thị thiếu nguồn');
     (vat.hoat_dong?.giai_doan ?? []).forEach((k, i) => { const s = may.hd.trangThai((k.tu + k.den) / 2); if (s.ky !== i) sai(6, `giữa kỳ ${k.ten} máy báo kỳ ${s.ky + 1}`); });
     may.datManh(tt.u, tt.tach);
-    const kim = goc0.querySelector('.kim'), oKy = goc0.querySelectorAll('.dai-ky div');
+    const kim = goc0.querySelector('.kim'), oKy = goc0.querySelectorAll('.dai .moc');
     if (kim && oKy.length) {
-      const x = kim.getBoundingClientRect().left + 1, o = oKy[may.song.ky].getBoundingClientRect();
+      const k = kim.getBoundingClientRect(), x = (k.left + k.right) / 2, o = oKy[may.song.ky].getBoundingClientRect();
       if (x < o.left - 3 || x > o.right + 3) sai(6, 'vạch trên dải không nằm trong kỳ đang ghi');
-      const ten = goc0.querySelector('.ky-so span')?.textContent; if (ten !== vat.hoat_dong.giai_doan[may.kyHien].ten) sai(6, `bảng trái ghi ${ten}, máy ở kỳ ${may.kyHien + 1}`);
+      const ten = goc0.querySelector('.loi strong')?.textContent; if (ten !== vat.hoat_dong.giai_doan[may.kyHien].ten) sai(6, `dòng lời ghi ${ten}, máy ở kỳ ${may.kyHien + 1}`);
     }
 
     /* 7. vật không bị bảng che, nằm gọn trong sân khấu; chữ không đè vật, không cắt chữ */
     const s = san.getBoundingClientRect();
-    for (const ten of ['.kp-tren', '.kp-trai', '.kp-phai', '.kp-duoi', '.kp > .chang', '.kp > .ky']) {
+    for (const ten of ['.tren', '.trai', '.phai', '.duoi', '.loi', '.chay']) {
       const e = document.querySelector(ten); if (!e) continue; const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue;
       if (Math.min(b.right, s.right) - Math.max(b.left, s.left) > 1 && Math.min(b.bottom, s.bottom) - Math.max(b.top, s.top) > 1) sai(7, `${ten} che sân khấu`);
     }
@@ -66,9 +69,10 @@ export function taoKiem({ may, vat, goc0, san }) {
       if (b.style.display === 'none' || getComputedStyle(b.parentElement).visibility === 'hidden') continue;
       const q = b.getBoundingClientRect(), n = diem.filter((p) => p.x + s.left > q.left && p.x + s.left < q.right && p.y + s.top > q.top && p.y + s.top < q.bottom).length;
       if (n) sai(7, `nhãn "${b.firstChild.textContent}" đè lên vật`);
+      for (const e of san.querySelectorAll('.dau > *, .day > *')) { const r = e.getBoundingClientRect(); if (r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) sai(7, `nút "${e.textContent.trim().slice(0, 20)}" đè nhãn "${b.firstChild.textContent}"`); }
       if (q.left < s.left || q.right > s.right || q.top < s.top || q.bottom > s.bottom) sai(7, `nhãn "${b.firstChild.textContent}" ra ngoài khung`);
     }
-    for (const e of goc0.querySelectorAll('button, h1, h2, dt, dd, p, .dai-ky div, .cay [data-manh], .luot li')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') sai(7, `chữ bị cắt: ${e.textContent.trim().slice(0, 30)}`);
+    for (const e of goc0.querySelectorAll('button, h1, h2, h3, dt, dd, p, .ten small, .moc span, .loi span, .dong, .luot li')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') sai(7, `chữ bị cắt: ${e.textContent.trim().slice(0, 30)}`);
     if (document.documentElement.scrollWidth > innerWidth + 1) sai(7, 'trang cuộn ngang');
 
     /* 8. cỡ tệp: đích 3 MB; tam giác đích 60.000, trần 80.000 */
@@ -80,7 +84,7 @@ export function taoKiem({ may, vat, goc0, san }) {
     const dong9 = [...goc0.querySelectorAll('.cay [data-manh]')], theoTen = new Map(vat.manh.map((m) => [m.id, m.ten])); ghi.dongMenu = dong9.length;
     if (dong9.length !== vat.manh.length || new Set(dong9.map((d) => d.dataset.manh)).size !== vat.manh.length) sai(9, `danh sách có ${dong9.length} dòng, vật có ${vat.manh.length} mảnh`);
     for (const d of dong9) {
-      d.click(); const ten = theoTen.get(d.dataset.manh), the = goc0.querySelector('.the h2')?.textContent;
+      giaoDien.moHet(true); d.click(); const ten = theoTen.get(d.dataset.manh), the = goc0.querySelector('.the h2')?.textContent;
       if (tt.chang !== 'chi_tiet' || tt.chon !== d.dataset.manh || the !== ten) sai(9, `bấm dòng "${ten}" ra thẻ "${the}"`);
       if (goc0.querySelectorAll('.cay [aria-selected="true"]').length !== 1 || d.getAttribute('aria-selected') !== 'true') sai(9, `dòng "${ten}" không tô đậm khi đang xem`);
     }
@@ -88,7 +92,7 @@ export function taoKiem({ may, vat, goc0, san }) {
     /* 10. tiêu điểm: mảnh làm việc nằm trọn sân khấu, cao ít nhất 35 %, không bị nút hay bảng che; cùng u cùng chế độ thì cùng góc */
     const td = may.tieuDiem, goc = () => [...may.may.position.toArray(), ...may.dieuKhien.target.toArray()], lech = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
     if (td.canh.length) {
-      delete goc0.dataset.ngan; may.doiCo(); /* phép 9 vừa mở Chi tiết nên ở khung hẹp ngăn số đo đang bật; đóng lại và đo lại sân khấu */
+      giaoDien.moNgan(null); giaoDien.datNhan(true); /* phép 9 vừa mở Chi tiết nên ở khung hẹp ngăn số đo đang bật; đóng lại và đo lại sân khấu */
       for (const id of Object.keys(tt.lop)) may.datLop(id, true);
       may.datChang('tong_quan'); ghi.tieuDiem = {};
       for (const c of td.canh) {
@@ -97,8 +101,8 @@ export function taoKiem({ may, vat, goc0, san }) {
         const S = san.getBoundingClientRect(), b = may.khungManh(c.manh), cao = (b.y1 - b.y0) / S.height; ghi.tieuDiem[ten] = Math.round(cao * 100);
         if (b.x0 < 0 || b.y0 < 0 || b.x1 > S.width || b.y1 > S.height) sai(10, `${ten}: mảnh của tiêu điểm ra ngoài sân khấu`);
         if (cao < 0.35) sai(10, `${ten}: tiêu điểm chỉ cao ${Math.round(cao * 100)} % sân khấu`);
-        for (const e of san.querySelectorAll('.san-dau button, .san-duoi button, .luot')) { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).visibility !== 'hidden' && r.left - S.left < b.x1 && r.right - S.left > b.x0 && r.top - S.top < b.y1 && r.bottom - S.top > b.y0) sai(10, `${ten}: nút "${e.textContent.trim() || e.title}" che tiêu điểm`); }
-        for (const e of san.querySelectorAll('.chu-thich span')) { const r = e.getBoundingClientRect(); if (r.left < S.left || r.right > S.right || r.top < S.top || r.bottom > S.bottom) sai(10, `${ten}: chú thích "${e.textContent}" ra ngoài khung`); }
+        for (const e of san.querySelectorAll('.dau > *, .day > *, .luot')) { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).visibility !== 'hidden' && r.left - S.left < b.x1 && r.right - S.left > b.x0 && r.top - S.top < b.y1 && r.bottom - S.top > b.y0) sai(10, `${ten}: nút "${e.textContent.trim() || e.title}" che tiêu điểm`); }
+        for (const e of san.querySelectorAll('.chu-thich span')) { const r = e.getBoundingClientRect(); if (r.left < S.left || r.right > S.right || r.top < S.top || r.bottom > S.bottom) sai(10, `${ten}: chú thích "${e.textContent}" ra ngoài khung`); for (const n of san.querySelectorAll('.dau > *, .day > *')) { const q = n.getBoundingClientRect(); if (q.width && getComputedStyle(n).visibility !== 'hidden' && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) sai(10, `${ten}: nút "${n.textContent.trim().slice(0, 20)}" đè chú thích "${e.textContent}"`); } }
         for (const i of c.manh) if (may.manh.get(i).dichDo < 1 && may.manh.get(i).dichSoi <= 0) sai(10, `${ten}: mảnh ${i} đang ẩn`);
         const a = goc(); may.vaoKy((c.ky + 1) % vat.hoat_dong.giai_doan.length); may.toiDich(); may.vaoKy(c.ky); may.datU(c.tu); may.datU(c.khoanh_khac); may.toiDich();
         if (lech(a, goc()) > 1e-6) sai(10, `${ten}: vào lại cùng u nhưng khác góc máy`);
@@ -126,9 +130,23 @@ export function taoKiem({ may, vat, goc0, san }) {
       may.datChang('soi_xuyen'); may.toiDich(); if (!lo()) sai(12, 'soi xuyên mà không thấy hiệu ứng');
     }
 
-    if (nganGiu) goc0.dataset.ngan = nganGiu; else delete goc0.dataset.ngan;
-    may.doiCo(); may.tra(giu); if (nganGiu) goc0.dataset.ngan = nganGiu; else delete goc0.dataset.ngan;
-    goc0.querySelectorAll('.nut-ngan').forEach((b) => b.setAttribute('aria-expanded', b.dataset.ngan === nganGiu));
+    /* 13. hiệu ứng lực chỉ hiện ở cảnh có khai `luc`, và chỉ khi máy quay đã tới */
+    if (may.hieuUng && 'coLuc' in may.hieuUng && td.canh.some((c) => c.luc)) {
+      const ky = td.canh.find((c) => c.luc).ky;
+      for (const l of Object.keys(tt.lop)) may.datLop(l, true);
+      may.vaoKy(ky); for (const c of td.cua(ky)) for (let u = c.tu; u <= c.khoanh_khac; u += 3) { may.datU(u); may.toiDich(); if (may.hieuUng.coLuc && !may.canhHien().luc) { sai(13, `mũi tên lực hiện ở cảnh khác, u = ${Math.round(u)}`); break; } }
+      may.datU(td.canh.find((c) => c.luc).khoanh_khac); may.toiDich(); if (!may.hieuUng.coLuc) sai(13, 'cảnh truyền lực mà không thấy mũi tên lực');
+      may.datTheoKy(true); may.toiDich(); may.datU(td.cua(ky)[0].khoanh_khac); may.toiDich(); if (may.hieuUng.coLuc) sai(13, 'máy quay theo giai đoạn: mũi tên hiện ở cảnh đánh lửa'); may.datTheoKy(false);
+      may.datChang('soi_xuyen'); may.datU(td.canh.find((c) => c.luc).khoanh_khac); may.toiDich(); may.veTieuDiem(); may.vaoKy(ky); may.datU(td.canh.find((c) => c.luc).khoanh_khac); may.buoc(0.01); if (may.dangBay && may.hieuUng.coLuc) sai(13, 'mũi tên lực hiện khi máy quay còn đang bay tới');
+      may.veToanCanh(); may.toiDich();
+    }
+
+    /* G1–G7 đi qua các chặng, ngăn, bảng nổi */
+    const boCuc = taoKiemNut({ may, vat, goc0, san, giaoDien, sai, ghi }); giaoDien.datNhan(true); boCuc.chay();
+
+    giaoDien.moNgan(giuGD.ngan); may.tra(giu); giaoDien.tra(giuGD); /* `tra` của máy mở lại ngăn Thông tin ở Chi tiết, nên trả giao diện sau cùng */
+    may.buoc(0);
+    if (doiCo) await boCuc.doiCo(); /* G8, trong khung con nên không đụng trạng thái đang xem */
     return chiTiet ? { loi, ghi } : loi;
   };
 }
