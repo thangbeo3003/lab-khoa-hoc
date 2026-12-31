@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Đóng gói hình bài 11-26 sang app: GLB nén, ảnh 2D, mặt nạ, dải mở nắp, ảnh phủ, vân nướng (nếu có), bảng mặt nạ, đường tâm nephron.
+/usr/bin/python3 tools/than_dong_goi.py [tên vật …]"""
+import json
+import subprocess
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops
+
+GOC = Path(__file__).resolve().parent; sys.path.insert(0, str(GOC)); sys.modules.setdefault('bpy', types.ModuleType('bpy')); sys.modules.setdefault('mathutils', types.SimpleNamespace(Vector=None, Matrix=None))
+import than_chung as T  # noqa: E402
+
+KHO = T.KHO / 'vat_mau'; APP = GOC.parent / 'assets/models' / T.THU_MUC_APP; APP.mkdir(parents=True, exist_ok=True)
+
+
+def ghi(im, ten, **kw): im.save(APP / ten, **kw); print('  %-26s %5d KB' % (ten, (APP / ten).stat().st_size // 1024))
+
+
+for v in [a for a in sys.argv[1:] if a in T.VAT] or T.VAT:
+    k = KHO / v; print(v); van = v in T.CO_VAN and (k / (v + '_mo.glb')).exists(); r = subprocess.run(['node', str(GOC / 'vat_mau_nen.cjs'), str(k / (v + ('_mo.glb' if van else '.glb'))), str(APP / (v + '.glb'))], capture_output=True, text=True); print('   ', (r.stdout.strip().splitlines() or [r.stderr[-300:]])[-1])
+    if r.returncode: raise SystemExit('nén trượt')
+    muc = np.array(sorted(int(x) for x in json.loads((k / 'mat_na.json').read_text())['manh'])); a = np.asarray(Image.open(k / 'mat_na.png').convert('RGBA')).copy(); r = a[..., 0].astype(int); gan = muc[np.abs(r[..., None] - muc).argmin(-1)]; ok = (a[..., 3] > 0) & (np.abs(gan - r) <= 3); a[..., 0] = np.where(ok, gan, 0); a[..., 1] = a[..., 2] = 0; a[..., 3] = np.where(ok, 255, 0)
+    ghi(Image.fromarray(a, 'RGBA'), v + '_mat_na.png', optimize=True)
+    # cân màu ảnh 2D theo bản 3D đang chạy: số mũ từng mảnh, từng kênh trong tools/than_can_mau.json (than_khop_mau.py --can tự tính)
+    CAN = GOC / 'than_can_mau.json'; hs = json.loads(CAN.read_text()).get(v, {}) if CAN.exists() else {}; b = np.asarray(Image.open(k / 'anh_2d.png').convert('RGBA')).astype(np.float32).copy(); G = np.ones(b.shape[:2] + (3,), np.float32)
+    for m, i in json.loads((k / 'mat_na.json').read_text())['manh'].items(): G[a[..., 0] == int(m)] = hs.get(i, (1, 1, 1))
+    vien = (a[..., 3] == 0) & (b[..., 3] > 0)  # điểm mép ảnh không có trong mặt nạ: lấy hệ số của điểm bên cạnh
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (0, 2), (0, -2), (2, 0), (-2, 0)): q = np.roll(a[..., 3], (dy, dx), (0, 1)) > 0; t = vien & q; G[t] = np.roll(G, (dy, dx), (0, 1))[t]; vien &= ~q
+    x = b[..., :3] / 255; b[..., :3] = 255 * x ** G;  # số mũ: giữ nguyên chỗ đen và điểm sáng trắng
+    ghi(Image.fromarray(b.round().astype(np.uint8), 'RGBA'), v + '.webp', quality=90, method=6)
+    for f in k.glob('phu_*.png'): ghi(Image.open(f).convert('RGBA'), '%s_%s.webp' % (v, f.stem[4:]), quality=88, method=6)
+    if (k / 'nap_11.png').exists():
+        dai = Image.new('RGBA', (2400, 1800), (0, 0, 0, 0))
+        for i in range(12): dai.paste(Image.open(k / ('nap_%02d.png' % i)).convert('RGBA'), (600 * (i % 4), 600 * (i // 4)))
+        n = np.asarray(dai).astype(np.float32).copy(); n[..., :3] = 255 * (n[..., :3] / 255) ** np.array(json.loads(CAN.read_text()).get('he_tiet_nieu', {}).get('than_phai', (1, 1, 1)) if CAN.exists() else (1, 1, 1)); dai = Image.fromarray(n.round().astype(np.uint8), 'RGBA')  # nắp là mặt ngoài quả thận: cùng số mũ với quả thận của he_tiet_nieu
+        ghi(dai, v + '_nap.webp', quality=84, method=6)
+    if van:
+        mau = Image.open(k / 'mau.png').convert('RGB'); ao = Image.open(k / 'ao.png').convert('L').point(lambda x: int(255 * (.30 + .70 * (x / 255) ** .8))); ghi(ImageChops.multiply(mau, Image.merge('RGB', (ao, ao, ao))), v + '_mau.webp', quality=84, method=6); ghi(Image.open(k / 'noi.png').convert('RGB').resize((1024, 1024), Image.LANCZOS), v + '_noi.webp', quality=88, method=6)
+bang = {v: json.loads((KHO / v / 'mat_na.json').read_text()) for v in T.VAT if (KHO / v / 'mat_na.json').exists()}; tep = GOC.parent / T.TEP_MAT_NA; tep.parent.mkdir(parents=True, exist_ok=True)
+tep.write_text('// Tự sinh từ tools/than_dong_goi.py: mức đỏ trong ảnh mặt nạ → tên mảnh; cao = chiều cao vật khi cạnh dài = 1.\nexport const MAT_NA = %s;\n' % json.dumps(bang, ensure_ascii=False), encoding='utf-8')
+(tep.parent / 'duong_nephron.js').write_text('// Tự sinh từ tools/than_nephron.py: đường tâm các ống của nephron, toạ độ 3D của web [ngang, cao, ra trước]. Hạt chảy theo đúng các đường này.\nexport const DUONG = %s;\n' % (KHO / 'nephron/duong.json').read_text(), encoding='utf-8'); print('bảng mặt nạ, đường tâm →', tep.parent)
