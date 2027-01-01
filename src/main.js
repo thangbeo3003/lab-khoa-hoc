@@ -10,6 +10,9 @@ const V3 = /[?&]v=3(?!\d)/.test(location.search);
 const BAI = {
   'BIO11-23': './lessons/s11_tuan_hoan/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
   'BIO11-20': './lessons/s11_tieu_hoa/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
+  'BIO11-21': './lessons/s11_ho_hap/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
+  'BIO11-50': './lessons/s11_quan_he/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
+  'BIO11-05': './lessons/s11_cam_ung/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
   'BIO11-26': './lessons/s11_bai_tiet/lesson.js', /* bản chạy thử sân khấu Vật mẫu, chưa lên menu */
   'CHEM12-22': './lessons/h12_dien_di/lesson.js',
   'CHEM12-14': './lessons/h12_saccharose/lesson.js',

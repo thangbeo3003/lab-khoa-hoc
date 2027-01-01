@@ -3,6 +3,7 @@
 /usr/bin/python3 tools/vat_mau_dong_goi.py --bai=<mô-đun khai> [tên vật …]   Cỡ ảnh vân theo T.PX_APP[vật] = (màu, nổi); số mũ cân màu ở tools/<mô-đun khai>_can_mau.json (nếu có)"""
 import importlib
 import json
+import os
 import subprocess
 import sys
 import types
@@ -21,7 +22,7 @@ def ghi(im, ten, **kw): im.save(APP / ten, **kw); print('  %-26s %5d KB' % (ten,
 
 
 for v in [a for a in sys.argv[1:] if a in T.VAT] or T.VAT:
-    k = KHO / v; print(v); van = v in T.CO_VAN and (k / (v + '_mo.glb')).exists(); r = subprocess.run(['node', str(GOC / 'vat_mau_nen.cjs'), str(k / (v + ('_mo.glb' if van else '.glb'))), str(APP / (v + '.glb'))], capture_output=True, text=True); print('   ', (r.stdout.strip().splitlines() or [r.stderr[-300:]])[-1])
+    k = KHO / v; print(v); van = v in T.CO_VAN and (k / (v + '_mo.glb')).exists(); r = subprocess.run(['node', str(GOC / 'vat_mau_nen.cjs'), str(k / (v + ('_mo.glb' if van else '.glb'))), str(APP / (v + '.glb'))], capture_output=True, text=True, env={**os.environ, **({'VAT_MAU_LUOI': T.LUOI_NEN} if hasattr(T, 'LUOI_NEN') else {})}); print('   ', (r.stdout.strip().splitlines() or [r.stderr[-300:]])[-1])
     if r.returncode: raise SystemExit('nén trượt')
     muc = np.array(sorted(int(x) for x in json.loads((k / 'mat_na.json').read_text())['manh'])); a = np.asarray(Image.open(k / 'mat_na.png').convert('RGBA')).copy(); r = a[..., 0].astype(int); gan = muc[np.abs(r[..., None] - muc).argmin(-1)]; ok = (a[..., 3] > 0) & (np.abs(gan - r) <= 3); a[..., 0] = np.where(ok, gan, 0); a[..., 1] = a[..., 2] = 0; a[..., 3] = np.where(ok, 255, 0)
     ghi(Image.fromarray(a, 'RGBA'), v + '_mat_na.png', optimize=True)
@@ -32,7 +33,8 @@ for v in [a for a in sys.argv[1:] if a in T.VAT] or T.VAT:
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (0, 2), (0, -2), (2, 0), (-2, 0)): q = np.roll(a[..., 3], (dy, dx), (0, 1)) > 0; t = vien & q; G[t] = np.roll(G, (dy, dx), (0, 1))[t]; vien &= ~q
     x = b[..., :3] / 255; b[..., :3] = 255 * x ** G;  # số mũ: giữ nguyên chỗ đen và điểm sáng trắng
     ghi(Image.fromarray(b.round().astype(np.uint8), 'RGBA'), v + '.webp', quality=90, method=6)
-    for f in k.glob('phu_*.png'): ghi(Image.open(f).convert('RGBA'), '%s_%s.webp' % (v, f.stem[4:]), quality=88, method=6)
+    for f in k.glob('phu_*.png'):  # mảnh phủ cũng cân theo số mũ của chính nó (nếu đã đo)
+        p = np.asarray(Image.open(f).convert('RGBA')).astype(np.float32).copy(); p[..., :3] = 255 * (p[..., :3] / 255) ** np.array(hs.get(f.stem[4:], (1, 1, 1)), np.float32); ghi(Image.fromarray(p.round().astype(np.uint8), 'RGBA'), '%s_%s.webp' % (v, f.stem[4:]), quality=88, method=6)
     if (k / 'nap_11.png').exists():
         dai = Image.new('RGBA', (2400, 1800), (0, 0, 0, 0))
         for i in range(12): dai.paste(Image.open(k / ('nap_%02d.png' % i)).convert('RGBA'), (600 * (i % 4), 600 * (i // 4)))

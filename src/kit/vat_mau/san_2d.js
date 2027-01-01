@@ -17,7 +17,9 @@ export async function napHinh2D(K) {
     for (const [r, id] of Object.entries(MAT_NA[v].manh)) { const b = hop[r]; if (!b) continue; const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, c = document.createElement('canvas'), s = document.createElement('canvas'); c.width = s.width = w; c.height = s.height = h; const I = new ImageData(w, h), J = new ImageData(w, h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y + b[1]) * PX + x + b[0]; if (ma[i] !== +r) continue; const o = (y * w + x) * 4; I.data.set(A.subarray(i * 4, i * 4 + 4), o); J.data.set([255, 246, 224, A[i * 4 + 3]], o); }
       c.getContext('2d').putImageData(I, 0, 0); s.getContext('2d').putImageData(J, 0, 0); manh[id] = { c, s, x: b[0], y: b[1] }; }
-    return [v, { a, ma, manh, nhip, nap, phu: Object.fromEntries((K.phu?.[v] || []).map((id, i) => [id, lp[i]])) }];
+    /* mảnh phủ (chỉ hiện ở vài màn) không có trong mặt nạ chung: cắt sẵn hình bóng và độ đục để bấm và tô sáng được như bản 3D */
+    const pm = {}; (K.phu?.[v] || []).forEach((id, n) => { const c = vai(), k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(lp[n], 0, 0, PX, PX); const D = k.getImageData(0, 0, PX, PX).data, al = new Uint8Array(PX * PX); for (let i = 0; i < al.length; i++) al[i] = D[i * 4 + 3]; k.globalCompositeOperation = 'source-in'; k.fillStyle = 'rgb(255,246,224)'; k.fillRect(0, 0, PX, PX); pm[id] = { c, s: c, x: 0, y: 0, al }; });
+    return [v, { a, ma, pm, manh, nhip, nap, phu: Object.fromEntries((K.phu?.[v] || []).map((id, i) => [id, lp[i]])) }];
   }));
   const o = Object.fromEntries(ds); if (K.vo?.anh2d) o.them = { ngoai: await anh(K.vo.tep + '.webp').catch(() => null) /* chưa có ảnh vỏ thì bài vẫn chạy, chỉ không có màn vật nguyên */ }; /* vỏ ngoài (vật nguyên vẹn) cho bản 2D: ảnh render từ chính tệp 3D, tools/vat_mau_anh_vo.py */ return o;
 }
@@ -73,16 +75,17 @@ export function taoSan2D(host, hinh, K) {
   /* sau = true: hạt trong mạch nằm sau vật, vẽ trước để thành của vật che đi */
   function hat(x, y, c, sau) { S.may.moi((p, a, b, f, l) => { if ((p[2] > NG_SAU) !== sau) return; if (K.hinhHat) { const k = K.hinhHat(a, S); ve2D(g, k.hinh, x + (p[0] + l[0] / KHUNG) * c, y + (p[1] - l[1] / KHUNG) * c, Math.max(2.2, 0.0105 * c) * (k.to || 1), css(K.mauHat(a, S).map(Math.round))); return; } const A = K.mauHat(a, S), B = K.mauHat(b, S), px = x + (p[0] + l[0] * S.hep / KHUNG) * c, py = y + (p[1] - l[1] * S.hep / KHUNG) * c, R = Math.max(2.4, 0.0112 * c); g.fillStyle = css(A.map((z, i) => Math.round(z + (B[i] - z) * f))); g.beginPath(); g.arc(px, py, R, 0, 7); g.fill(); g.lineWidth = 0.9; g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke(); }); }
   /* vật đang chuyển động: hoà hai ảnh kề nhau của dãy chu kì, rồi phủ các mảnh "trong khi chảy" (mạch) mờ lên trên */
+  const bongNen = (m) => { if (!m.t) { m.t = Object.assign(document.createElement('canvas'), { width: m.c.width, height: m.c.height }); const k = m.t.getContext('2d'); k.drawImage(m.s, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = TOI ? '#1c0f14' : '#dde5f0'; k.fillRect(0, 0, m.t.width, m.t.height); } return m.t; }; /* hình bóng của mảnh tô màu nền */
   function veNhip(v, x, y, c, q) {
     if (!hinh[v].nhip) { g.drawImage(hinh[v].a, x, y, c, c); return; }
-    const a = hinh[v].nhip, w = a.width / 4, t = S.tn, MOC = DH.MOC; let i = MOC.length - 1; while (i > 0 && MOC[i] > t) i--; const cuoi = i === MOC.length - 1, f = cuoi ? 1 : (t - MOC[i]) / (MOC[i + 1] - MOC[i]);
+    const a = hinh[v].nhip, w = a.width / 4, t = S.tn, MOC = DH.MOC; let i = MOC.length - 1; while (i > 0 && MOC[i] > t) i--; const cuoi = i === MOC.length - 1, f0 = cuoi ? 1 : (t - MOC[i]) / (MOC[i + 1] - MOC[i]), f = K.nhipSac ? Math.min(1, Math.max(0, (f0 - 0.5) / K.nhipSac + 0.5)) : f0; /* K.nhipSac (0–1, tắt sẵn): chuyển ảnh gọn trong một phần quãng, cho vật di chuyển xa để không thấy bóng mờ của ảnh trước */
     const khung = (n, al) => { g.globalAlpha = al; g.drawImage(a, (n % 4) * w, ((n / 4) | 0) * w, w, w, x, y, c, c); g.globalAlpha = 1; }; khung(cuoi ? 0 : i, 1); if (!cuoi && f > 0.02) khung(i + 1, f);
-    for (const [id, m] of Object.entries(hinh[v].manh)) if (K.trongKhiChay?.(v, id)) { g.globalAlpha = 0.42; veManh(v, id, m.c, m, x, y, c, q); g.globalAlpha = 1; }
+    for (const [id, m] of Object.entries(hinh[v].manh)) if (K.trongKhiChay?.(v, id)) { const n = K.nenNhip?.(v, id); if (n) { g.globalAlpha = n; veManh(v, id, bongNen(m), m, x, y, c, q); } /* tuỳ chọn nenNhip: hạ sáng phần nằm sau ống trước khi phủ, như bóng của ống ở 3D */ g.globalAlpha = K.phuNhip?.(v, id) ?? 0.42; /* bài khai phuNhip khi 3D đậm hay nhạt hơn mức chung */ veManh(v, id, m.c, m, x, y, c, q); g.globalAlpha = 1; }
   }
   /* tô màu chức năng lên mảnh (chỉ bài khai K.nhuom2d): đổi sắc, giữ sáng tối của ảnh */
   function veNhuom(v, x, y, c, q) { for (const [id, m] of Object.entries(hinh[v].manh)) { const mau = K.nhuom(v, id, S); if (!mau) continue; const t = css(mau.map(Math.round)); m.n ||= Object.assign(document.createElement('canvas'), { width: m.c.width, height: m.c.height }); if (m.nt !== t) { m.nt = t; const k = m.n.getContext('2d'); k.globalCompositeOperation = 'copy'; k.drawImage(m.s, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = t; k.fillRect(0, 0, m.n.width, m.n.height); } g.globalCompositeOperation = 'color'; g.globalAlpha = 0.9; veManh(v, id, m.n, m, x, y, c, q); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.16; veManh(v, id, m.n, m, x, y, c, q); g.globalAlpha = 1; } }
   /* vật không có ảnh nhịp: lúc hạt chảy, mảnh khai trongKhiChay ngả về màu nền, như thành trong suốt (opacity 0,36) của bản 3D; hạt vẽ sau nên vẫn rõ. trongKhiChay trả số thì đó là mức ngả riêng của mảnh (búi mạch chồng nhiều lớp ở 3D vẫn đậm) */
-  function veTrong(v, x, y, c, q) { for (const [id, m] of Object.entries(hinh[v].manh)) { const muc = K.trongKhiChay?.(v, id); if (!muc) continue; if (!m.t) { m.t = Object.assign(document.createElement('canvas'), { width: m.c.width, height: m.c.height }); const k = m.t.getContext('2d'); k.drawImage(m.s, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = TOI ? '#1c0f14' : '#dde5f0'; k.fillRect(0, 0, m.t.width, m.t.height); } g.globalAlpha = muc === true ? 0.42 : muc; veManh(v, id, m.t, m, x, y, c, q); g.globalAlpha = 1; } }
+  function veTrong(v, x, y, c, q) { for (const [id, m] of Object.entries(hinh[v].manh)) { const muc = K.trongKhiChay?.(v, id); if (!muc) continue; g.globalAlpha = muc === true ? 0.42 : muc; veManh(v, id, bongNen(m), m, x, y, c, q); g.globalAlpha = 1; } }
   function ve() {
     const W = host.clientWidth, H = host.clientHeight, k = Math.min(3, (devicePixelRatio || 1) * (window.__uiZoom || 1)); if (!W || !H) return; if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
     g.setTransform(k, 0, 0, k, 0, 0); veNen(g, W, H);
@@ -90,18 +93,19 @@ export function taoSan2D(host, hinh, K) {
     for (const v of S.hien) { const [x, y, c] = o(v), q = c / PX, mot = S.hien.length === 1, B = { g, v, x, y, c, q, S, mot, hinh, veManh, W, H }; /* B: bút cho các nét riêng của bài (K.ve2d) */
       const voKin = anhNgoai && mot && v === VO.vat && NG.a > 0.999; /* vỏ ngoài đang che kín: không vẽ phần bên trong */
       if (voKin) { const [nx, ny, nc] = oNgoai(x, y, c); g.drawImage(anhNgoai, nx, ny, nc, nc); continue; }
-      K.ve2d?.truoc?.(B);
+      K.ve2d?.truoc?.(B); const cv0 = mot && K.chiVung?.(v, S); /* K.chiVung (tắt sẵn): xem gần một con thì chỉ vẽ phần hình của con đó */
       if (mot && S.chay && S.may) hat(x, y, c, true);
+      if (cv0) { g.save(); g.beginPath(); g.rect(x + cv0[0] * c, y + cv0[1] * c, (cv0[2] - cv0[0]) * c, (cv0[3] - cv0[1]) * c); g.clip(); }
       if (mot && S.chay) veNhip(v, x, y, c, q);
       else if (!mot || !S.tach) g.drawImage(hinh[v].a, x, y, c, c);
       else for (const [id, m] of Object.entries(hinh[v].manh)) veManh(v, id, m.c, m, x, y, c, q);
       for (const [id, a] of Object.entries(hinh[v].phu || {})) if (!K.an?.(v, id, S)) g.drawImage(a, x, y, c, c);
       if (K.nhuom2d) veNhuom(v, x, y, c, q);
       if (mot && S.chay && !hinh[v].nhip) veTrong(v, x, y, c, q);
-      if (!mot) continue;
+      if (cv0) g.restore(); if (!mot) continue;
       K.ve2d?.phu?.(B);
       if (S.mo > 0 && S.tam) { const m = hinh[v].manh[S.tam]; g.fillStyle = `rgba(${TOI ? '13,9,12' : '221,229,240'},${0.74 * S.mo})`; g.fillRect(0, 0, W, H); veManh(v, S.tam, m.c, m, x, y, c, q); }
-      if (!S.gan) for (const id of new Set([S.re, S.chon])) { const m = id && hinh[v].manh[id]; if (!m) continue; g.globalAlpha = id === S.chon ? 0.5 : 0.25; veManh(v, id, m.s, m, x, y, c, q); g.globalAlpha = 1; }
+      if (!S.gan) for (const id of new Set([S.re, S.chon])) { const m = id && (hinh[v].manh[id] || (!K.an?.(v, id, S) && hinh[v].pm[id])); if (!m) continue; g.globalAlpha = id === S.chon ? 0.5 : 0.25; veManh(v, id, m.s, m, x, y, c, q); g.globalAlpha = 1; }
       K.ve2d?.tren?.(B);
       if (S.chay && S.may) hat(x, y, c, false);
       if (NAP && v === NAP.vat && S.nap < 1) veNap(x, y, c);
@@ -113,10 +117,11 @@ export function taoSan2D(host, hinh, K) {
     const W = host.clientWidth, H = host.clientHeight, dat = [], ds = [...nh.values()].map((n) => { const [x, y, c] = o(n.vat), r = n.manh ? roi(n.vat, n.manh) : [0, 0]; return { n, x: x + (n.at[0] + r[0]) * c, y: y + (n.at[1] + r[1]) * c }; }).sort((a, b) => b.y - a.y);
     ds.forEach(({ n, x, y }) => { const w = n.el.offsetWidth, h = n.el.offsetHeight + 4, cx = Math.min(Math.max(x, ins.l * W + w / 2 + 6), W * (1 - ins.r) - w / 2 - 6); let t = y - h - 4; for (let i = 0; i < 6; i++) { const d = dat.find((q) => Math.abs(q.cx - cx) < (q.w + w) / 2 + 4 && Math.abs(q.t - t) < h); if (!d) break; t = d.t - h; } t = Math.min(H - h, Math.max(ins.t * H + 2, t)); dat.push({ cx, t, w }); n.el.style.transform = `translate(${Math.round(cx - w / 2)}px,${Math.round(t)}px)`; });
   }
+  const trongVung = (r, u, w) => u >= r[0] && w >= r[1] && u <= r[2] && w <= r[3];
   function trung(e) { const b = cv.getBoundingClientRect(), k = b.width / Math.max(1, host.clientWidth), X = (e.clientX - b.left) / k, Y = (e.clientY - b.top) / k;
     if (anhNgoai && NG.dich && S.hien.length === 1 && S.hien[0] === VO.vat) { const [x, y, c] = o(VO.vat), [nx, ny, nc] = oNgoai(x, y, c), u = Math.floor((X - nx) / nc * 200), w = Math.floor((Y - ny) / nc * 200); return u >= 0 && w >= 0 && u < 200 && w < 200 && alNgoai[(w * 200 + u) * 4 + 3] > 40 ? [VO.vat, 'ngoai'] : null; }
     if (S.bay) return null; if (alNap && S.nap < 0.5 && S.hien[0] === NAP.vat) { const [x, y, c] = o(NAP.vat), u = Math.floor((X - x) / c * 200), w = Math.floor((Y - y) / c * 200); if (u >= 0 && w >= 0 && u < 200 && w < 200 && alNap[(w * 200 + u) * 4 + 3] > 40) return [NAP.vat, NAP.manh]; }
-    for (const v of S.hien) { const [x, y, c] = o(v); for (const [id, m] of Object.entries(hinh[v].manh).reverse()) { for (const b of doi(v, id) ? [-1, 1] : [undefined]) { const r = roi(v, id, b), u = Math.floor(((X - x) / c - r[0]) * PX), w = Math.floor(((Y - y) / c - r[1]) * PX); if (u < m.x || w < m.y || u >= m.x + m.c.width || w >= m.y + m.c.height || u < 0 || w < 0 || u >= PX || w >= PX) continue; if (b && benTrai(u / PX, w / PX) !== b > 0) continue; if (MAT_NA[v].manh[hinh[v].ma[w * PX + u]] === id) return [v, id]; } } } return null; }
+    for (const v of S.hien) { const [x, y, c] = o(v), cv0 = K.chiVung?.(v, S); if (cv0 && !trongVung(cv0, (X - x) / c, (Y - y) / c)) continue; { const u = Math.floor((X - x) / c * PX), w = Math.floor((Y - y) / c * PX); if (!S.tach && u >= 0 && w >= 0 && u < PX && w < PX) for (const [id, m] of Object.entries(hinh[v].pm).reverse()) if (m.al[w * PX + u] > 90 && !K.an?.(v, id, S) && !K.trenPhu?.[v]?.includes(MAT_NA[v].manh[hinh[v].ma[w * PX + u]])) return [v, id]; } /* mảnh phủ vẽ sau nên dò trước; mảnh khai ở trenPhu (3D nằm ngoài cùng) vẫn được ưu tiên */ for (const [id, m] of Object.entries(hinh[v].manh).reverse()) { for (const b of doi(v, id) ? [-1, 1] : [undefined]) { const r = roi(v, id, b), u = Math.floor(((X - x) / c - r[0]) * PX), w = Math.floor(((Y - y) / c - r[1]) * PX); if (u < m.x || w < m.y || u >= m.x + m.c.width || w >= m.y + m.c.height || u < 0 || w < 0 || u >= PX || w >= PX) continue; if (b && benTrai(u / PX, w / PX) !== b > 0) continue; if (MAT_NA[v].manh[hinh[v].ma[w * PX + u]] === id) return [v, id]; } } } return null; }
   let last = performance.now(); const vong = (t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; fr.forEach((f) => f(dt)); ve(); CHI?.khung(dt); requestAnimationFrame(vong); };
   return {
     loai: '2d', noiBo: { S, veManh }, chi: CHI, stage: { setInsets(v = {}) { if (VT) { lr.l = v.l || 0; lr.r = v.r || 0; return; } ['l', 't', 'r', 'b'].forEach((k) => { ins[k] = v[k] || 0; }); }, onFrame: (f) => fr.push(f), advance(dt) { fr.forEach((f) => f(dt)); ve(); CHI?.khung(dt); } },

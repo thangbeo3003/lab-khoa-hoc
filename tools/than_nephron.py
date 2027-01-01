@@ -58,8 +58,12 @@ H = np.minimum(H, np.minimum(bau(cd[-14:], .030, X, Y, Z), bau(ci[:14], .026, X,
 g = openvdb.FloatGrid(1.0); g.copyFromArray(np.clip(np.maximum(G, -H), -.03, .03).astype(np.float32)); g.transform = openvdb.createLinearTransform(BUOC); v, tri, quad = g.convertToPolygons(0., 0.); v = v + lo
 s = T.dau(); me = bpy.data.meshes.new('o'); me.from_pydata(v.tolist(), [], quad.tolist() + tri.tolist()); me.update(); o = bpy.data.objects.new('o', me); s.collection.objects.link(o)
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -.004, 0), plane_no=(0, -1, 0), clear_outer=True); bmesh.ops.triangle_fill(bm, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)], use_beauty=True, use_dissolve=False, normal=(0, -1, 0)); bm.to_mesh(me); bm.free(); me.update()
-c = np.array([p.center[:] for p in me.polygons]); D = np.stack([cau(R_NANG, *c.T), bau(co, R_ONG, *c.T), bau(cg, R_GOP, *c.T)]); T.tach_theo_nhan(o, [('nang_bowman', 'ong_than', 'ong_gop')[i] for i in D.argmin(0)])
+r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -.004, 0), plane_no=(0, -1, 0), clear_outer=True); bmesh.ops.triangle_fill(bm, edges=[e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)], use_beauty=True, use_dissolve=False, normal=(0, -1, 0))
+X1, X2 = .376, .888  # chỗ nang nối ống thận, ống thận nối ống góp: xẻ bằng mặt phẳng trước khi tách, tách theo ô lưới thì mép rách răng cưa
+for x_, z0, z1 in ((X1, .60, .88), (X2, -1, 2)):
+    fs = [f for f in bm.faces if z0 < f.calc_center_median().z < z1 and abs(f.calc_center_median().x - x_) < .03]; bmesh.ops.bisect_plane(bm, geom=list({v for f in fs for v in f.verts}) + list({e for f in fs for e in f.edges}) + fs, plane_co=(x_, 0, 0), plane_no=(1, 0, 0))
+bm.to_mesh(me); bm.free(); me.update()
+c = np.array([p.center[:] for p in me.polygons]); D = np.stack([cau(R_NANG, *c.T), bau(co, R_ONG, *c.T), bau(cg, R_GOP, *c.T)]); T.tach_theo_nhan(o, ['nang_bowman' if x < X1 and d < .03 else 'ong_gop' if x > X2 else 'ong_than' for x, d in zip(c[:, 0], D[0])])
 for i, n in (('nang_bowman', 7000), ('ong_than', 15500), ('ong_gop', 5500)): T.giam(bpy.data.objects[i], n)
 T.ong('dm_den', [(*p, .026) for p in DEN], .026, canh=18, mau_=8); T.ong('dm_di', [(*p, .020) for p in DI], .02, canh=16, mau_=8)
 # lá trong của nang Bowman: vỏ mỏng ôm sát búi mạch, mở phía trước cùng mặt cắt; mặt lồi lõm theo từng búi. Giữa hai lá là khoang nang, nơi dịch lọc rơi vào
@@ -72,7 +76,7 @@ def la_trong(r0, day, vong=26, mui=64):
     for lop in (0, 1):
         for i in range(vong + 1):
             a = math.pi / 2 * i / vong
-            for j in range(mui): b = 2 * math.pi * j / mui; d = Vector((math.cos(a) * math.cos(b), math.sin(a), math.cos(a) * math.sin(b))); q = (r0 * gon(d) + day * lop) * d; vs.append((CAU[0] + q.x, -.004 + q.y, CAU[2] + q.z))
+            for j in range(mui): b = 2 * math.pi * j / mui; d = Vector((math.cos(a) * math.cos(b), math.sin(a), math.cos(a) * math.sin(b))); g_ = d.angle(CUC); d = (CUC * math.cos(.42) + (d - CUC * d.dot(CUC)).normalized() * math.sin(.42)) if abs(g_ - .42) < .055 else d; q = (r0 * gon(d) + day * lop) * d; vs.append((CAU[0] + q.x, -.004 + q.y, CAU[2] + q.z))
     n = (vong + 1) * mui; ho = lambda i, j: Vector((math.cos(math.pi / 2 * i / vong) * math.cos(2 * math.pi * j / mui), math.sin(math.pi / 2 * i / vong), math.cos(math.pi / 2 * i / vong) * math.sin(2 * math.pi * j / mui))).angle(CUC) < .42
     for i in range(vong):
         for j in range(mui):
@@ -102,7 +106,7 @@ def bui():
     return ds
 
 
-mot([*bui(), T.ong('_n1', [(.16, 0, .723, .026), (.19, -.01, .735, .020), (.205, -.01, .745, .013)], .02, canh=12), T.ong('_n2', [(.187, 0, .782, .020), (.205, -.01, .765, .017), (.212, -.01, .757, .012)], .02, canh=12)], 'quan_cau')
+mot([*bui(), T.ong('_n1', [(.145, 0, .716, .022), (.165, 0, .725, .0225), (.19, -.01, .735, .019), (.205, -.01, .745, .013)], .02, canh=12), T.ong('_n2', [(.183, 0, .790, .0165), (.187, 0, .782, .0172), (.205, -.01, .765, .016), (.212, -.01, .757, .012)], .02, canh=12)], 'quan_cau')
 mot([T.ong('_m%d' % i, [(*p, .0165) for p in P], .0165, canh=12, mau_=5) for i, P in enumerate(MAO)], 'mao_mach')
 for i, n in (('mao_mach', 9000), ('quan_cau', 19000)): T.giam(bpy.data.objects[i], n)
 ra = T.xuat('nephron', 'Dựng bằng tập lệnh tools/than_nephron.py · hình minh hoạ, ống uốn được giản lược', .0001, bien=(0.9402941894187805, (0.5082514882087708, 0.018465504050254822, -0.0227724127471447))); b = json.loads((ra / 'vat_mau.json').read_text())['bien']

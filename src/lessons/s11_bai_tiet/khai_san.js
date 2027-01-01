@@ -20,7 +20,7 @@ export const MANH = {
     dm_den: m('Tiểu động mạch đến', 'Đưa máu vào quản cầu.', [0.10, 0.345], '#d6302f', 1), dm_di: m('Tiểu động mạch đi', 'Đưa máu rời quản cầu.', [0.33, 0.084], '#c44a63', 1),
     quan_cau: m('Quản cầu', 'Búi mao mạch, nơi máu được lọc.', [0.275, 0.29], '#e04a43', 1), nang_bowman: m('Nang Bowman', 'Bọc quanh quản cầu, hứng dịch lọc.', [0.235, 0.397], '#d79a6a', 1),
     ong_than: m('Ống thận', 'Đưa chất cần dùng về máu, nhận thêm chất thải từ máu.', [0.418, 0.60], '#d98d80', 1), ong_gop: m('Ống góp', 'Nhận nước tiểu của nhiều nephron, hấp thụ bớt nước.', [0.862, 0.66], '#d8a93c', 1),
-    mao_mach: m('Mao mạch bao quanh ống thận', 'Nhận lại nước và chất cần dùng từ ống thận.', [0.60, 0.70], '#8a63c4', 1),
+    mao_mach: m('Mao mạch quanh ống thận', 'Nhận lại nước và chất cần dùng từ ống thận.', [0.60, 0.70], '#8a63c4', 1),
   },
   gan_tuy: {
     gan: m('Gan', 'Trữ glucose hoặc thả glucose vào máu.', [0.30, 0.26], '#a8483c'), tui_mat: m('Túi mật', 'Chứa mật do gan tiết ra.', [0.355, 0.477], '#6f9a4e'), tuy_tang: m('Tuỵ', 'Tiết insulin và glucagon vào máu.', [0.74, 0.69], '#dda468'),
@@ -32,7 +32,7 @@ const LOAI = { he_tiet_nieu: { than_phai: 'vo_than', than_trai: 'vo_than', dong_
 const VUNG = {
   he_tiet_nieu: { ca: { u: 0.5, v: 0.5, w: 0.54, h: 0.92 } }, gan_tuy: { ca: { u: 0.5, v: 0.5, w: 0.86, h: 0.90 } },
   than_cat: { ca: { u: 0.5, v: 0.462, w: 0.70, h: 0.85 }, soi: { u: 0.5, v: 0.5, w: 0.70, h: 0.92 } }, /* khung theo quả thận, đuôi niệu quản chạm mép dưới; màn có sỏi thì thấy cả niệu quản dưới sỏi */
-  nephron: { ca: { u: 0.5, v: 0.5, w: 0.90, h: 0.88 }, loc: { u: 0.28, v: 0.265, w: 0.51, h: 0.38 }, tai: { u: 0.47, v: 0.49, w: 0.78, h: 0.92 }, tiet: { u: 0.47, v: 0.50, w: 0.66, h: 0.72 }, gop: { u: 0.80, v: 0.52, w: 0.56, h: 0.80 } },
+  nephron: { ca: { u: 0.5, v: 0.5, w: 0.90, h: 0.88 }, loc: { u: 0.28, v: 0.265, w: 0.51, h: 0.38 }, tai: { u: 0.47, v: 0.49, w: 0.78, h: 0.92 }, tiet: { u: 0.47, v: 0.50, w: 0.66, h: 0.72 }, gop: { u: 0.80, v: 0.52, w: 0.60, h: 0.82 } },
 };
 const vungCua = (v, S) => VUNG[v][v === 'than_cat' && S.soi ? 'soi' : S.vung] || VUNG[v].ca;
 const TIEU = [246, 208, 84];
@@ -41,7 +41,7 @@ export const K = {
   toaDo: (v, u, w, y = 0) => [(u - 0.5) * KHUNG, (0.5 - w) * KHUNG + MAT_NA[v].cao / 2, -y],
   /* loaiMo, MO_SO phải trùng loai_mo, MO_SO trong tools/than_chung.py (ảnh 2D render từ đó); phép thử dev/vat_mau_loai_mo.test.py */
   loaiMo: (v, id) => LOAI[v][id],
-  MO_SO: { vo_than: { nham: 0.38, to: 0, L: 0.16 }, vo: { nham: 0.44, to: 0, L: 0.26 }, tuy: { nham: 0.40, to: 0, L: 0.14 }, be: { nham: 0.30, to: 0, L: 0.55 }, mach_do: { nham: 0.30, to: 0.85, L: 0.36 }, mach_xanh: { nham: 0.30, to: 0.85, L: 0.36 }, soi: { nham: 0.55, to: 0, L: 0.40 }, bong: { nham: 0.34, to: 0, L: 0.30 }, co_tron: { nham: 0.36, to: 0, L: 0.30 }, mao_do: { nham: 0.32, to: 0.85, L: 0.36 }, mao_xanh: { nham: 0.32, to: 0.85, L: 0.36 }, nang: { nham: 0.36, to: 0, L: 0.30 }, ong: { nham: 0.36, to: 0, L: 0.26 }, gop: { nham: 0.36, to: 0, L: 0.30 }, gan: { nham: 0.27, to: 0, L: 0.06 }, mat: { nham: 0.24, to: 0, L: 0.10 }, tuy_tang: { nham: 0.40, to: 0, L: 0.32 }, ruot: { nham: 0.32, to: 0, L: 0.24 } },
+  MO_SO: { vo_than: { nham: 0.38, to: 0, L: 0.16 }, vo: { nham: 0.44, to: 0, L: 0.26 }, tuy: { nham: 0.55, to: 0, L: 0.14 }, be: { nham: 0.30, to: 0, L: 0.55 }, mach_do: { nham: 0.30, to: 0.85, L: 0.36 }, mach_xanh: { nham: 0.30, to: 0.85, L: 0.36 }, soi: { nham: 0.55, to: 0, L: 0.40 }, bong: { nham: 0.34, to: 0, L: 0.30 }, co_tron: { nham: 0.36, to: 0, L: 0.30 }, mao_do: { nham: 0.32, to: 0.85, L: 0.36 }, mao_xanh: { nham: 0.32, to: 0.85, L: 0.36 }, nang: { nham: 0.36, to: 0, L: 0.30 }, ong: { nham: 0.38, to: 0, L: 0.26 }, gop: { nham: 0.40, to: 0, L: 0.30 }, gan: { nham: 0.27, to: 0, L: 0.06 }, mat: { nham: 0.24, to: 0, L: 0.10 }, tuy_tang: { nham: 0.40, to: 0, L: 0.32 }, ruot: { nham: 0.32, to: 0, L: 0.24 } },
   coVan: () => true, /* cả bốn vật đã nướng vân mô */ chiDan: true, khit: { ben: 0 },
   nap: { vat: 'than_cat', manh: 'nua_truoc', goc: 118 }, phu: { than_cat: ['soi'] }, an: (v, id, S) => id === 'soi' && !S.soi, ngSau: 0.03,
   khung3d: (v, S = {}) => { const q = vungCua(v, S); return { dx: (q.u - 0.5) * KHUNG, dy: (0.5 - q.v) * KHUNG, w: q.w * KHUNG, h: q.h * KHUNG }; },
@@ -53,5 +53,5 @@ export const K = {
   nhuom2d: true, nhuom: (v, id, S) => (v === 'he_tiet_nieu' && ((S.sang > 0.8 && /^nieu/.test(id)) || (S.sang > 2 && id === 'bang_quang')) ? TIEU : v === 'nephron' && id === 'ong_gop' && S.dam != null ? mauNuocTieu(S.dam) : null),
 };
 /* dòng ghi công mẫu CC BY, hiện ở bảng phải và trong NGUON.md */
-export const GHI_CONG = { he_tiet_nieu: ['Human Kidney', 'neshallads', 'e1476ceb1e3b4412af5418eee9c5ed08'], than_cat: ['Kidney Cross-section', 'thunderpig', 'b59cc02d4e964af7a2c1fcb0001919d8'], gan_tuy: ['Human liver and gallbladder', 'ElliotSS', '6c4e9bd0d49f4828b804259330c0c6c4'], gan_tuy_2: ['Human Pancreas Cross section', 'arloopa', 'f7b30e11b5df445fbdfe0e262e777c85'] };
+export const GHI_CONG = { he_tiet_nieu: ['Human Kidney', 'neshallads', 'e1476ceb1e3b4412af5418eee9c5ed08'], than_cat: ['Kidney Cross-section', 'thunderpig', 'b59cc02d4e964af7a2c1fcb0001919d8'], gan_tuy: ['Human liver and gallbladder', 'ElliotSS', '6c4e9bd0d49f4828b804259330c0c6c4'], gan_tuy_2: ['Human Pancreas Cross section', 'arloopa', 'f7b30e11b5df445fbdfe0e262e777c85'], gan_tuy_3: ['Pancreas', 'CAPTAAINRO', '393c64c5d3644a5ea9a598354ce6e749'] };
 export { SO };

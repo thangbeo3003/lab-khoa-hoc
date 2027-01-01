@@ -40,6 +40,14 @@ def nap_goc(ma, giu_vl=False):
     return ds
 
 
+def nap_tuy_mieng(*ids):
+    """mảnh sạch dùng chung, dựng bằng tools/vat_mau_tuy_mieng.py: tuy_tang, tui_mat (S39), mieng, rang (S38)"""
+    with bpy.data.libraries.load(str(KHO_GOC / 'vat_mau/tuy_mieng/tuy_mieng.blend')) as (vao, r): r.objects = [n for n in vao.objects if n in ids]
+    ra = {}
+    for o in r.objects: bpy.context.scene.collection.objects.link(o); ra[o.name.split('.')[0]] = o
+    return [ra[i] for i in ids]
+
+
 def chon(ds):
     bpy.ops.object.select_all(action='DESELECT')
     for o in ds: o.select_set(True)

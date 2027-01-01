@@ -13,10 +13,10 @@ import tieu_hoa_chung as T  # noqa: E402
 s = T.dau(); random.seed(5); B = .0075; lo, hi = (-.56, -.06, -.02), (.56, .42, .98); X, Y, Z = T.o_luoi(lo, hi, B); DAY = .16
 uon = .010 * np.sin(X * 23 + Z * 9) + .008 * np.sin(Y * 27 - Z * 13 + 1) + .006 * np.sin(Z * 31 + X * 11)
 tam = lambda F, y0=0: np.maximum(F, -(Y - y0))
-hop = np.maximum.reduce([np.abs(X) - .53, Z - DAY - uon * .8, -Z, Y - .38, -Y]); BEN = [(-.31, .055, .115, .74), (.315, .06, .112, .69), (-.155, .235, .10, .80), (.15, .25, .10, .84), (-.47, .22, .10, .66), (.47, .23, .098, .72), (0, .33, .09, .70)]
+GIAP = DAY - .012; hop = np.maximum.reduce([np.abs(X) - .53, Z - GIAP, -Z, Y - .38, -Y]); BEN = [(-.31, .055, .115, .74), (.315, .06, .112, .69), (-.155, .235, .10, .80), (.15, .25, .10, .84), (-.465, .125, .10, .66), (.468, .13, .098, .72), (0, .33, .09, .70)]  # hai cái ngoài cùng đứng gần phía trước: để lùi sâu thì lộ đáy phẳng ở mép khối, bắt đèn thành ô sáng vuông
 F = np.maximum(np.minimum(hop, 9), 0) * 0 + 9
 for x, y, r, c in BEN: F = T.noi_muot(F, T.bau_sdf([(x, y, DAY - .02, r * 1.02), (x + .012, y, (DAY + c) / 2, r * .95), (x + .02 * (1 if x < 0 else -1), y, c - r * .8, r * .82)], r, X, Y, Z) + uon * .7, .03)
-F = T.noi_muot(F, np.maximum.reduce([np.abs(X) - .53, Z - DAY - .028 - uon, DAY - .03 - Z, Y - .38]), .04); TR = [(0, 0, DAY - .02, .158), (.004, 0, .50, .148), (0, 0, .77, .128)]; ngoai = T.bau_sdf(TR, .15, X, Y, Z) + uon * .55
+F = T.noi_muot(F, np.maximum.reduce([np.abs(X) - .53, Z - DAY - .028 - uon * 1.6, DAY - .03 - Z, Y - .38]), .04); F = np.maximum.reduce([F, GIAP - Z, np.abs(X) - .53, Y - .38]); TR = [(0, 0, DAY - .02, .158), (.004, 0, .50, .148), (0, 0, .77, .128)]; ngoai = T.bau_sdf(TR, .15, X, Y, Z) + uon * .55
 F = np.maximum(F, -(ngoai - .012)); lr = T.tu_sdf(np.maximum(F, -(Y - .004)), lo, B, 'long_ruot', tam=17000); T.ten_mot(lr, 'long_ruot')
 nen = np.maximum(hop, -np.maximum(T.bau_sdf([(0, 0, .11, .11), (0, 0, .9, .11)], .11, X, Y, Z), -1)); T.ten_mot(T.tu_sdf(np.maximum(nen, -(Y - .004)), lo, B, 'thanh_ruot', tam=4500), 'thanh_ruot')
 trong = T.bau_sdf([(p[0], p[1], p[2], p[3] - .045) for p in TR], .1, X, Y, Z) + uon * .2; vo = np.maximum.reduce([ngoai, -trong, DAY - .015 - Z]); T.ten_mot(T.tu_sdf(vo, lo, B, 'te_bao', cat_y=0, tam=8500), 'te_bao')

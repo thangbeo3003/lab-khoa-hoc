@@ -14,7 +14,7 @@ export function vungTrong(W, H, che, { rong, cao, dinh = 58 /* đáy của dải
   const loc = (a, lo, hi) => [...new Set(a)].filter((x) => x >= lo && x <= hi);
   for (const x0 of loc(X0, 0, W * 0.7)) for (const x1 of loc(X1, W * 0.3, W)) { if (x1 - x0 < 80) continue; for (const y0 of loc(Y0, 0, H * 0.6)) for (const y1 of loc(Y1, H * 0.4, H)) {
     if (y1 - y0 < 60 || C.some((r) => r[0] < x1 && r[2] > x0 && r[1] < y1 && r[3] > y0)) continue;
-    const s = Math.min(Math.max(40, x1 - x0 - 2 * ben) / rong, (y1 - y0) / cao), lech = Math.abs((x0 + x1) / 2 / W - 0.5) + 0.5 * Math.abs((y0 + y1) / 2 / H - 0.5), d = s * (1 - 0.06 * lech);
+    const s = Math.min(Math.max(40, x1 - x0 - 2 * ben) / rong, (y1 - y0) / cao), lech = Math.abs((x0 + x1) / 2 / W - 0.5) + 0.5 * Math.abs((y0 + y1) / 2 / H - 0.5), d = s * (1 - 0.4 * lech); /* đứng giữa quan trọng hơn to thêm chút: lệch hẳn sang bên chỉ khi nhờ đó to hơn trên khoảng 10 % */
     if (!tot || d > tot.d + 1e-9) tot = { d, s, o: [x0, y0, x1, y1] };
   } }
   /* chỗ trống rộng hơn vật: thu vùng để vật về gần giữa sân khấu nhất, vẫn chừa mỗi bên một khoảng cho nhãn; cỡ vật không đổi */

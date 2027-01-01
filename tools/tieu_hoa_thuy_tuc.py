@@ -14,7 +14,7 @@ import tieu_hoa_chung as T  # noqa: E402
 s = T.dau(); B = .0075; lo, hi = (-.24, -.05, -.02), (.24, .24, .80); X, Y, Z = T.o_luoi(lo, hi, B); go = .006 * np.sin(Z * 42 + X * 13) + .004 * np.sin(X * 47 + Y * 39)
 TR = [(0, 0, .055, .085), (.012, 0, .14, .098), (.016, 0, .28, .142), (.006, 0, .44, .165), (0, 0, .58, .150), (0, 0, .655, .115), (0, 0, .715, .058)]
 than = T.noi_muot(T.bau_sdf(TR, .1, X, Y, Z), np.maximum(np.sqrt(X ** 2 + Y ** 2) - .125, np.abs(Z - .012) - .022), .03) + go * .5  # đế bám ở dưới
-giua = T.bau_sdf([(*p[:3], p[3] - .036) for p in TR[1:]], .1, X, Y, Z); TRONG = [(.012, 0, .185, .030), (.016, 0, .28, .068), (.006, 0, .44, .088), (0, 0, .58, .074), (0, 0, .655, .040), (0, 0, .70, .026), (0, 0, .80, .026)]
+giua = T.bau_sdf([(*p[:3], p[3] - .036) for p in TR[1:]], .1, X, Y, Z); TRONG = [(.012, 0, .185, .030), (.016, 0, .28, .068), (.006, 0, .44, .088), (0, 0, .58, .074), (0, 0, .655, .040), (0, 0, .70, .038), (0, 0, .80, .044)]
 o_te = .010 * np.sin(Z * 95) * np.sin(np.arctan2(Y, X) * 9); tui = T.bau_sdf(TRONG, .05, X, Y, Z) + o_te
 mieng = Z > .672; vo_n = np.maximum.reduce([than, -(giua - .003), -tui, np.where(mieng, .01, -1)]); vo_t = np.maximum.reduce([giua + .003, -tui, np.where(mieng, .01, -1)]); mg = np.maximum.reduce([than, -tui, .674 - Z])
 T.ten_mot(T.tu_sdf(vo_n, lo, B, 'lop_ngoai', cat_y=0, tam=11000), 'lop_ngoai'); T.ten_mot(T.tu_sdf(vo_t, lo, B, 'lop_trong', cat_y=0, tam=11000), 'lop_trong'); T.ten_mot(T.tu_sdf(mg, lo, B, 'mieng_tt', cat_y=0, tam=3000), 'mieng_tt')

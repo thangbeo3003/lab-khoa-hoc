@@ -38,7 +38,14 @@ for o in ds: o.select_set(True)
 bpy.context.view_layer.objects.active = ds[0]
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
-bpy.ops.uv.pack_islands(margin=0.0035, rotate=True)
+TS = getattr(T, 'UV_TRONG_SO', {}).get(vat, {})  # mảnh nhỏ mà hay xem gần (răng, miệng): phóng mẩu vân lên trước khi xếp, được nhiều điểm ảnh hơn
+if TS:
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in ds:
+        if o.name in TS:
+            u_ = o.data.uv_layers['UVMap'].data; q_ = [0.0] * (len(u_) * 2); u_.foreach_get('uv', q_); u_.foreach_set('uv', [x * TS[o.name] for x in q_])
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.pack_islands(margin=0.0018, rotate=True)
 bpy.ops.object.mode_set(mode='OBJECT')
 
 # ---------- chất liệu mô ----------
@@ -111,7 +118,7 @@ def vat_lieu(id_):  # L: kiểu chất liệu của loại mô (cột đầu c�
                 q = n.new('ShaderNodeMath'); q.operation = 'SUBTRACT'; lk(xyz.outputs[ten], q.inputs[0]); q.inputs[1].default_value = t0_; d.append(q.outputs[0])
             goc = n.new('ShaderNodeMath'); goc.operation = 'ARCTAN2'; lk(d[1], goc.inputs[0]); lk(nhan(d[0], -1), goc.inputs[1]); dv = n.new('ShaderNodeCombineXYZ'); lk(d[0], dv.inputs[0]); lk(d[1], dv.inputs[1]); dai = n.new('ShaderNodeVectorMath'); dai.operation = 'LENGTH'; lk(dv.outputs[0], dai.inputs[0])
             tv = n.new('ShaderNodeCombineXYZ'); lk(nhan(goc.outputs[0], 34), tv.inputs[0]); lk(nhan(dai.outputs['Value'], 5), tv.inputs[1]); lk(nhan(xyz.outputs['Y'], 14), tv.inputs[2]); w = n.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 1; w.inputs['Detail'].default_value = 4; w.inputs['Roughness'].default_value = .62; w.inputs['Distortion'].default_value = .5; lk(tv.outputs[0], w.inputs['Vector'])
-            mau = tron(nhan(doc(w.outputs[0], .52, .70), .62), mau, lin(c)); mau = tron(nhan(doc(w.outputs[0], .48, .32), .70), mau, lin(b)); cao = nhan(w.outputs[0], .55)
+            mau = tron(nhan(doc(w.outputs[0], .50, .78), .45), mau, lin(c)); mau = tron(nhan(doc(w.outputs[0], .50, .28), .60), mau, lin(b)); cao = nhan(w.outputs[0], .30)  # chuyển êm, nổi nhẹ: sọc sâu làm lớp ướt loé vệt trắng
     if L in ('gan', 'thuy', 'te_bao', 'noi_mo', 'co_tron', 'ruot', 'bao'):  # mô gan, tuỵ, ống thận, mao mạch, cơ trơn, ruột, bao nhẵn (bài thận 11-26)
         def nhan(x, k):
             q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; lk(x, q.inputs[0]); q.inputs[1].default_value = k; return q.outputs[0]
@@ -136,7 +143,7 @@ def vat_lieu(id_):  # L: kiểu chất liệu của loại mô (cột đầu c�
             tl_ = rieng_[0]; canh_ = o_te_bao(tl_); mau = tron(nhan(doc(o_te_bao(tl_, 0, False), .30, .16), .62), mau, lin('#6b3558')); mc = getattr(T, 'MAT_CAT', {}).get(vat)
             if mc is not None:
                 xyz = n.new('ShaderNodeSeparateXYZ'); lk(g.outputs['Position'], xyz.inputs[0]); d = n.new('ShaderNodeMath'); d.operation = 'SUBTRACT'; lk(xyz.outputs['Y'], d.inputs[0]); d.inputs[1].default_value = mc; dd = n.new('ShaderNodeMath'); dd.operation = 'ABSOLUTE'; lk(d.outputs[0], dd.inputs[0]); mau = tron(nhan(doc(dd.outputs[0], .0022, .0006), .60), mau, lin(c))
-            mau = tron(nhan(doc(canh_, .060, .008), .62), mau, lin(b)); cao = nhan(doc(canh_, .0, .20), .16); vua_k = .15
+            dam_ = rieng_[1] if len(rieng_) > 1 else .62; mau = tron(nhan(doc(canh_, .060, .008), dam_), mau, lin(b)); cao = nhan(doc(canh_, .0, .20), .16 * dam_ / .62); vua_k = .15
         if L == 'noi_mo':  # mao mạch: tế bào nội mô dẹt, nhân lồi thưa
             nh_ = o_te_bao(46, .03, False); mau = tron(nhan(doc(nh_, .26, .12), .55), mau, lin(b)); mau = tron(nhan(doc(o_te_bao(46, .03), .05, .0), .35), mau, lin(b)); cao = nhan(doc(nh_, .30, .08), .14); vua_k = .2
         if L == 'co_tron':  # cơ trơn: hai lớp thớ chéo nhau, bó to nhỏ xen kẽ
@@ -156,7 +163,7 @@ def vat_lieu(id_):  # L: kiểu chất liệu của loại mô (cột đầu c�
         gm = n.new('ShaderNodeGamma'); gm.inputs[1].default_value = 1.25; lk(hs.outputs[0], gm.inputs[0]); q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; lk(doc(to_.outputs[0], .38, .72), q.inputs[0]); q.inputs[1].default_value = .24; mau = tron(q.outputs[0], gm.outputs[0], lin(b))
         d_ = n.new('ShaderNodeMath'); d_.operation = 'SUBTRACT'; lk(nhieu(6, 6, .6, 1.7).outputs[0], d_.inputs[0]); d_.inputs[1].default_value = .5; e_ = n.new('ShaderNodeMath'); e_.operation = 'ABSOLUTE'; lk(d_.outputs[0], e_.inputs[0]); q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; lk(doc(e_.outputs[0], .007, .0), q.inputs[0]); q.inputs[1].default_value = .4; mau = tron(q.outputs[0], mau, lin(c))
         bw = n.new('ShaderNodeRGBToBW'); lk(tg.outputs[0], bw.inputs[0]); q = n.new('ShaderNodeMath'); q.operation = 'MULTIPLY_ADD'; lk(bw.outputs[0], q.inputs[0]); q.inputs[1].default_value = .55; lk(min_.outputs[0], q.inputs[2]); cao = q.outputs[0]
-        ti = n.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(str(ra / VAN_GOC[id_][1]), check_existing=True); ti.image.colorspace_settings.name = 'Non-Color'; lk(uv.outputs[0], ti.inputs[0]); nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'goc'; lk(ti.outputs[0], nm.inputs['Color']); goc_noi = nm.outputs[0]
+        if VAN_GOC[id_][1]: ti = n.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(str(ra / VAN_GOC[id_][1]), check_existing=True); ti.image.colorspace_settings.name = 'Non-Color'; lk(uv.outputs[0], ti.inputs[0]); nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'goc'; lk(ti.outputs[0], nm.inputs['Color']); goc_noi = nm.outputs[0]
     lk(mau, B.inputs['Base Color'])
     bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, noi * 2); bp.inputs['Distance'].default_value = .05
     cong = n.new('ShaderNodeMath'); cong.operation = 'ADD'; lk(cao, cong.inputs[0]); lk(vua.outputs[0], cong.inputs[1]); lk(cong.outputs[0], bp.inputs['Height']); lk(bp.outputs[0], B.inputs['Normal'])
@@ -180,7 +187,7 @@ def nuong(k, loai, mau=8, xoa=True, **kw):
     for o in ds:
         nt = o.data.materials[0].node_tree; nt.nodes.active = nt.nodes['dich_' + k]
     s.cycles.samples = mau; t = time.time()
-    bpy.ops.object.bake(type=loai, margin=8, use_clear=xoa, **kw)
+    bpy.ops.object.bake(type=loai, margin=0, use_clear=xoa, **kw)  # không dùng lề của Blender: lề của mảnh sau đè lên mẩu vân của mảnh trước. Tràn màu ở tran_nen()
     anh[k].filepath_raw = str(ra / (k + '.png')); anh[k].file_format = 'PNG'; anh[k].save(); print('KQ nướng %s %.0f giây' % (k, time.time() - t), flush=True)
 
 
@@ -200,6 +207,25 @@ def chi(nhom):
 if rieng: chi([o for o in ds if o not in rieng])
 nuong('ao', 'AO', 48)
 for o in rieng: chi([o]); nuong('ao', 'AO', 48, xoa=False)
+
+
+def tran_nen():
+    """điền chỗ trống giữa các mẩu vân bằng điểm có vân gần nhất (nhảy bước giảm dần), không đụng vào mẩu nào: nền đen lẫn vào mép khi thu ảnh thành đốm đen"""
+    import numpy as np
+    A = {}
+    for k in anh: b = np.empty(PX * PX * 4, np.float32); anh[k].pixels.foreach_get(b); A[k] = b.reshape(PX, PX, 4)
+    co = A['mau'][..., :3].max(-1) > .004; Y, X = np.mgrid[0:PX, 0:PX].astype(np.int32); sy, sx = np.where(co, Y, -9999), np.where(co, X, -9999); kc = np.where(co, 0, 1 << 30).astype(np.int64)
+    for b in (32, 16, 8, 4, 2, 1):
+        for dy in (-b, 0, b):
+            for dx in (-b, 0, b):
+                if dy or dx: ty, tx = np.roll(sy, (dy, dx), (0, 1)), np.roll(sx, (dy, dx), (0, 1)); d = (ty - Y).astype(np.int64) ** 2 + (tx - X).astype(np.int64) ** 2; d[ty < 0] = 1 << 30; t = d < kc; sy[t], sx[t], kc[t] = ty[t], tx[t], d[t]
+    ok = sy >= 0
+    for k, a in A.items():
+        a[ok] = a[sy[ok], sx[ok]]; a[~ok] = (.5, .5, 1, 1) if k == 'noi' else (*A['mau'][co][:, :3].mean(0), 1) if k == 'mau' else (1, 1, 1, 1); anh[k].pixels.foreach_set(a.ravel()); anh[k].update(); anh[k].save()
+    print('KQ tràn nền: %.0f %% tấm có vân' % (100 * co.mean()), flush=True)
+
+
+tran_nen()
 for o in ds: o.hide_render = False; o.select_set(True)
 
 for o in ds:  # lớp toạ độ của mẫu chỉ dùng lúc nướng; để lại thì tệp xuất lấy nhầm nó làm lớp đầu

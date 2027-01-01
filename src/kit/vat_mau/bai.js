@@ -16,6 +16,7 @@ import { bindSafeArea, zoomBox, tuckHandles } from '../../shell/labui.js';
 export const CSS_BAI = `
 .lk-canvas.th-2d { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
 .vm-the { margin:10px 0; padding:10px 12px; border-radius:12px; background:var(--surface-2,#f4f4f8); font-size:14px; line-height:20px; } .vm-the b { display:block; font-size:15px; }
+.lk-pb .lk-seg.vm-doc > button { flex:0 0 auto; height:auto; } /* đáp án xếp dọc: mỗi nút cao theo chữ của nó, câu hai dòng không bị cắt chân */
 .vm-the.ok { background:#e8f6ee; } .vm-the.sai { background:#fdeeea; }
 .vm-nho { font-size:12px; line-height:17px; color:var(--muted,#525b6e); margin:8px 0 0; }
 .vm-bang { width:100%; border-collapse:collapse; font-size:13px; line-height:18px; margin:6px 0 10px; } .vm-bang th, .vm-bang td { text-align:left; vertical-align:top; padding:6px 5px; border-bottom:1px solid var(--border,#dddce7); } .vm-bang tr.is-on td { background:#efecff; }
@@ -95,7 +96,7 @@ export function taoBai(shell, o) {
   const nhay = () => { hoiEl.classList.remove('nhay'); void hoiEl.offsetWidth; hoiEl.classList.add('nhay'); };
   function tamNoi() {
     const q = cauHoi(), mo = steps[S.i].viec.find((x) => x.kieu === 'mo'), truoc = dai.hidden; veCa.hidden = !S.gan; hoiEl.hidden = !q || S.gan; if (q) hoiEl.replaceChildren(h('small', { text: q[0] }), q[1]);
-    dai.hidden = !mo || S.vat !== mo.vat || S.gan || !!san.dangBay(); if (mo) nhanKeo.textContent = mo.thanh; if (!dai.hidden) { const x = Math.round((S.nap ?? 0) * 100); if (document.activeElement !== keo || S.nap === 1) { keo.value = x; ra.textContent = x + ' %'; } }
+    dai.hidden = !mo || S.vat !== mo.vat || S.gan || !!san.dangBay() || (!!mo.cho && !B.xong(mo.id) && viecDang() !== mo); /* cho: chưa tới việc mở thì chưa hiện thanh kéo */ if (mo) nhanKeo.textContent = mo.thanh; if (!dai.hidden) { const x = Math.round((S.nap ?? 0) * 100); if (document.activeElement !== keo || S.nap === 1) { keo.value = x; ra.textContent = x + ' %'; } }
     o.moi?.(B); if (truoc !== dai.hidden) requestAnimationFrame(sync);
   }
   /* o.docDai: lựa chọn dài ở bảng phải xếp mỗi lựa chọn một dòng, không ép thành cột hẹp. Đánh dấu ngay khi bảng vẽ lại, trước khi hiện ra */

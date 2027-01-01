@@ -19,7 +19,7 @@ export function createLesson(shell) {
   const san = (D2 ? kit.taoSan2D : kit.taoSan3D)(shell.els.stage, hinh, K), tam = taoTam(); let bai = null;
   /* tấm nổi luôn đứng dưới chip tên màn, kể cả khi chip xuống hai dòng ở khung hẹp. Khung bài gắn chip SAU khi bài khởi tạo nên phải chờ chip có mặt */
   const st = shell.els.stage, tenMan = () => st.querySelector('.mx-chip'), xepTam = () => { const c = tenMan(); st.classList.toggle('th2-thap', st.clientHeight < 500); if (c) st.style.setProperty('--th2-duoi-chip', c.offsetTop + c.offsetHeight + 8 + 'px'); };
-  const roTam = new ResizeObserver(xepTam); roTam.observe(st); const choChip = new MutationObserver(() => { const c = tenMan(); if (c) { choChip.disconnect(); roTam.observe(c); } }); choChip.observe(st, { childList: true });
+  const roTam = new ResizeObserver(xepTam); roTam.observe(st); const choChip = new MutationObserver(() => { const c = tenMan(); if (c) { choChip.disconnect(); roTam.observe(c); new MutationObserver(xepTam).observe(c, { childList: true, characterData: true, subtree: true }); document.fonts?.ready.then(xepTam); xepTam(); setTimeout(xepTam, 60); /* tính ngay, không chờ ResizeObserver: tab nền gọi nó rất trễ */ } }); choChip.observe(st, { childList: true });
   const nguoi = (B) => B.ht('nguoi', 5) || null, chayRoi = (B, id) => B.xong(id) || B.prog(id) != null;
   function canh(i, B) {
     const he = { vat: 'he_tieu_hoa', chay: false, vung: null, bien: { chang: null, sua: null } };

@@ -20,9 +20,10 @@ for o in ds:
 tam = lambda x: (T.hop([x])[0] + T.hop([x])[1]) / 2; dai = lambda x: T.hop([x])[1] - T.hop([x])[0]; tm = max(nhom['tinh_mach'], key=lambda x: dai(x).z); dm = max(nhom['dong_mach'], key=lambda x: dai(x).z); cut = max((x for x in nhom['tinh_mach'] if x is not tm and tam(x).x > tam(tm).x + .02), key=lambda x: len(x.data.vertices))
 a0, b0 = tam(dm), tam(tm); X_CAT = a0.x + dai(dm).x / 2 + .018  # phần gốc của mẫu khuất sau động mạch lớn: cắt bỏ, nối lại từ mép ngoài động mạch
 bm = bmesh.new(); bm.from_mesh(cut.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(X_CAT, 0, 0), plane_no=(1, 0, 0), clear_inner=True); bm.to_mesh(cut.data); bm.free(); v = np.array([p.co[:] for p in cut.data.vertices])
-mep = v[v[:, 0] < X_CAT + .002]; g = Vector(mep.mean(0).tolist()); xa = v[(v[:, 0] > X_CAT + .022) & (v[:, 0] < X_CAT + .034)].mean(0); huong = (g - Vector(xa.tolist())).normalized(); r_ = max(.010, float(np.linalg.norm(mep - mep.mean(0), axis=1).mean())); truoc = T.hop([dm])[0].y - r_ * 1.1
+xa_ = np.quantile(v[:, 0], .92); trong_ = v[v[:, 0] > xa_].mean(0); mep = v[v[:, 0] < X_CAT + .002]; g = Vector(mep.mean(0).tolist()); xa = v[(v[:, 0] > X_CAT + .022) & (v[:, 0] < X_CAT + .034)].mean(0); huong = (g - Vector(xa.tolist())).normalized(); r_ = max(.010, float(np.linalg.norm(mep - mep.mean(0), axis=1).mean())); truoc = T.hop([dm])[0].y - r_ * 1.1
 print('KQ nối tĩnh mạch thận trái: đầu cụt', [round(q, 3) for q in g], 'bán kính', round(r_, 4), 'động mạch lớn x', round(a0.x, 3), 'mặt trước y', round(truoc, 3), 'tĩnh mạch lớn', [round(q, 3) for q in b0])
-nhom['tinh_mach'].append(T.ong('_noi', [(*(g - huong * .010), r_), (*(g + huong * .010), r_), (a0.x + .010, truoc, g.z + .024, r_ * 1.06), ((a0.x + b0.x) / 2, (truoc * .6 + b0.y * .4), g.z + .030, r_ * 1.12), (b0.x + .004, b0.y, g.z + .032, r_ * 1.2)], r_, canh=20, mau_=12))
+nhom['tinh_mach'].remove(cut); bpy.data.objects.remove(cut)  # khúc của mẫu chỉ là nửa vỏ rách: thay bằng ống liền từ trong rốn thận ra
+nhom['tinh_mach'].append(T.ong('_noi', [(*trong_.tolist(), r_ * .95), (*g, r_), (a0.x + .010, truoc, g.z + .024, r_ * 1.06), ((a0.x + b0.x) / 2, (truoc * .6 + b0.y * .4), g.z + .030, r_ * 1.12), (b0.x + .004, b0.y, g.z + .032, r_ * 1.2)], r_, canh=20, mau_=12))
 P = {i: T.gop(v, i) for i, v in nhom.items()}
 for i, o in P.items(): T.han(o, .0004); o.data.materials.append(T.vat_lieu(i))
 BQ = Vector((0, -.02, -.60))

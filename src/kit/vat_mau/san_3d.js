@@ -22,12 +22,12 @@ export async function napHinh3D(K) {
    so = { nham, to, L }: độ nhám, mức tô màu chức năng (0 = không tô), độ sáng chuẩn của vân; phải trùng bảng dùng khi render ảnh 2D. */
 export function vatLieuMo(van, so) {
   const k = so, U = { tint: { value: new THREE.Color(1, 1, 1) }, amt: { value: k.to }, mo: { value: 0 }, L: { value: k.L } };
-  const m = new THREE.MeshPhysicalMaterial({ map: van.map, normalMap: van.normalMap, normalScale: new THREE.Vector2(0.85, 0.85), roughness: k.nham, clearcoat: 0.6, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ map: van.map, normalMap: van.normalMap, normalScale: new THREE.Vector2(0.85, 0.85), roughness: k.nham, clearcoat: k.uot ?? 0.6, clearcoatRoughness: 0.2, side: THREE.DoubleSide }); if (k.sang) m.color.setScalar(k.sang); /* tuỳ chọn: hạ sáng cả loại mô, dùng khi mô nhạt màu bị cháy trắng ở 3D; sau đó cân lại màu 2D */
   m.onBeforeCompile = (sh) => { sh.uniforms.uTint = U.tint; sh.uniforms.uXam = { value: TOI ? new THREE.Color(0.05, 0.04, 0.055) : new THREE.Color(0.50, 0.54, 0.62) }; /* phần lùi lại khi xem gần: nền tối thì chìm vào tối */ sh.uniforms.uAmt = U.amt; sh.uniforms.uMo = U.mo; sh.uniforms.uL = U.L;
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uTint; uniform vec3 uXam; uniform float uAmt; uniform float uMo; uniform float uL;\nvoid main() {').replace('#include <map_fragment>', `#include <map_fragment>
       { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float d = clamp(l / uL, 0.35, 1.8);
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint * d, uAmt); diffuseColor.rgb = mix(diffuseColor.rgb, uXam * (0.5 + 0.22 * min(d, 1.3)), uMo); }`); };
-  m.userData.U = U; m.userData.to = k.to; return m;
+  m.userData.U = U; m.userData.to = k.to; m.userData.uot = k.uot ?? 0.6; /* tuỳ chọn uot: lớp bóng ướt; mặt khô như đất, lá thì hạ xuống (trùng T.UOT của bản khai Blender) */ return m;
 }
 /* Mô bóng ướt cho vật CHƯA nướng vân: màu của mảnh + loang hai tầng + gợn bề mặt tính ngay trong shader, để không phẳng như nhựa. Cùng bộ số tô màu (U) với vatLieuMo. */
 export function vatLieuUot(mau, so) {
@@ -66,7 +66,7 @@ export function taoSan3D(host, hinh, K) {
     if (K.hinhHat) hat.material.color.setHex(0xa8a8a8); goc.visible = false; scene.add(goc);
     /* bộ dò điểm bấm tính cả vật đang ẩn: mảnh ẩn thì không nhận tia, để không chắn mảnh thấy được phía sau */
     const hienRa = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-    Object.entries(manh).forEach(([id, ds]) => ds.forEach((o) => { o.raycast = function (r, kq) { if (hienRa(this)) THREE.Mesh.prototype.raycast.call(this, r, kq); }; stage.pickable(o, v + '|' + id); }));
+    Object.entries(manh).forEach(([id, ds]) => ds.forEach((o) => { o.raycast = function (r, kq) { if (!hienRa(this)) return; const n = kq.length, P = this.userData.catVung; THREE.Mesh.prototype.raycast.call(this, r, kq); if (P) for (let i = kq.length - 1; i >= n; i--) if (P.some((f) => f.distanceToPoint(kq[i].point) < 0)) kq.splice(i, 1); }; stage.pickable(o, v + '|' + id); }));
     tim[v] = { goc, manh, hat, hats };
   });
   /* mảnh chung hai nửa (ben = 0) của vật có khai mặt cắt K.cat: nhân đôi, mỗi bản cắt một phía theo mặt phẳng qua vách; chỉ hiện khi đang tách */
@@ -156,6 +156,8 @@ export function taoSan3D(host, hinh, K) {
   }
   /* nhiều vật cạnh nhau: hàng ngang, khung hẹp thì hai cột */
   function dan(hep) { const n = S.hien.length; S.hien.forEach((v, i) => tim[v].goc.position.set(...(hep ? [(i % 2 - 0.5) * 1.15, 0.75 - ((i / 2) | 0) * 1.25 - MAT_NA[v].cao / 2, 0] : [(i - (n - 1) / 2) * 1.12, 0.5 - MAT_NA[v].cao / 2, 0]))); }
+  /* K.chiVung (tắt sẵn): xem gần một con thì cắt bỏ phần hình của con khác bằng bốn mặt phẳng, chỉ trên mô, không cắt hạt */
+  function catVung() { if (!K.chiVung) return; for (const v of S.hien) { const r = S.hien.length === 1 ? K.chiVung(v, S) : null; let P = null; if (r) { const a = chieu(v, r[0], r[1], 0)(), b = chieu(v, r[2], r[3], 0)(); P = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -a.x), new THREE.Plane(new THREE.Vector3(-1, 0, 0), b.x), new THREE.Plane(new THREE.Vector3(0, -1, 0), a.y), new THREE.Plane(new THREE.Vector3(0, 1, 0), -b.y)]; } Object.values(tim[v].manh).flat().forEach((o) => { o.userData.catVung = P; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.clippingPlanes = P; }); }); } }
   function chieu(v, u, vv, y) { return () => new THREE.Vector3(...toaDo(v, u, vv, y)).add(tim[v].goc.position); }
   const banCuaChung = (o) => chung.filter((x) => x.o === o).flatMap((x) => x.b.map((q) => q.c));
   /* tô từng mảnh: mảnh đang chọn giữ màu, phần còn lại lùi đi khi máy quay đang ở gần (S.mo 0–1). K.nhuom(v, id, S) trả [r, g, b] 0–255 nếu mảnh phải đổi màu chức năng */
@@ -165,7 +167,7 @@ export function taoSan3D(host, hinh, K) {
       const m = o.material, mot = S.hien.length === 1, sang = mot && id === S.re && !S.gan, trong = S.chay && !!K.trongKhiChay?.(v, id);
       const U = m.userData.U, nh = K.nhuom ? K.nhuom(v, id, S) : null, nhuom = !!nh, c = U ? U.tint.value : m.color;
       c.copy(o.userData.c0); if (nhuom) { mauPha.setRGB(nh[0] / 255, nh[1] / 255, nh[2] / 255, THREE.SRGBColorSpace); c.lerp(mauPha, 0.85); }
-      if (U) { U.amt.value = nhuom ? 0.88 : m.userData.to; U.mo.value = S.mo > 0 && id !== S.chon ? 0.85 * S.mo : 0; if (TOI) { const k = 1 - U.mo.value; m.clearcoat = 0.6 * k; m.specularIntensity = 0.15 + 0.85 * k; m.envMapIntensity = 0.1 + 0.9 * k; } /* nền tối: phần lùi lại tắt cả ánh bóng, không còn loá trắng */ } else if (S.mo > 0 && id !== S.chon) c.lerp(MO, 0.78 * S.mo);
+      if (U) { U.amt.value = nhuom ? 0.88 : m.userData.to; U.mo.value = S.mo > 0 && id !== S.chon ? 0.85 * S.mo : 0; if (TOI) { const k = 1 - U.mo.value; m.clearcoat = (m.userData.uot ?? 0.6) * k; m.specularIntensity = 0.15 + 0.85 * k; m.envMapIntensity = 0.1 + 0.9 * k; } /* nền tối: phần lùi lại tắt cả ánh bóng, không còn loá trắng */ } else if (S.mo > 0 && id !== S.chon) c.lerp(MO, 0.78 * S.mo);
       m.emissive.setHex(sang || (id === S.chon && !S.gan) ? 0xffc36b : 0); m.emissiveIntensity = id === S.chon ? 0.42 : 0.2;
       if (napDs.includes(o)) return; if (m.transparent !== trong) { m.transparent = trong; m.opacity = trong ? 0.36 : 1; m.depthWrite = !trong; m.needsUpdate = true; }
     }));
@@ -187,7 +189,7 @@ export function taoSan3D(host, hinh, K) {
     stage, loai: '3d', noiBo: { S, tim, to, the, THREE },
     dat(vats, k) { /* vats: các vật hiện; k: nhóm để bài đọc số của mô hình */
       Object.assign(S, K.bien ? K.bien() : {}); S.hien = vats; S.k = k; S.chon = S.re = null; S.tach = S.tachDich = 0; S.chay = false; S.may = null; S.tn = 0; S.toc = 0.2; S.dung = false; S.den = null; S.gan = false; S.mo = 0; S.bay = null; S.nap = S.napDich = 1; NG.dich = NG.a = 0; if (ngoai) { ngoai.visible = false; hinh[VO.vat].visible = true; }
-      VAT.forEach((v) => { const T = tim[v]; T.goc.visible = vats.includes(v); T.goc.position.set(0, 0, 0); T.goc.scale.setScalar(1); xoaHat(v); to(v); the(v, null); }); if (NAP) datNap(); xoaNhan(); khung(true);
+      VAT.forEach((v) => { const T = tim[v]; T.goc.visible = vats.includes(v); T.goc.position.set(0, 0, 0); T.goc.scale.setScalar(1); xoaHat(v); to(v); the(v, null); }); if (NAP) datNap(); xoaNhan(); catVung(); khung(true);
     },
     nhan(ds) { /* ds: [{id, vat, text, at:[u,v], y?, mau, manh?}] */
       if (CHI) { nhanChi(ds, (v, id) => this.onPick?.(v, id)); return; }
@@ -206,9 +208,9 @@ export function taoSan3D(host, hinh, K) {
     xemPha(tu, giua) { S.may?.tua(S.tn, tu); S.tn = tu; S.den = giua; S.dung = false; },
     chay(b) { if (!b) S.hien.forEach((v) => the(v, null)); if (b && !S.chay) S.may = K.taoHat(TUYEN[S.hien[0]], HAT_TOI_DA, K.soHat ? K.soHat(S.hien[0]) : 190, S.hien[0], S); S.chay = b; S.hien.forEach(to); if (!b) S.hien.forEach(xoaHat); },
     /* số của bài đổi (mức nước, ca, khâu tắt…): tô lại mảnh, máy hạt đọc lại */
-    bien(o) { Object.assign(S, o); S.may?.doi?.(S); S.hien.forEach(to); },
+    bien(o) { Object.assign(S, o); S.may?.doi?.(S); S.hien.forEach(to); catVung(); },
     /* đổi vùng nhìn của cùng một vật (K.khung3d đọc S.vung) */
-    vung(ten) { if (S.vung === ten) return; S.vung = ten; if (!S.gan) khung(false); },
+    vung(ten) { if (S.vung === ten) return; S.vung = ten; catVung(); if (!S.gan) khung(false); },
     moNap(x, ngay) { S.napDich = +x; if (ngay) { S.nap = S.napDich; if (NAP) datNap(); } }, dangNap: () => S.napDich,
     bay(den, { at, cho = [0.5, 0.5, 0], s = 0.06, ti = 2.6 }, k, xong) { const tu = S.hien[0], V = (v, p) => new THREE.Vector3(...toaDo(v, ...p)); if (S.gan) this.chon(null); this.chay(false); xoaNhan(); S.chon = S.re = null; S.mo = 0; S.bay = { tu, den, t: 0, ti, s, A: V(tu, at), C: V(den, cho), xong }; S.hien = [den]; S.k = k; if (NAP) { S.nap = S.napDich = 1; datNap(); } to(tu); tim[den].goc.visible = true; to(den); buocBay(0); khung(false); }, dangBay: () => !!S.bay,
     onPick: null, onHover: null,

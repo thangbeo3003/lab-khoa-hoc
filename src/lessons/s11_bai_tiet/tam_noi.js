@@ -3,7 +3,7 @@ import { h } from '../../shell/shell.js';
 import { BUOC, mauNuocTieu, css, HAT, SO } from './mo_hinh.js';
 import { svgHat } from '../../kit/vat_mau/hinh_hat.js';
 export const CSS_TAM = `
-.bt-tam { position:absolute; left:12px; top:132px; width:236px; box-sizing:border-box; padding:10px 12px; border-radius:16px; background:rgba(255,255,255,.95); color:#2b2940; box-shadow:0 6px 20px rgba(30,30,60,.16); z-index:3; font:500 13px/18px "IBM Plex Sans",system-ui,sans-serif; } .bt-tam[hidden] { display:none; }
+.bt-tam { position:absolute; left:12px; top:max(132px, var(--bt-duoi-chip, 0px)); width:236px; box-sizing:border-box; padding:10px 12px; border-radius:16px; background:rgba(255,255,255,.95); color:#2b2940; box-shadow:0 6px 20px rgba(30,30,60,.16); z-index:3; font:500 13px/18px "IBM Plex Sans",system-ui,sans-serif; } .bt-tam[hidden] { display:none; }
 .bt-tam b { font-weight:600; } .bt-tam > svg, .bt-nao svg { display:block; width:100% !important; height:auto !important; overflow:visible; } .bt-tam > svg { margin:4px 0; } .bt-tam svg text { font:600 13px "IBM Plex Sans",system-ui,sans-serif; fill:#2b2940; }
 .bt-hm { display:grid; grid-template-columns:max-content 1fr; align-items:center; gap:4px 8px; margin-top:6px; } .bt-hm span { display:flex; align-items:center; gap:5px; } .bt-hm i { display:block; height:8px; border-radius:4px; background:#ecebf5; overflow:hidden; } .bt-hm i::before { content:""; display:block; height:100%; width:var(--m,0%); background:var(--c); border-radius:4px; transition:width .3s; }
 .bt-tieu { display:flex; align-items:center; gap:10px; margin-top:6px; } .bt-tieu svg { width:34px !important; height:40px !important; flex:none; }
@@ -12,8 +12,8 @@ export const CSS_TAM = `
 .bt-chu { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:13px; line-height:18px; margin:0 0 10px; } .bt-chu span { display:flex; align-items:center; gap:6px; }
 .bt-cot { display:flex; gap:18px; align-items:flex-end; margin:10px 0; } .bt-cot div { flex:1; font-size:13px; line-height:18px; } .bt-cot i { display:block; border-radius:8px 8px 3px 3px; margin-bottom:6px; } .bt-cot b { display:block; font:600 18px/24px "IBM Plex Mono",monospace; }
 /* sân khấu thấp (khung hẹp): tấm gọn lại và lên sát dải đỉnh, câu hỏi dạt sang phải để không đè nhau */
-.bt-thap .bt-tam { top:58px; width:192px; padding:7px 10px; } .bt-thap .bt-tt { display:none; } .bt-thap .bt-tam > svg { margin:2px 0; } .bt-thap .bt-hm, .bt-thap .bt-tieu, .bt-thap .bt-nao { margin-top:3px; } .bt-thap .bt-tieu svg { width:24px !important; height:28px !important; } .bt-thap .bt-tieu { gap:6px; }
-.bt-thap .vm-hoi { left:auto; right:12px; top:56px; padding:5px 14px; transform:none; max-width:calc(100% - 24px); font-size:14px; } .bt-thap.bt-co-tam .vm-hoi { max-width:calc(100% - 228px); }
+.bt-thap .bt-tam { top:max(58px, var(--bt-duoi-chip, 0px)); width:192px; padding:7px 10px; } .bt-thap .bt-tt { display:none; } .bt-thap .bt-tam > svg { margin:2px 0; } .bt-thap .bt-hm, .bt-thap .bt-tieu, .bt-thap .bt-nao { margin-top:3px; } .bt-thap .bt-tieu svg { width:24px !important; height:28px !important; } .bt-thap .bt-tieu { gap:6px; }
+.bt-thap .vm-hoi { left:auto; right:12px; top:max(56px, var(--bt-duoi-chip, 0px)); padding:5px 14px; transform:none; max-width:calc(100% - 24px); font-size:14px; } .bt-thap.bt-co-tam .vm-hoi { max-width:calc(100% - 228px); }
 `;
 const W = 212, H = 82, Y = (x) => H / 2 - Math.max(-2.5, Math.min(2.5, x)) * 15.5;
 const nao = (khau) => `<svg viewBox="0 0 212 84" role="group" aria-label="Sơ đồ não, hình minh hoạ"><path d="M8 44C4 22 22 6 44 7c10-6 30-4 36 6 14 4 18 20 10 30-6 10-18 12-28 10l-4 6-8-8c-18 4-38 6-42-7z" fill="#f0c9bf" stroke="#b98076" stroke-width="1.5"/><path d="M20 30c8-6 14 2 22-4s14-2 20 2M26 42c8-5 16 0 24-3" fill="none" stroke="#cf9a8f" stroke-width="1.5"/>

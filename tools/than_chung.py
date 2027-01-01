@@ -25,20 +25,23 @@ MANH = {  # id: (tên hiện, loại mô, màu nền hiển thị)
     'nua_truoc': ('Nửa thận phía trước', 'vo_than', (.60, .20, .17)), 'mat_ngoai': ('Mặt ngoài quả thận', 'vo_than', (.56, .18, .15)), 'phan_vo': ('Phần vỏ', 'vo', (.80, .42, .32)), 'phan_tuy': ('Phần tuỷ', 'tuy', (.62, .16, .17)),
     'be_than': ('Bể thận', 'be', (.93, .80, .56)), 'nieu_quan': ('Niệu quản', 'be', VANG), 'soi': ('Sỏi thận', 'soi', (.42, .33, .20)),
     'dm_den': ('Tiểu động mạch đến', 'mao_do', DO), 'dm_di': ('Tiểu động mạch đi', 'mao_do', (.70, .22, .30)), 'quan_cau': ('Quản cầu', 'mao_do', (.82, .20, .18)),
-    'nang_bowman': ('Nang Bowman', 'nang', (.62, .36, .25)), 'ong_than': ('Ống thận', 'ong', (.62, .31, .27)), 'ong_gop': ('Ống góp', 'gop', (.64, .45, .20)), 'mao_mach': ('Mao mạch bao quanh ống thận', 'mao_xanh', (.36, .20, .50)),
+    'nang_bowman': ('Nang Bowman', 'nang', (.62, .36, .25)), 'ong_than': ('Ống thận', 'ong', (.62, .31, .27)), 'ong_gop': ('Ống góp', 'gop', (.64, .45, .20)), 'mao_mach': ('Mao mạch quanh ống thận', 'mao_xanh', (.36, .20, .50)),
     'gan': ('Gan', 'gan', (.50, .17, .13)), 'tui_mat': ('Túi mật', 'mat', (.36, .50, .24)), 'tuy_tang': ('Tuỵ', 'tuy_tang', (.80, .52, .33)), 'ta_trang': ('Tá tràng', 'ruot', (.72, .36, .31)), 'mach_noi': ('Mạch máu nối tuỵ với gan', 'mach_xanh', (.40, .24, .56)),
 }
 # loại mô → nhám, mức tô màu chức năng, độ sáng chuẩn của nền. PHẢI trùng MO_SO của khai_san.js (dev/vat_mau_loai_mo.test.py than_chung …)
-MO_SO = {'vo_than': (.38, 0, .16), 'vo': (.44, 0, .26), 'tuy': (.40, 0, .14), 'be': (.30, 0, .55), 'mach_do': (.30, .85, .36), 'mach_xanh': (.30, .85, .36), 'soi': (.55, 0, .40), 'bong': (.34, 0, .30), 'co_tron': (.36, 0, .30), 'mao_do': (.32, .85, .36), 'mao_xanh': (.32, .85, .36), 'nang': (.36, 0, .30), 'ong': (.36, 0, .26), 'gop': (.36, 0, .30), 'gan': (.27, 0, .06), 'mat': (.24, 0, .10), 'tuy_tang': (.40, 0, .32), 'ruot': (.32, 0, .24)}
+MO_SO = {'vo_than': (.38, 0, .16), 'vo': (.44, 0, .26), 'tuy': (.55, 0, .14), 'be': (.30, 0, .55), 'mach_do': (.30, .85, .36), 'mach_xanh': (.30, .85, .36), 'soi': (.55, 0, .40), 'bong': (.34, 0, .30), 'co_tron': (.36, 0, .30), 'mao_do': (.32, .85, .36), 'mao_xanh': (.32, .85, .36), 'nang': (.36, 0, .30), 'ong': (.38, 0, .26), 'gop': (.40, 0, .30), 'gan': (.27, 0, .06), 'mat': (.24, 0, .10), 'tuy_tang': (.40, 0, .32), 'ruot': (.32, 0, .24)}
 # chất liệu nướng: loại mô → (kiểu ở vat_mau_chat_lieu.py, màu chính, màu phụ, vệt sáng, nhám, nổi)
 MO = {
-    'vo_than': ('vo_than', '#6b2f22', '#4a1c14', '#875041', .34, .16), 'vo': ('hat_min', '#b5644d', '#96483a', '#cf8468', .42, .20), 'tuy': ('tia', '#8a2426', '#5e1218', '#bd5a50', .40, .30),
+    'vo_than': ('vo_than', '#6b2f22', '#4a1c14', '#875041', .34, .16), 'vo': ('hat_min', '#b5644d', '#96483a', '#cf8468', .42, .20), 'tuy': ('tia', '#8a2a2a', '#641a1e', '#9f4038', .55, .08),
     'be': ('mach', '#e6c79c', '#cfa06f', '#f7e7cd', .30, .28), 'mach_do': ('mach', '#d6a093', '#b97468', '#ecc9bd', .30, .26), 'mach_xanh': ('mach', '#b9b3c4', '#948ca6', '#d8d4e0', .30, .26), 'soi': ('hat_min', '#6b5432', '#3f301b', '#a88d58', .55, .60),
     'co_tron': ('co_tron', '#b9796a', '#8f5148', '#dba896', .36, .30), 'bong': ('co_tron', '#b57466', '#874a43', '#d9a493', .34, .34),
     'mao_do': ('noi_mo', '#d6a093', '#a86558', '#ecc9bd', .32, .24), 'mao_xanh': ('noi_mo', '#b9b3c4', '#857c98', '#d8d4e0', .32, .24),
-    'ong': ('te_bao', '#a35d54', '#74373a', '#d39584', .36, .34, 62), 'gop': ('te_bao', '#a67a3e', '#734d22', '#d6b376', .36, .34, 54), 'nang': ('te_bao', '#a56d4e', '#70422d', '#d3a37d', .36, .26, 40),
-    'gan': ('gan', '#50291e', '#361911', '#724732', .27, .12), 'mat': ('bao', '#5a6428', '#3a441a', '#7f8a45', .24, .10), 'tuy_tang': ('thuy', '#d49a72', '#a9634b', '#efcfa0', .40, .34), 'ruot': ('ruot', '#bd6f64', '#8c4042', '#e2a698', .32, .26),
+    'ong': ('te_bao', '#a35d54', '#74373a', '#d39584', .38, .26, 74, .40), 'gop': ('te_bao', '#a67a3e', '#734d22', '#c09a5e', .40, .20, 88, .26), 'nang': ('te_bao', '#a56d4e', '#70422d', '#d3a37d', .36, .26, 40),
+    'gan': ('gan', '#50291e', '#361911', '#724732', .27, .12), 'mat': ('bao', '#5a6428', '#3a441a', '#7f8a45', .24, .10), 'tuy_tang': ('goc', '#ffffff', '#8c3438', '#7a1f28', .34, .24), 'ruot': ('ruot', '#bd6f64', '#8c4042', '#e2a698', .32, .26),
 }
+
+
+TM = KHO_GOC / 'vat_mau/tuy_mieng'; VAN_GOC = {'gan_tuy': {'tuy_tang': (str(TM / 'tuy_mau.png'), None, .95, 1.1)}}  # tuỵ giữ vân màu của mẫu S39: thân màu thịt, ống tuỵ vàng nhạt
 
 
 def loai_mo(vat, id_): return MANH[id_][1]
@@ -123,14 +126,22 @@ def ong(id_, P, r, canh=14, dau_kin=True, mau_=6):
     return o
 
 
-def xuat(vat, nguon, dai_that_m, an=(), bien=None):
+def nap_tuy_mieng(*ids):
+    """mảnh sạch dùng chung, dựng bằng tools/vat_mau_tuy_mieng.py"""
+    with bpy.data.libraries.load(str(TM / 'tuy_mieng.blend')) as (vao, r): r.objects = [n for n in vao.objects if n in ids]
+    ra = {}
+    for o in r.objects: bpy.context.scene.collection.objects.link(o); ra[o.name.split('.')[0]] = o
+    return [ra[i] for i in ids]
+
+
+def xuat(vat, nguon, dai_that_m, an=(), bien=None, giu_uv=()):
     """chuẩn hoá: cạnh dài nhất = 1, giữa theo ngang, đáy ở z = 0; xuất GLB; đo lại từ tệp. an: mảnh ẩn (không tính vào hộp chuẩn hoá). bien = (k, (cx, cy, đáy)): giữ đúng phép dời của lần dựng trước, để đường chảy và điểm neo không xê dịch"""
     s = bpy.context.scene; ds = [o for o in s.objects if o.type == 'MESH']; lo, hi = hop([o for o in ds if o.name not in an]); k = 1 / max(hi - lo); c = (lo + hi) / 2
     if bien: k, c, lo = bien[0], Vector(bien[1]), Vector(bien[1])
     for o in ds:
         o.data.transform(o.matrix_world); o.matrix_world.identity(); o.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-Vector((c.x, c.y, lo.z))))
         for p in o.data.polygons: p.use_smooth = True
-        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        while o.data.uv_layers and o.name not in giu_uv: o.data.uv_layers.remove(o.data.uv_layers[0])
         for a in list(o.data.color_attributes): o.data.color_attributes.remove(a)
         if not o.data.materials or not o.data.materials[0]: o.data.materials.append(vat_lieu(o.name))
     bpy.context.view_layer.update(); ra = KHO / 'vat_mau' / vat; ra.mkdir(parents=True, exist_ok=True); glb = ra / (vat + '.glb'); bpy.ops.wm.save_as_mainfile(filepath=str(ra / (vat + '.blend')))

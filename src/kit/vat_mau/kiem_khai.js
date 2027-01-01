@@ -6,6 +6,8 @@
 //   tuỳ bài: cat { vat, u, v, du, dv } (mặt cắt tách hai nửa), vo { vat, tep, ong, co(H), tam } (vỏ ngoài), khung3d(v), khung2d(v), bien(), hep(H), soHat(v),
 //   the(v, mảnh, H) (hình đích), trongKhiChay(v, mảnh), nhuom(v, mảnh, S), nhuom2d (2D cũng tô theo nhuom), ve2d { truoc, phu, tren },
 //   dongHo { CHU_KI, MOC[12], hinhThe(t) }: CHỈ bài có nhịp (tim). Bài không nhịp thì bỏ trống: không cần 12 mốc, không cần <vật>_nhip.webp;
+//   chiVung(v, S) → [u0, v0, u1, v1] | null (mặc định tắt): khi xem gần một phần của vật gồm nhiều con thì chỉ vẽ và chỉ bấm được trong hộp đó, cả 2D và 3D; hạt không bị cắt;
+//   nhipSac (0–1, mặc định tắt): 2D chuyển giữa hai khung nhịp nhanh gọn thay vì mờ chồng; dùng khi mảnh di chuyển xa (tay rụt) để không thấy hai bóng;
 //   coVan(v) (vật nào đã nướng vân; false = chất liệu bóng ướt; không khai = mọi vật đều có vân), hinhHat(ký hiệu, S) → { hinh, to } (hình dạng hạt, cỡ có thể đổi theo cảnh đang xem, xem hinh_hat.js), ngSau (độ sâu coi là khuất ở 2D),
 //   nap { vat, manh, goc } (mảnh úp mở như bìa sách; 2D cần <vật>_nap.webp 4 × 3), an(v, mảnh, S) (mảnh đang ẩn), phu { vật: [mảnh] } (2D: ảnh phủ <vật>_<mảnh>.webp);
 //   chiDan: true (nhãn đứng ngoài vật, có đường chỉ tới điểm neo, nhan_chi.js; không khai = nhãn đặt trên điểm neo như cũ),

@@ -17,7 +17,9 @@ export function createLesson(shell) {
   const san = (D2 ? kit.taoSan2D : kit.taoSan3D)(shell.els.stage, hinh, K), X = { ap: 'vua' }; let bai = null;
   const tam = taoTam({ onNao: (id) => bai.bamPhu(id), anh: new URL('than_cat.webp', K.nha).href });
   const conGlu = (B) => !B.xong('ganglu', 5) || (B.S.doi > 0 && B.S.vat === 'gan_tuy'); /* màn 5: còn ở ca glucose */
-  new ResizeObserver(() => shell.els.stage.classList.toggle('bt-thap', shell.els.stage.clientHeight < 500)).observe(shell.els.stage);
+  /* tấm nổi luôn đứng dưới chip tên màn, kể cả khi chip xuống hai dòng ở khung hẹp. Khung bài gắn chip SAU khi bài khởi tạo nên phải chờ chip có mặt */
+  const st = shell.els.stage, tenMan = () => st.querySelector('.mx-chip'), xepTam = () => { const c = tenMan(); st.classList.toggle('bt-thap', st.clientHeight < 500); if (c) st.style.setProperty('--bt-duoi-chip', c.offsetTop + c.offsetHeight + 8 + 'px'); };
+  const roTam = new ResizeObserver(xepTam); roTam.observe(st); const choChip = new MutationObserver(() => { const c = tenMan(); if (c) { choChip.disconnect(); roTam.observe(c); new MutationObserver(xepTam).observe(c, { childList: true, characterData: true, subtree: true }); document.fonts?.ready.then(xepTam); xepTam(); setTimeout(xepTam, 60); /* tính ngay, không chờ ResizeObserver: tab nền gọi nó rất trễ */ } }); choChip.observe(st, { childList: true });
   /* ca đang xem ở màn 3, 4, 5: đường máu, hormone, nước tiểu đều đọc từ một lời gọi mô hình */
   function ca(i, B) {
     if (i === 3) { const m = B.ht('muc'); return { loai: 'nuoc', ma: m, r: m ? caNuoc(m) : null, viec: 'muc' }; }
@@ -45,7 +47,7 @@ export function createLesson(shell) {
     return B.xong('coquan') ? ['soi', 'nieu_quan'] : ['be_than', 'nieu_quan'];
   }
   /* nhãn phụ: khung chật thì khuôn được bớt; các nhãn khác là nhãn cần cho việc của màn */
-  const nhanPhu = (B) => { const L = nhan(B); return L.map((x) => (typeof x !== 'string' ? x : { id: x, phu: x === 'tui_mat' || x === 'ta_trang' || (x === 'mao_mach' && (B.i === 1 || L.includes('quan_cau'))) })); };
+  const nhanPhu = (B) => { const L = nhan(B); return L.map((x) => (typeof x !== 'string' ? x : { id: x, phu: x === 'tui_mat' || x === 'ta_trang' || (x === 'mao_mach' && (B.i === 1 || L.includes('quan_cau') || L[0] === 'ong_gop')) })); };
   /* tấm đường máu và ô "chỗ đang phóng to" */
   function moi(B) {
     const c = [3, 4, 5].includes(B.i) && !san.dangBay() ? ca(B.i, B) : null, p = c && B.prog(c.viec), t = p ?? 1, khau = B.i === 5 ? { nhan: B.ds('gannuoc').length > 0, dieu_khien: B.ds('gannuoc').length > 1 } : {};
@@ -64,7 +66,7 @@ export function createLesson(shell) {
     if (i !== 2 || !B.xong('chang')) return null; const k = Object.keys(AP_LUC), q = bonChang({ ap: AP_LUC[X.ap] }), n = bonChang({}).nuoc.loc, chu = { thap: 'Áp suất lọc thấp', vua: 'Áp suất lọc vừa', cao: 'Áp suất lọc cao' }[X.ap];
     return h('details', { class: 'vm-mr', open: X.mo || null, ontoggle: (e) => { X.mo = e.target.open; } }, h('summary', {}, 'Mở rộng: áp suất lọc', h('em', { text: 'Ngoài sách' })), h('input', { type: 'range', min: 0, max: 2, step: 1, value: k.indexOf(X.ap), style: 'width:100%;height:44px;accent-color:var(--accent,#5b4ee6)', 'aria-label': 'Áp suất lọc: thấp, vừa, cao', onchange: (e) => { X.ap = k[+e.target.value]; bai.cap(); } }), h('p', { class: 'vm-the' }, h('b', { text: chu }), q.nuoc.loc < n ? 'Ít hạt sang nang Bowman hơn, dịch lọc ít đi.' : q.nuoc.loc > n ? 'Nhiều hạt sang nang Bowman hơn, dịch lọc nhiều lên.' : 'Dịch lọc ở mức thường.'));
   }
-  const cong = (v) => Object.entries(GHI_CONG).filter(([k]) => k.replace(/_2$/, '') === v).map(([, [t, a, id]]) => h('a', { href: 'https://sketchfab.com/3d-models/' + id, target: '_blank', rel: 'noopener', text: `“${t}”, ${a}` }));
+  const cong = (v) => Object.entries(GHI_CONG).filter(([k]) => k.replace(/_\d$/, '') === v).map(([, [t, a, id]]) => h('a', { href: 'https://sketchfab.com/3d-models/' + id, target: '_blank', rel: 'noopener', text: `“${t}”, ${a}` }));
   function bang(i, B) {
     const v = B.S.vat, hat = v === 'nephron' ? ['hc', 'pr', 'nuoc', 'glu', 'ion', 'urea', ...(i === 3 || i === 5 ? ['adh'] : [])] : v === 'gan_tuy' ? ['glu', 'ins', 'glc'] : ['tieu'], c = ca(i, B), g = cong(v), dan = v === 'nephron' ? 'Nephron tự dựng, hình minh hoạ.' : null;
     const so = { 1: ['nephron'], 2: ['mau_qua_than', 'dich_loc', 'nuoc_tieu'], 3: ['astt', 'nhu_cau_nuoc'], 4: ['glucose'], 5: ['astt', 'glucose', 'ph'], 6: ['urea', 'creatinin', 'uric', 'glucose'] }[i] || [];

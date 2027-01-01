@@ -17,7 +17,7 @@ THAM = sys.argv[sys.argv.index('--') + 1:]; T = importlib.import_module(next(a[6
 
 def vat_lieu(vat, id_, tint, van):
     nham, to, sang = T.MO_SO[T.loai_mo(vat, id_)]; m = bpy.data.materials.new('anh_' + id_); m.use_nodes = True; N = m.node_tree; n = N.nodes; n.clear(); lk = N.links.new
-    R = n.new('ShaderNodeOutputMaterial'); B = n.new('ShaderNodeBsdfPrincipled'); lk(B.outputs[0], R.inputs[0]); B.inputs['Roughness'].default_value = nham; B.inputs['Coat Weight'].default_value = .6; B.inputs['Coat Roughness'].default_value = .2
+    R = n.new('ShaderNodeOutputMaterial'); B = n.new('ShaderNodeBsdfPrincipled'); lk(B.outputs[0], R.inputs[0]); B.inputs['Roughness'].default_value = nham; B.inputs['Coat Weight'].default_value = getattr(T, 'UOT', {}).get(T.loai_mo(vat, id_), .6); B.inputs['Coat Roughness'].default_value = .2
     if van:
         tm = n.new('ShaderNodeTexImage'); tm.image = van[0]; tn = n.new('ShaderNodeTexImage'); tn.image = van[1]; nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = .85; lk(tn.outputs[0], nm.inputs['Color']); lk(nm.outputs[0], B.inputs['Normal'])
         bw = n.new('ShaderNodeRGBToBW'); lk(tm.outputs[0], bw.inputs[0]); d = n.new('ShaderNodeMapRange'); d.inputs[1].default_value = .35 * sang; d.inputs[2].default_value = 1.8 * sang; d.inputs[3].default_value = .35; d.inputs[4].default_value = 1.8; lk(bw.outputs[0], d.inputs[0])

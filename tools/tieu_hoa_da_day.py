@@ -17,11 +17,12 @@ for n in o.data.materials[0].node_tree.nodes:
     if n.type == 'TEX_IMAGE': k = 'goc_mau' if n.outputs[0].links[0].to_socket.name == 'Base Color' else 'goc_noi'; anh[k] = n.image; n.image.filepath_raw = str(ra / (k + '.png')); n.image.file_format = 'PNG'; n.image.save()
 a = np.array(anh['goc_mau'].pixels[:], np.float32).reshape(anh['goc_mau'].size[1], anh['goc_mau'].size[0], -1)[..., :3]; H, W = a.shape[:2]
 T.han(o, .0004); o.data.transform(Matrix.Rotation(math.radians(-90), 4, 'Z')); me = o.data; bm = bmesh.new(); bm.from_mesh(me)
-for co, no in (((.045, 0, 0), (1, 0, 0)), ((-.118, 0, 0), (1, 0, 0)), ((-.078, 0, 0), (1, 0, 0)), ((0, 0, .175), (0, 0, 1)), ((0, 0, .568), (0, 0, 1))): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)  # đường ranh thẳng giữa các mảnh
+for co, no in (((.045, 0, 0), (1, 0, 0)), ((-.118, 0, 0), (1, 0, 0)), ((-.078, 0, 0), (1, 0, 0)), ((0, 0, .175), (0, 0, 1)), ((0, 0, .568), (0, 0, 1)), ((.008, 0, .677), (-.49, 0, 1)), ((.032, 0, 0), (1, 0, 0))): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)  # đường ranh thẳng giữa các mảnh
 bm.to_mesh(me); bm.free(); uv = me.uv_layers[0].data; nhan = []
 for p in me.polygons:
     q = [uv[i].uv for i in p.loop_indices]; cc = np.mean([a[int(min(.9999, max(0, u.y % 1)) * H), int(min(.9999, max(0, u.x % 1)) * W)] for u in [*q, sum(q, q[0] * 0) / len(q)]], 0); x, y, z = p.center; do = cc[1] / max(.01, cc[0]); ngoai = do > .50
-    if x < .045 and z > .66 and not (x > .02 and z < .70): i = 'thuc_quan'
+    if x < .032 and z - .49 * x > .6731: i = 'thuc_quan'
+    elif x < .046 and z - .49 * x > .6731 and z < .84: i = 'long_da_day'  # trong cửa sổ cắt: luôn là lòng dạ dày
     elif (x < -.118 and z < .52) or z < .175: i = 'ta_trang'
     elif x < -.078 and z < .47: i = 'mon_vi'
     elif y > .004 and ngoai: i = 'vo_ngoai'
